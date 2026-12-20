@@ -1,0 +1,50 @@
+# Math Visualization Platform
+
+Interactive, 3Blue1Brown-style math visualizations for the classroom. Each visualization is a swappable module, and you can share any of them with students as a link that works on locked-down school computers.
+
+The full design is in **[SPEC.md](SPEC.md)**.
+
+## Setup
+
+Node is installed at `~/.local/node`. To make `node` and `npm` available in your terminal, add this line to `~/.zprofile`:
+
+```bash
+export PATH="$HOME/.local/node/bin:$PATH"
+```
+
+Then:
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## Common tasks
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Live-reloading dev server |
+| `npm run build` | Static site in `dist/`. Upload it to GitHub Pages, Cloudflare Pages or any web host |
+| `npm run export -- linear-transformation` | One self-contained `exports/linear-transformation.html` for Google Classroom, Drive or email. Works offline |
+| `npm test` | Unit tests |
+| `npm run lint` | Lint |
+
+## Adding a visualization
+
+1. Copy `src/visualizations/_template/` to `src/visualizations/my-new-thing/`.
+2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and fill in the title and topic.
+3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
+
+It shows up in the gallery automatically. Every param gets a control and is saved in share links.
+
+**Style helpers:** `C` and `ROLE` in `src/theme/colors.ts` (Manim palette: `ROLE.iHat` is green, `ROLE.jHat` is red), `<Tex>` for LaTeX, and `useTween` + `smooth` in `src/core/animation.ts` for Manim-style animation.
+
+## Sharing with students
+
+Open a visualization, set it up, and use **Share with students** in the side panel. You can:
+- lock some or all controls,
+- hide the controls panel,
+- add a prompt shown above the visualization,
+- require an unlock code. This is a classroom convenience, not real security.
+
+Links open in student mode, with no login.
