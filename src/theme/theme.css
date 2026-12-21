@@ -149,6 +149,14 @@ input[type="checkbox"] { accent-color: var(--blue); }
 .point-inputs { display: flex; gap: 0.5rem; }
 
 .share-link { font-size: 0.8rem; }
+.saved-links { margin-top: 1rem; }
+.saved-list { list-style: none; margin: 0.6rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.saved-list li { border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.5rem; }
+.saved-head { display: flex; gap: 0.5rem; align-items: center; }
+.saved-head .spacer { flex: 1; }
+.saved-head button { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+.saved-remove { line-height: 1; }
+.saved-summary { margin-top: 0.2rem; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row { display: flex; gap: 0.5rem; align-items: center; }
 .hint { color: var(--fg-dim); font-size: 0.85rem; line-height: 1.35; }
 
