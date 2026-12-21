@@ -36,6 +36,14 @@ export const isOne = (a: Rat) => a.n === 1 && a.d === 1;
 export const eqR = (a: Rat, b: Rat) => a.n === b.n && a.d === b.d;
 export const sign = (a: Rat) => Math.sign(a.n);
 export const lcmInt = (a: number, b: number) => (a / gcd(a, b)) * b;
+export const gcdInt = gcd;
+
+/** The biggest positive number that divides all of them evenly: 4 and 6 give 2, 1/2 and 3/2 give 1/2. */
+export const commonFactor = (rs: Rat[]): Rat =>
+  rat(
+    rs.reduce((g, r) => gcd(g, r.n), 0) || 1,
+    rs.reduce((l, r) => lcmInt(l, r.d), 1),
+  );
 
 /** "2.5" → 5/2 */
 export function fromDecimal(s: string): Rat {

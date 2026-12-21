@@ -68,7 +68,8 @@ export const signedTex = (i: Item) => {
   return t.startsWith("-") ? t : `+${t}`;
 };
 /** The item without its sign. */
-export const unsignedTex = (i: Item) => sideTex([i.type === "term" ? { ...i, coef: abs(i.coef) } : { ...i, factor: abs(i.factor) }]);
+export const unsignedTex = (i: Item) =>
+  sideTex([i.type === "term" ? { ...i, coef: abs(i.coef) } : { ...i, factor: abs(i.factor) }]);
 
 /** The equation with x replaced by a highlighted value, for checking a solution. */
 export function substitutedTex(eq: Equation, value: Rat, color: string): string {
@@ -85,7 +86,13 @@ export function evalSide(items: Item[], x: Rat): Rat {
   const evalTerm = (t: Term) => (t.kind === "x" ? mul(t.coef, x) : t.coef);
   return items.reduce<Rat>((sum, it) => {
     if (it.type === "term") return add(sum, evalTerm(it));
-    return add(sum, mul(it.factor, it.terms.reduce<Rat>((s, t) => add(s, evalTerm(t)), ZERO)));
+    return add(
+      sum,
+      mul(
+        it.factor,
+        it.terms.reduce<Rat>((s, t) => add(s, evalTerm(t)), ZERO),
+      ),
+    );
   }, ZERO);
 }
 
@@ -127,11 +134,7 @@ class ParseError extends Error {}
 type Tok = { t: "num"; v: Rat } | { t: "x" } | { t: "op"; v: string };
 
 function tokenize(src: string): Tok[] {
-  const s = src
-    .replace(/[−–—]/g, "-")
-    .replace(/[×·⋅]/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/X/g, "x");
+  const s = src.replace(/[−–—]/g, "-").replace(/[×·⋅]/g, "*").replace(/÷/g, "/").replace(/X/g, "x");
   const out: Tok[] = [];
   let i = 0;
   while (i < s.length) {
@@ -214,7 +217,8 @@ class Parser {
     const t = this.peek();
     if (t?.t === "x") {
       this.i++;
-      if (this.peek()?.t === "x") throw new ParseError("x times x would be x², and only linear equations work for now.");
+      if (this.peek()?.t === "x")
+        throw new ParseError("x times x would be x², and only linear equations work for now.");
       result = term("x", coef);
     } else if (this.isOp("(")) {
       if (!allowGroups) throw new ParseError("Only one level of parentheses is supported.");
@@ -279,7 +283,8 @@ export function parseEquation(src: string): ParseResult {
     const right = clean(p.side(true));
     if (p.i < toks.length) throw new ParseError(`Unexpected ${describe(p.peek())}.`);
     if (!hasX(left) && !hasX(right)) throw new ParseError("There's no x to solve for.");
-    if (countItems(left) + countItems(right) > 14) throw new ParseError("That's a lot of terms! Try a shorter equation.");
+    if (countItems(left) + countItems(right) > 14)
+      throw new ParseError("That's a lot of terms! Try a shorter equation.");
     return { ok: true, eq: { left, right } };
   } catch (e) {
     if (e instanceof ParseError || e instanceof RangeError) return { ok: false, error: e.message };

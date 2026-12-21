@@ -1,12 +1,25 @@
 import { animate } from "motion";
 import { AnimatePresence, motion } from "motion/react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Tex } from "../../components/Tex";
+import {
+  abs,
+  bodyTex,
+  factorTex,
+  itemSign,
+  ratTex,
+  ratTexParen,
+  sideTex,
+  type Frame,
+  type Item,
+  type Pending,
+  type Side,
+  type Status,
+  type Term,
+} from "../../core/algebra";
 import { smooth } from "../../core/animation";
 import { C } from "../../theme/colors";
-import { bodyTex, factorTex, itemSign, sideTex, type Item, type Side, type Status, type Term } from "./model";
-import type { Frame, Pending } from "./moves";
-import { abs, ratTex, ratTexParen } from "./rational";
+import { Tex } from "../Tex";
+import "./equation.css";
 
 // The equation is drawn as one flat row of tokens (signs, terms, parentheses, "=").
 // Every token has a stable key, so when a term moves to the other side or
@@ -25,6 +38,8 @@ interface Token {
   inner?: boolean;
   /** Screen-reader name of the item, e.g. "2(x + 3)". */
   label?: string;
+  /** Invisible but still taking up space (see Frame.hideGroup). */
+  ghost?: boolean;
 }
 
 /** TeX → readable text for screen readers. */
@@ -54,26 +69,49 @@ function buildTokens(frame: Frame): Token[] {
     items.forEach((it, idx) => {
       const neg = itemSign(it) < 0;
       const label = plain(sideTex([it]));
-      if (idx > 0 || neg) {
-        tokens.push({ key: `${it.id}:s`, itemId: it.id, label, side, tex: neg ? "-" : "+", role: idx > 0 ? "sign" : "lead-sign" });
+      // A hidden group's own sign is dropped: its first term carries the sign it has without parentheses.
+      const ghost = it.type === "group" && it.id === frame.hideGroup;
+      if ((idx > 0 || neg) && !ghost) {
+        tokens.push({
+          key: `${it.id}:s`,
+          itemId: it.id,
+          label,
+          side,
+          tex: neg ? "-" : "+",
+          role: idx > 0 ? "sign" : "lead-sign",
+          ghost,
+        });
       }
       if (it.type === "term") {
         const tex = annotate(bodyTex(it.kind, abs(it.coef)), it.id, frame.pending);
         tokens.push({ key: it.id, itemId: it.id, label, side, tex, role: "body", kind: it.kind });
         return;
       }
-      const f = annotate(factorTex(abs(it.factor)), it.id, frame.pending);
-      if (f) tokens.push({ key: it.id, itemId: it.id, label, side, tex: f, role: "factor", kind: "g" });
-      tokens.push({ key: `${it.id}:(`, itemId: it.id, label, side, tex: "\\big(", role: "paren", kind: "g" });
-      it.terms.forEach((t: Term, j) => {
+      const innerSign = (t: Term, j: number, outer: boolean) => {
         const tn = t.coef.n < 0;
-        if (j > 0 || tn) {
-          tokens.push({ key: `${t.id}:s`, itemId: it.id, label, side, tex: tn ? "-" : "+", role: j > 0 ? "sign" : "lead-sign", inner: true });
-        }
+        if (!(j > 0 || tn || (outer && idx > 0))) return;
+        tokens.push({
+          key: `${t.id}:s`,
+          itemId: it.id,
+          label,
+          side,
+          tex: tn ? "-" : "+",
+          role: j > 0 || (outer && idx > 0) ? "sign" : "lead-sign",
+          inner: true,
+        });
+      };
+      // With the group hidden, its first sign goes before the invisible number and "(" so it stays
+      // next to the term before it, and the gap opens up after it.
+      if (ghost) innerSign(it.terms[0], 0, true);
+      const f = annotate(factorTex(abs(it.factor)), it.id, frame.pending);
+      if (f) tokens.push({ key: it.id, itemId: it.id, label, side, tex: f, role: "factor", kind: "g", ghost });
+      tokens.push({ key: `${it.id}:(`, itemId: it.id, label, side, tex: "\\big(", role: "paren", kind: "g", ghost });
+      it.terms.forEach((t: Term, j) => {
+        if (!(ghost && j === 0)) innerSign(t, j, false);
         const tex = annotate(bodyTex(t.kind, abs(t.coef)), t.id, frame.pending);
         tokens.push({ key: t.id, itemId: it.id, label, side, tex, role: "body", kind: t.kind, inner: true });
       });
-      tokens.push({ key: `${it.id}:)`, itemId: it.id, label, side, tex: "\\big)", role: "paren", kind: "g" });
+      tokens.push({ key: `${it.id}:)`, itemId: it.id, label, side, tex: "\\big)", role: "paren", kind: "g", ghost });
     });
   };
   pushSide("left", frame.eq.left);
@@ -109,17 +147,34 @@ function Flash() {
   );
 }
 
-interface EquationViewProps {
+export interface EquationViewProps {
+  /** The equation to draw, plus any in-between move state (pending ops, cancelling or new terms). */
   frame: Frame;
-  selected: string | null;
-  interactive: boolean;
-  structure: boolean;
-  status: Status;
+  /** Id of the selected top-level item, if any. */
+  selected?: string | null;
+  /** Whether terms can be clicked or focused. */
+  interactive?: boolean;
+  /** Underline each term so the structure of each side is visible. */
+  structure?: boolean;
+  /** "solved" draws the surrounding rectangle and flash on x. */
+  status?: Status;
+  /** Font size in px; it shrinks automatically if the equation is too wide. */
   baseFont: number;
-  onPick: (side: Side, itemId: string, inner: boolean) => void;
+  onPick?: (side: Side, itemId: string, inner: boolean) => void;
 }
 
-export function EquationView({ frame, selected, interactive, structure, status, baseFont, onPick }: EquationViewProps) {
+const SOLVING: Status = { kind: "solving" };
+
+/** An animated, clickable equation. Terms glide to their new places between frames. */
+export function EquationView({
+  frame,
+  selected = null,
+  interactive = false,
+  structure = false,
+  status = SOLVING,
+  baseFont,
+  onPick = () => {},
+}: EquationViewProps) {
   const tokens = buildTokens(frame);
   const [hover, setHover] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -140,6 +195,7 @@ export function EquationView({ frame, selected, interactive, structure, status, 
 
   const solved = status.kind === "solved";
   const cancel = new Set(frame.cancel ?? []);
+  const merge = new Set(frame.merge ?? []);
   const fresh = new Set(frame.fresh ?? []);
   const flashId = status.kind === "solved" ? status.xId : null;
 
@@ -166,6 +222,7 @@ export function EquationView({ frame, selected, interactive, structure, status, 
               tok.itemId && tok.itemId === hover && interactive && "hover",
               structure && tok.itemId && tok.role !== "sign" && `struct struct-${tok.inner ? "g" : (tok.kind ?? "g")}`,
               (cancel.has(ownerId) || (tok.itemId && cancel.has(tok.itemId) && !tok.inner)) && "cancel",
+              merge.has(ownerId) && "merge",
               (fresh.has(ownerId) || (tok.itemId && fresh.has(tok.itemId))) && "fresh",
             ]
               .filter(Boolean)
@@ -177,9 +234,17 @@ export function EquationView({ frame, selected, interactive, structure, status, 
                 layout="position"
                 className={cls}
                 initial={{ opacity: 0, scale: 0.4, y: isFresh ? "-0.9em" : 0 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: cancel.has(ownerId) ? 1.6 : 0.3, transition: { duration: 0.35 } }}
-                transition={{ duration: 0.45, ease: smooth, layout: { duration: 0.7, ease: smooth } }}
+                animate={{ opacity: tok.ghost ? 0 : 1, scale: 1, y: 0 }}
+                exit={{
+                  opacity: 0,
+                  scale: cancel.has(ownerId) ? 1.6 : 0.3,
+                  transition: { duration: frame.slow || cancel.has(ownerId) || merge.has(ownerId) ? 0.7 : 0.35 },
+                }}
+                transition={{
+                  duration: frame.slow || frame.hideGroup ? 0.7 : 0.45,
+                  ease: smooth,
+                  layout: { duration: frame.slow || frame.hideGroup ? 1 : 0.7, ease: smooth },
+                }}
                 role={clickable ? "button" : undefined}
                 tabIndex={clickable ? 0 : undefined}
                 aria-label={clickable ? `${tok.label} on the ${tok.side}` : undefined}

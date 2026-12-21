@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { LEVELS } from "./levels";
-import { equationTex, evalSide, parseEquation, parseTerm, status, type Equation } from "./model";
-import { addToBoth, canonKey, combineAll, distribute, itemOptions, moveAcross, scaleBoth, shortestPath } from "./moves";
-import { rat } from "./rational";
+import {
+  addToBoth,
+  canonKey,
+  combineAll,
+  combinePair,
+  distribute,
+  factorOut,
+  equationTex,
+  evalSide,
+  itemOptions,
+  moveAcross,
+  parseEquation,
+  parseTerm,
+  rat,
+  scaleBoth,
+  shortestPath,
+  status,
+  type Equation,
+} from ".";
 
 const parse = (s: string): Equation => {
   const r = parseEquation(s);
@@ -93,13 +108,96 @@ describe("status", () => {
   });
 });
 
-describe("shortest path", () => {
-  it("finds the fewest moves for every built-in level", () => {
-    const pars = LEVELS.map((l) => shortestPath(parse(l.eq)));
-    expect(pars).toEqual([2, 1, 3, 3, 4, 3, 4, 5, 3, 3]);
+describe("combining frames", () => {
+  it("marks the like terms that join, separately from terms that cancel", () => {
+    const eq = parse("3x + 2 + 2x - 2 = 1");
+    const [x1, c1, x2, c2] = eq.left.map((i) => i.id);
+    const r = combineAll(eq)!;
+    expect(r.frames[0].merge).toEqual([x1, x2]);
+    expect(r.frames[1]).toMatchObject({ cancel: [c1, c2], merge: [x1, x2] });
+    expect(r.frames.at(-1)!.merge).toBeUndefined();
   });
 
-  it("every built-in level parses and is unsolved at the start", () => {
-    for (const l of LEVELS) expect(status(parse(l.eq)).kind).toBe("solving");
+  it("marks a combined pair, but not a pair that cancels", () => {
+    const eq = parse("3x + 2x - 3x = 1");
+    const [a, b, c] = eq.left.map((i) => i.id);
+    const pair = combinePair(eq, "left", a, b);
+    expect(pair.frames.map((f) => f.merge)).toEqual([[a, b], undefined]);
+    expect(combinePair(eq, "left", a, c).frames.some((f) => f.merge)).toBe(false);
+  });
+});
+
+describe("slow frames", () => {
+  it("marks every frame of distributing and factoring out, and no others", () => {
+    const eq = parse("2(x + 3) + 4x + 6 = 3x + 1");
+    const [g, , six] = eq.left;
+    const dist = distribute(eq, "left", g.id).frames;
+    const fact = factorOut(eq, "left", rat(2)).frames;
+    // pending (slow) -> parentheses hidden -> final (slow)
+    expect(dist.map((f) => [!!f.slow, f.hideGroup ?? null])).toEqual([
+      [true, null],
+      [false, g.id],
+      [true, null],
+    ]);
+    expect(fact.map((f) => [!!f.slow, !!f.hideGroup])).toEqual([
+      [true, false],
+      [false, true],
+      [true, false],
+    ]);
+    // Factoring out hides the new group, which is the one in the final equation.
+    expect(fact[1].hideGroup).toBe(fact[2].eq.left.find((i) => i.type === "group" && i.id !== g.id)!.id);
+    expect(moveAcross(eq, "left", six.id).frames.some((f) => f.slow)).toBe(false);
+    expect(scaleBoth(eq, "mul", rat(2)).frames.some((f) => f.slow)).toBe(false);
+  });
+});
+
+describe("factoring out", () => {
+  const options = (eq: Equation, side: "left" | "right" = "left") =>
+    itemOptions(eq, side, eq[side][0].id).filter((o) => o.key.startsWith("factor"));
+
+  it("pulls the greatest common factor out of a side", () => {
+    const eq = parse("4x + 6 = 10");
+    expect(options(eq).map((o) => o.key)).toEqual(["factor-2/1"]);
+    const r = factorOut(eq, "left", rat(2));
+    expect(equationTex(r.result)).toBe("2\\left(2x + 3\\right) = 10");
+    expect(r.frames[0].pending?.k).toEqual(rat(2));
+  });
+
+  it("is the reverse of distributing, and keeps ids so terms can glide", () => {
+    const eq = parse("6x - 9 = 3");
+    const factored = factorOut(eq, "left", rat(3)).result;
+    const g = factored.left[0];
+    expect(g.type).toBe("group");
+    if (g.type === "group") expect(g.terms.map((t) => t.id)).toEqual(eq.left.map((i) => i.id));
+    expect(equationTex(distribute(factored, "left", g.id).result)).toBe("6x - 9 = 3");
+  });
+
+  it("offers a negative factor when the terms start with a minus", () => {
+    const eq = parse("-2x - 6 = 4");
+    expect(options(eq).map((o) => o.key)).toEqual(["factor-2/1", "factor--2/1"]);
+    expect(equationTex(factorOut(eq, "left", rat(-2)).result)).toBe("-2\\left(x + 3\\right) = 4");
+    expect(options(parse("-x - 3 = 4")).map((o) => o.key)).toEqual(["factor--1/1"]);
+  });
+
+  it("handles fractions and leaves existing groups alone", () => {
+    expect(equationTex(factorOut(parse("x/2 + 3/2 = 4"), "left", rat(1, 2)).result)).toBe(
+      "\\frac{1}{2}\\left(x + 3\\right) = 4",
+    );
+    const eq = parse("2(x + 1) + 4x + 6 = 0");
+    expect(equationTex(factorOut(eq, "left", rat(2)).result)).toBe(
+      "2\\left(x + 1\\right) + 2\\left(2x + 3\\right) = 0",
+    );
+  });
+
+  it("isn't offered when there's nothing to factor", () => {
+    expect(options(parse("3x + 5 = 1"))).toEqual([]);
+    expect(options(parse("4x = 8"))).toEqual([]);
+  });
+});
+
+describe("shortest path", () => {
+  it("finds the fewest moves", () => {
+    expect(shortestPath(parse("x + 3 = 5"))).toBe(2); // move the 3 across, then combine 5 - 3
+    expect(shortestPath(parse("x = 4"))).toBe(0);
   });
 });

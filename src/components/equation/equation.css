@@ -1,0 +1,326 @@
+/* Shared equation UI (components/equation). All classes are prefixed eqv-. */
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:disabled:hover {
+  border-color: var(--border);
+}
+
+/* ---- equation ---- */
+.eqv-eq-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.eqv-eq {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  padding: 0.25em 0.45em;
+}
+.eqv-tok {
+  position: relative;
+  display: inline-block;
+  border-radius: 0.15em;
+  padding: 0.04em 0.02em;
+  transition:
+    color 0.4s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.eqv-pulse {
+  display: inline-block;
+}
+.eqv-tok.r-sign {
+  margin: 0 0.22em;
+}
+.eqv-tok.r-eq {
+  margin: 0 0.45em;
+}
+.eqv-tok.k-x {
+  color: var(--yellow);
+}
+.eqv-tok.k-g.r-factor {
+  color: var(--gold);
+}
+.eqv-tok.r-paren {
+  color: #bbb;
+}
+.eqv-tok.clickable {
+  cursor: pointer;
+}
+.eqv-tok.hover {
+  background: rgba(88, 196, 221, 0.12);
+}
+.eqv-tok.selected {
+  background: rgba(88, 196, 221, 0.22);
+  box-shadow: 0 0.08em 0 var(--blue);
+}
+.eqv-tok:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.eqv-tok.fresh {
+  color: var(--green);
+}
+.eqv-tok.cancel {
+  color: var(--red);
+}
+/* Like terms about to be added: a teal glow, held as long as a cancel, so it's clear which terms join. */
+.eqv-tok.merge {
+  background: rgba(92, 208, 179, 0.16);
+  box-shadow: 0 0.08em 0 #5cd0b3;
+}
+.eqv-tok.cancel::after {
+  content: "";
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  top: 50%;
+  height: 0.07em;
+  background: var(--red);
+  transform: rotate(-18deg) scaleX(0);
+  animation: eqv-strike 0.7s 0.25s forwards; /* red first, then the strike, slowly enough to read */
+}
+@keyframes eqv-strike {
+  to {
+    transform: rotate(-18deg) scaleX(1);
+  }
+}
+
+/* Structure view: one underline per term, so you can see how many pieces each side has */
+.eqv-tok.struct {
+  box-shadow: 0 0.12em 0 -0.04em var(--struct-color);
+}
+.eqv-tok.struct-x {
+  --struct-color: rgba(255, 255, 0, 0.55);
+}
+.eqv-tok.struct-c {
+  --struct-color: rgba(255, 255, 255, 0.45);
+}
+.eqv-tok.struct-g {
+  --struct-color: rgba(240, 172, 95, 0.7);
+}
+.eqv-tok.struct.selected {
+  box-shadow: 0 0.12em 0 -0.04em var(--blue);
+}
+
+/* Solved: Manim-style SurroundingRectangle and Flash */
+.eqv-surround {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.eqv-surround rect {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 3;
+}
+.eqv-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+.eqv-flash span {
+  position: absolute;
+  width: 0.45em;
+  height: 0.06em;
+  background: var(--yellow);
+  transform-origin: left center;
+  opacity: 0;
+  animation: eqv-flash 0.8s 0.35s ease-out forwards;
+}
+@keyframes eqv-flash {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0.45em) scaleX(0.2);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0.95em) scaleX(1);
+  }
+}
+
+/* ---- text ---- */
+.eqv-why {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+}
+.eqv-hint {
+  display: block;
+  color: var(--gold);
+  font-size: 0.9em;
+  margin-bottom: 0.4em;
+}
+
+/* ---- options ---- */
+.eqv-options.busy {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.eqv-options-head {
+  color: var(--fg-dim);
+  font-size: 0.9em;
+  margin-bottom: 0.4em;
+}
+.eqv-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+.eqv-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.95em;
+  padding: 0.3em 0.75em;
+  border-radius: 99px;
+  transition:
+    border-color 0.2s,
+    transform 0.15s;
+}
+.eqv-option:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.eqv-option.ghost {
+  color: var(--fg-dim);
+}
+.eqv-tag {
+  font-size: 0.68em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 99px;
+  padding: 0.05em 0.6em;
+}
+.t-shortcut .eqv-tag {
+  color: var(--blue);
+  background: rgba(88, 196, 221, 0.12);
+}
+.t-both .eqv-tag {
+  color: var(--green);
+  background: rgba(131, 193, 103, 0.13);
+}
+.t-structure .eqv-tag {
+  color: var(--gold);
+  background: rgba(240, 172, 95, 0.13);
+}
+.t-shortcut:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+.t-both:hover:not(:disabled) {
+  border-color: var(--green);
+}
+.t-structure:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+.eqv-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em;
+  margin-top: 0.6em;
+  font-size: 0.9em;
+}
+.eqv-free .eqv-why {
+  display: inline;
+  font-size: 1em;
+}
+.eqv-free select {
+  width: auto;
+}
+.eqv-free input[type="text"] {
+  width: 6.5em;
+}
+.eqv-free .eqv-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ---- result ---- */
+.eqv-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.eqv-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1em;
+}
+.eqv-headline {
+  font-size: 1.4em;
+}
+.eqv-par {
+  color: var(--gold);
+  font-size: 0.95em;
+}
+.eqv-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 0.95em;
+}
+
+/* ---- history ---- */
+.eqv-history {
+  border-left: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  overflow-y: auto;
+  padding: 0.6em 0.5em;
+  font-size: 0.8em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.eqv-history-title {
+  color: var(--fg-dim);
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+.eqv-step {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.25em 0.4em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.eqv-step:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--panel-2);
+}
+.eqv-step:disabled {
+  opacity: 1;
+}
+.eqv-step.current {
+  border-color: var(--blue);
+}
+.eqv-step-n {
+  color: var(--fg-dim);
+  font-size: 0.8em;
+  min-width: 1em;
+}
+.eqv-history-tip {
+  margin: 0.4em 0 0;
+  font-size: 0.9em;
+}

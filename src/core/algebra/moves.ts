@@ -14,8 +14,23 @@ import {
   status,
   term,
   unsignedTex,
-} from "./model";
-import { abs, add, div, eqR, isOne, isZero, lcmInt, mul, neg, rat, ratTex, ratTexParen, type Rat } from "./rational";
+} from "./equation";
+import {
+  abs,
+  add,
+  commonFactor,
+  div,
+  eqR,
+  isOne,
+  isZero,
+  lcmInt,
+  mul,
+  neg,
+  rat,
+  ratTex,
+  ratTexParen,
+  type Rat,
+} from "./rational";
 
 // A move is played as a short sequence of frames, so the student sees *why*
 // it works (the -5 appearing on both sides, the zero pair cancelling) before
@@ -30,8 +45,19 @@ export interface Pending {
 export interface Frame {
   eq: Equation;
   pending?: Pending;
+  /** Terms crossing out to zero. */
   cancel?: string[];
+  /** Like terms about to be added into one. */
+  merge?: string[];
   fresh?: string[];
+  /**
+   * Id of a group to draw with its number, sign and parentheses invisible but still taking up
+   * space, and its terms signed as if they stood alone. Lets parentheses fade before (or after)
+   * the terms move, so pieces never overlap.
+   */
+  hideGroup?: string;
+  /** A step that needs extra reading time (distributing, factoring out): held longer, with slower transitions. */
+  slow?: boolean;
 }
 export interface MoveResult {
   frames: Frame[];
@@ -54,7 +80,8 @@ export interface MoveOption {
 const $ = (tex: string) => `$${tex}$`;
 const withSide = (eq: Equation, s: Side, items: Item[]): Equation =>
   s === "left" ? { left: items, right: eq.right } : { left: eq.left, right: items };
-const negItem = (it: Item): Item => (it.type === "term" ? { ...it, coef: neg(it.coef) } : { ...it, factor: neg(it.factor) });
+const negItem = (it: Item): Item =>
+  it.type === "term" ? { ...it, coef: neg(it.coef) } : { ...it, factor: neg(it.factor) };
 const unwrapIfOne = (g: Group): Item[] => (isOne(g.factor) ? g.terms : [g]);
 const scaleItem = (it: Item, f: Rat): Item[] =>
   it.type === "term" ? [{ ...it, coef: mul(it.coef, f) }] : unwrapIfOne({ ...it, factor: mul(it.factor, f) });
@@ -66,7 +93,15 @@ export function moveAcross(eq: Equation, s: Side, id: string): MoveResult {
   const item = eq[s].find((i) => i.id === id)!;
   const moved = negItem(item);
   const o = otherSide(s);
-  const result = withSide(withSide(eq, s, eq[s].filter((i) => i.id !== id)), o, [...eq[o], moved]);
+  const result = withSide(
+    withSide(
+      eq,
+      s,
+      eq[s].filter((i) => i.id !== id),
+    ),
+    o,
+    [...eq[o], moved],
+  );
   const positive = itemSign(item) > 0;
   return {
     frames: [{ eq: result }],
@@ -94,7 +129,10 @@ export function addToBoth(eq: Equation, kind: Kind, coef: Rat): MoveResult {
     }
   }
   const result = cancel.length
-    ? { left: added.left.filter((i) => !cancel.includes(i.id)), right: added.right.filter((i) => !cancel.includes(i.id)) }
+    ? {
+        left: added.left.filter((i) => !cancel.includes(i.id)),
+        right: added.right.filter((i) => !cancel.includes(i.id)),
+      }
     : added;
   const frames: Frame[] = [{ eq: added, fresh: [idL, idR] }];
   if (cancel.length) frames.push({ eq: added, cancel }, { eq: result });
@@ -119,13 +157,16 @@ export function combinePair(eq: Equation, s: Side, aId: string, bId: string): Mo
   const reordered = [...without.slice(0, ai + 1), b, ...without.slice(ai + 1)];
   const sum = add(a.coef, b.coef);
   const frames: Frame[] = [];
-  if (reordered.some((it, i) => it.id !== items[i].id)) frames.push({ eq: withSide(eq, s, reordered) });
+  const moved = reordered.some((it, i) => it.id !== items[i].id);
 
   let side: Item[];
   if (isZero(sum)) {
+    if (moved) frames.push({ eq: withSide(eq, s, reordered) });
     frames.push({ eq: withSide(eq, s, reordered), cancel: [aId, bId] });
     side = reordered.filter((i) => i.id !== aId && i.id !== bId);
   } else {
+    // Slide them together (if needed) and highlight the pair, then add them into one.
+    frames.push({ eq: withSide(eq, s, reordered), merge: [aId, bId] });
     side = reordered.filter((i) => i.id !== bId).map((i) => (i.id === aId ? { ...a, coef: sum } : i));
   }
   const result = withSide(eq, s, side);
@@ -150,6 +191,7 @@ function combinePlan(items: Item[]) {
   const reordered: Item[] = [];
   const merged: Item[] = [];
   const zeroIds: string[] = [];
+  const mergeIds: string[] = [];
   const placed = new Set<Kind>();
   for (const it of items) {
     if (it.type === "group") {
@@ -163,9 +205,12 @@ function combinePlan(items: Item[]) {
     reordered.push(...same);
     const sum = same.reduce<Rat>((acc, t) => add(acc, t.coef), rat(0));
     if (isZero(sum)) zeroIds.push(...same.map((t) => t.id));
-    else merged.push({ ...it, coef: sum });
+    else {
+      merged.push({ ...it, coef: sum });
+      if (same.length > 1) mergeIds.push(...same.map((t) => t.id));
+    }
   }
-  return { changed, reordered, merged, zeroIds };
+  return { changed, reordered, merged, zeroIds, mergeIds };
 }
 
 /** Combine all like terms on both sides at once. Returns null if there's nothing to combine. */
@@ -175,9 +220,11 @@ export function combineAll(eq: Equation): MoveResult | null {
   if (!L.changed && !R.changed) return null;
   const reordered = { left: L.reordered, right: R.reordered };
   const result = { left: L.merged, right: R.merged };
-  const frames: Frame[] = [{ eq: reordered }];
   const zeroIds = [...L.zeroIds, ...R.zeroIds];
-  if (zeroIds.length) frames.push({ eq: reordered, cancel: zeroIds });
+  const mergeIds = [...L.mergeIds, ...R.mergeIds];
+  const merge = mergeIds.length ? mergeIds : undefined;
+  const frames: Frame[] = [{ eq: reordered, merge }];
+  if (zeroIds.length) frames.push({ eq: reordered, cancel: zeroIds, merge });
   frames.push({ eq: result });
   return {
     frames,
@@ -211,20 +258,73 @@ export function distribute(eq: Equation, s: Side, gid: string): MoveResult {
   const g = eq[s].find((i) => i.id === gid) as Group;
   const k = g.factor;
   const inner = g.terms.map((t) => ({ ...t, coef: mul(t.coef, k) }));
-  const result = withSide(eq, s, eq[s].flatMap((i) => (i.id === gid ? inner : [i])));
+  const result = withSide(
+    eq,
+    s,
+    eq[s].flatMap((i) => (i.id === gid ? inner : [i])),
+  );
+  // Fade the number and parentheses out where they are, then close up the gaps.
+  const faded = withSide(
+    eq,
+    s,
+    eq[s].map((i) => (i.id === gid ? { ...g, terms: inner } : i)),
+  );
+  const fadeThenGlide: Frame[] = [
+    { eq: faded, hideGroup: gid },
+    { eq: result, slow: true },
+  ];
   if (isOne(k)) {
     return {
-      frames: [{ eq: result }],
+      frames: fadeThenGlide,
       result,
       label: "Removed the parentheses.",
       why: "Nothing multiplies the parentheses, so they don't change anything.",
     };
   }
   return {
-    frames: [{ eq, pending: { ids: g.terms.map((t) => t.id), op: "mul", k, tone: "distribute" } }, { eq: result }],
+    frames: [
+      { eq, pending: { ids: g.terms.map((t) => t.id), op: "mul", k, tone: "distribute" }, slow: true },
+      ...fadeThenGlide,
+    ],
     result,
     label: `Distributed the ${$(ratTex(k))}: ${$(unsignedTex({ ...g, factor: k }))} became ${$(sideTex(inner))}.`,
     why: `The ${$(ratTex(k))} multiplies the whole group, so it multiplies each term inside.`,
+  };
+}
+
+/**
+ * Distributing backwards: pull a common factor k out of the plain terms on one
+ * side, so 4x + 6 becomes 2(2x + 3). Groups already on that side stay as they are.
+ */
+export function factorOut(eq: Equation, s: Side, k: Rat): MoveResult {
+  const items = eq[s];
+  const terms = items.filter((i): i is Term => i.type === "term");
+  const inner = terms.map((t) => ({ ...t, coef: div(t.coef, k) }));
+  const byId = new Map(inner.map((t) => [t.id, t]));
+  const group: Group = { type: "group", id: newId(), factor: k, terms: inner };
+  const first = items.findIndex((i) => i.type === "term");
+  const result = withSide(
+    eq,
+    s,
+    items.flatMap((i, idx) => (i.type === "group" ? [i] : idx === first ? [group] : [])),
+  );
+  // First show each term as k · (what's left), then let the k's merge into one in front of the parentheses.
+  const split = withSide(
+    eq,
+    s,
+    items.map((i) => byId.get(i.id) ?? i),
+  );
+  const kTex = $(ratTex(k));
+  return {
+    frames: [
+      { eq: split, pending: { ids: inner.map((t) => t.id), op: "mul", k, tone: "distribute" }, slow: true },
+      // Make room for the parentheses first, then fade the number and parentheses in.
+      { eq: result, hideGroup: group.id },
+      { eq: result, slow: true },
+    ],
+    result,
+    label: `Factored out ${kTex}: ${$(sideTex(terms))} became ${$(sideTex([group]))}.`,
+    why: `Every term is ${kTex} times something, so ${kTex} can multiply the whole group instead. It's distributing, run backwards: distribute the ${kTex} again and you get the same terms back.`,
   };
 }
 
@@ -237,10 +337,20 @@ export function swapSides(eq: Equation): MoveResult {
 
 function isolateOption(eq: Equation, c: Rat): MoveOption {
   if (c.d === 1) {
-    return { key: "iso", tag: "both", label: `Divide both sides by ${$(ratTexParen(c))}`, run: () => scaleBoth(eq, "div", c) };
+    return {
+      key: "iso",
+      tag: "both",
+      label: `Divide both sides by ${$(ratTexParen(c))}`,
+      run: () => scaleBoth(eq, "div", c),
+    };
   }
   const r = div(rat(1), c);
-  return { key: "iso", tag: "both", label: `Multiply both sides by ${$(ratTexParen(r))}`, run: () => scaleBoth(eq, "mul", r) };
+  return {
+    key: "iso",
+    tag: "both",
+    label: `Multiply both sides by ${$(ratTexParen(r))}`,
+    run: () => scaleBoth(eq, "mul", r),
+  };
 }
 
 /** What a student can do with one top-level item. */
@@ -248,7 +358,12 @@ export function itemOptions(eq: Equation, s: Side, id: string): MoveOption[] {
   const item = eq[s].find((i) => i.id === id);
   if (!item) return [];
   const opts: MoveOption[] = [
-    { key: "across", tag: "shortcut", label: `Move ${$(signedTex(item))} to the other side`, run: () => moveAcross(eq, s, id) },
+    {
+      key: "across",
+      tag: "shortcut",
+      label: `Move ${$(signedTex(item))} to the other side`,
+      run: () => moveAcross(eq, s, id),
+    },
   ];
   if (item.type === "term") {
     const body = $(bodyTex(item.kind, abs(item.coef)));
@@ -270,6 +385,7 @@ export function itemOptions(eq: Equation, s: Side, id: string): MoveOption[] {
       }
     }
     if (eq[s].length === 1 && item.kind === "x" && !isOne(item.coef)) opts.push(isolateOption(eq, item.coef));
+    opts.push(...factorOptions(eq, s));
   } else {
     opts.push({
       key: "dist",
@@ -279,6 +395,26 @@ export function itemOptions(eq: Equation, s: Side, id: string): MoveOption[] {
     });
     if (eq[s].length === 1 && !isOne(item.factor)) opts.push(isolateOption(eq, item.factor));
   }
+  return opts;
+}
+
+/** Factor a common number out of the plain terms on one side (needs at least two of them). */
+function factorOptions(eq: Equation, s: Side): MoveOption[] {
+  const terms = eq[s].filter((i): i is Term => i.type === "term");
+  if (terms.length < 2) return [];
+  const g = commonFactor(terms.map((t) => t.coef));
+  const what = $(sideTex(terms));
+  const opt = (k: Rat, duplicate: boolean): MoveOption => ({
+    key: `factor-${k.n}/${k.d}`,
+    tag: "structure",
+    label: `Factor ${$(ratTexParen(k))} out of ${what}`,
+    run: () => factorOut(eq, s, k),
+    duplicate,
+  });
+  const opts: MoveOption[] = [];
+  if (!isOne(g)) opts.push(opt(g, false));
+  // When the terms start with a minus, pulling out the negative tidies the signs: -2x - 6 = -2(x + 3).
+  if (terms[0].coef.n < 0) opts.push(opt(neg(g), !isOne(g)));
   return opts;
 }
 
