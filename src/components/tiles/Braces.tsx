@@ -28,26 +28,34 @@ export interface BracesProps {
   /** TeX labels for the width and height. */
   wTex: string;
   hTex: string;
+  /** Colours for the width and height braces and labels (default white). */
+  wColor?: string;
+  hColor?: string;
 }
 
 /** Braces that slide in along the top and left of a rectangle, labelled with its side lengths. */
-export function Braces({ x, y, w, h, wTex, hTex }: BracesProps) {
+export function Braces({ x, y, w, h, wTex, hTex, wColor, hColor }: BracesProps) {
   const t = { duration: 1, ease: smooth };
   return (
     <g pointerEvents="none">
       <motion.g initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={t}>
-        <path className="tb-brace" d={topPath(x, x + w, y - 6)} />
+        <path className="tb-brace" d={topPath(x, x + w, y - 6)} style={{ stroke: wColor }} />
         <foreignObject x={x + w / 2 - 150} y={y - 6 - D - 40} width={300} height={36}>
-          <div className="tb-brace-label" style={{ justifyContent: "center" }}>
-            <Tex>{wTex}</Tex>
+          <div className="tb-brace-label" style={{ justifyContent: "center", color: wColor }}>
+            {/* data-side lets a page point at this label, e.g. with an arrow from a factor */}
+            <span data-side="w">
+              <Tex>{wTex}</Tex>
+            </span>
           </div>
         </foreignObject>
       </motion.g>
       <motion.g initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ ...t, delay: 0.25 }}>
-        <path className="tb-brace" d={leftPath(x - 6, y, y + h)} />
+        <path className="tb-brace" d={leftPath(x - 6, y, y + h)} style={{ stroke: hColor }} />
         <foreignObject x={x - 6 - D - 6 - 300} y={y + h / 2 - 18} width={300} height={36}>
-          <div className="tb-brace-label" style={{ justifyContent: "flex-end" }}>
-            <Tex>{hTex}</Tex>
+          <div className="tb-brace-label" style={{ justifyContent: "flex-end", color: hColor }}>
+            <span data-side="h">
+              <Tex>{hTex}</Tex>
+            </span>
           </div>
         </foreignObject>
       </motion.g>

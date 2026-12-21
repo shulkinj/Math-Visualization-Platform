@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   analyze,
   canRotate,
@@ -45,6 +45,10 @@ export interface TileBoardProps {
   highlight?: readonly string[];
   /** When the tiles make a rectangle, slide in braces labelled with its sides. */
   reveal?: boolean;
+  /** Label the frame's sides with braces (e.g. the two factors in a multiplication). */
+  labelFrame?: boolean;
+  /** Colours for the width and height braces, from `reveal` or `labelFrame`. */
+  sideColors?: { w: string; h: string };
   ariaLabel?: string;
 }
 
@@ -66,6 +70,14 @@ interface Drag {
   ext: { l: number; t: number; r: number; b: number };
   /** This tile's top-left when the drag began. */
   from: { x: number; y: number };
+}
+
+/** The parts of a pointer event the board uses: React's and the browser's both fit. */
+interface Ptr {
+  pointerId: number;
+  clientX: number;
+  clientY: number;
+  shiftKey: boolean;
 }
 
 /** A drag-to-select rectangle, in user units. */
@@ -116,6 +128,8 @@ export function TileBoard({
   showAreaModel = false,
   highlight,
   reveal = false,
+  labelFrame = false,
+  sideColors,
   ariaLabel = "Tile board",
 }: TileBoardProps) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -220,6 +234,39 @@ export function TileBoard({
   const rotate = (id: string) => update(id, (t) => ({ ...t, rotated: !t.rotated }));
 
   // ---- Pointer dragging (works the same for mouse, touch and pen) ----
+  // Moves and the release are heard on the whole window, not on the tile. The
+  // dragged tile is moved to the end of the SVG so it draws on top, and moving an
+  // element cancels its pointer capture: a release outside the tile was then
+  // missed and the tile stayed stuck to the drag.
+  const live = useRef<{ move: (e: Ptr) => void; up: (e: Ptr) => void; cancel: () => void } | null>(null);
+  const untrack = useRef<(() => void) | null>(null);
+  const track = () => {
+    if (untrack.current) return;
+    const idle = () => !dragRef.current && !marqueeRef.current;
+    const move = (e: globalThis.PointerEvent) => live.current?.move(e);
+    const up = (e: globalThis.PointerEvent) => {
+      live.current?.up(e);
+      if (idle()) stop();
+    };
+    const cancel = () => {
+      live.current?.cancel();
+      stop();
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+      untrack.current = null;
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
+    untrack.current = stop;
+  };
+  useEffect(() => () => untrack.current?.(), []);
+
   const begin = (e: PointerEvent<SVGGElement>, d: Drag) => {
     if (readOnly || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
@@ -231,6 +278,7 @@ export function TileBoard({
     }
     dragRef.current = d;
     setDrag(d);
+    track();
   };
   const onTileDown = (t: Tile, e: PointerEvent<SVGGElement>) => {
     const p = toUser(e);
@@ -278,7 +326,7 @@ export function TileBoard({
       moved: false,
     });
   };
-  const onMove = (e: PointerEvent<SVGGElement>) => {
+  const onMove = (e: Ptr) => {
     const d = dragRef.current;
     if (!d || e.pointerId !== d.pointerId) return;
     const p = toUser(e);
@@ -287,7 +335,7 @@ export function TileBoard({
     dragRef.current = next;
     setDrag(next);
   };
-  const onUp = (e: PointerEvent<SVGGElement>) => {
+  const onUp = (e: Ptr) => {
     const d = dragRef.current;
     if (!d || e.pointerId !== d.pointerId) return;
     dragRef.current = null;
@@ -325,15 +373,16 @@ export function TileBoard({
     const m = { pointerId: e.pointerId, start: p, at: p, additive: e.shiftKey };
     marqueeRef.current = m;
     setMarquee(m);
+    track();
   };
-  const onBackgroundMove = (e: PointerEvent<SVGRectElement>) => {
+  const onBackgroundMove = (e: Ptr) => {
     const m = marqueeRef.current;
     if (!m || e.pointerId !== m.pointerId) return;
     const next = { ...m, at: toUser(e) };
     marqueeRef.current = next;
     setMarquee(next);
   };
-  const onBackgroundUp = (e: PointerEvent<SVGRectElement>) => {
+  const onBackgroundUp = (e: Ptr) => {
     const m = marqueeRef.current;
     if (!m || e.pointerId !== m.pointerId) return;
     marqueeRef.current = null;
@@ -359,6 +408,23 @@ export function TileBoard({
     dragRef.current = null;
     setDrag(null);
   };
+  // The window listeners always reach this render's handlers, which see the current tiles.
+  useLayoutEffect(() => {
+    live.current = {
+      move: (e) => {
+        onMove(e);
+        onBackgroundMove(e);
+      },
+      up: (e) => {
+        onUp(e);
+        onBackgroundUp(e);
+      },
+      cancel: () => {
+        onCancel();
+        onBackgroundCancel();
+      },
+    };
+  });
 
   // ---- Keyboard ----
   const onTileKey = (t: Tile, e: KeyboardEvent<SVGGElement>) => {
@@ -426,17 +492,7 @@ export function TileBoard({
       role="application"
       aria-label={ariaLabel}
     >
-      <rect
-        x={0}
-        y={0}
-        width={VB.w}
-        height={VB.h}
-        fill="transparent"
-        onPointerDown={onBackgroundDown}
-        onPointerMove={onBackgroundMove}
-        onPointerUp={onBackgroundUp}
-        onPointerCancel={onBackgroundCancel}
-      />
+      <rect x={0} y={0} width={VB.w} height={VB.h} fill="transparent" onPointerDown={onBackgroundDown} />
       {/* Origin: every tile position is measured from this corner */}
       <path
         d={`M${BUILD.x - 10},${BUILD.y + 30} L${BUILD.x - 10},${BUILD.y - 10} L${BUILD.x + 30},${BUILD.y - 10}`}
@@ -485,9 +541,6 @@ export function TileBoard({
             tabIndex={readOnly ? undefined : 0}
             ariaLabel={describe(t)}
             onPointerDown={(e) => onTileDown(t, e)}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onCancel}
             onKeyDown={(e) => onTileKey(t, e)}
           />
         );
@@ -546,6 +599,20 @@ export function TileBoard({
           h={px(rect.h)}
           wTex={L.toTex(rect.w, system.basis)}
           hTex={L.toTex(rect.h, system.basis)}
+          wColor={sideColors?.w}
+          hColor={sideColors?.h}
+        />
+      )}
+      {labelFrame && frame && !(reveal && rect) && (
+        <Braces
+          x={BUILD.x}
+          y={BUILD.y}
+          w={px(frame.w)}
+          h={px(frame.h)}
+          wTex={L.toTex(frame.w, system.basis)}
+          hTex={L.toTex(frame.h, system.basis)}
+          wColor={sideColors?.w}
+          hColor={sideColors?.h}
         />
       )}
 
@@ -557,9 +624,6 @@ export function TileBoard({
           highlight={glow}
           readOnly={readOnly}
           onPointerDown={onTrayDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onCancel}
           onActivate={addFree}
         />
       )}

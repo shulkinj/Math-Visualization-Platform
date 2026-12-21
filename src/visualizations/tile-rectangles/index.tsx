@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Stage, useStageSize } from "../../components/Stage";
 import { Tex } from "../../components/Tex";
 import { TileBoard, useTileBoard } from "../../components/tiles";
@@ -31,6 +31,9 @@ import {
   type FrameExample,
   type PoolExample,
 } from "./examples";
+import { FactorArrows } from "./FactorArrows";
+import { Walkthrough } from "./WalkthroughPanel";
+import { walkthrough } from "./walkthrough";
 import { LEVELS } from "./levels";
 import meta from "./meta";
 import "./styles.css";
@@ -69,6 +72,8 @@ const params = {
 type Props = VisualizationProps<typeof params>;
 
 const SYS = X_TILES;
+/** Colours for the two factors and the sides they measure: across the top, and down the left. */
+const SIDE = { w: C.PINK, h: C.ORANGE };
 const B = SYS.basis;
 const int = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number.isFinite(v) ? v : lo)));
 const side = (x: number, c: number) => L.len({ x, "1": c });
@@ -196,9 +201,12 @@ function Puzzle({
   onPattern,
 }: PuzzleProps) {
   const { height } = useStageSize();
+  const rootRef = useRef<HTMLDivElement>(null);
   const board = useTileBoard();
   const [hintStep, setHintStep] = useState(0);
   const [verdict, setVerdict] = useState<"right" | "wrong" | null>(null);
+  /** Tile kinds the walkthrough is pointing at. */
+  const [walkGlow, setWalkGlow] = useState<string[] | undefined>(undefined);
   const [lastTiles, setLastTiles] = useState(board.tiles);
 
   // A "keep looking" verdict goes away as soon as the student moves something.
@@ -238,12 +246,34 @@ function Puzzle({
 
   // ---- What to say ----
   const yellow = (t: string) => `\\color{${C.YELLOW}}{${t}}`;
+  /** The two factors, each in its side's colour, marked so FactorArrows can find them. */
+  const factors = (w: Len, h: Len) => {
+    const tex = (l: Len) => (L.termCount(l) > 1 ? `(${L.toTex(l, B)})` : L.toTex(l, B));
+    return (
+      <span className="tr-factors">
+        <span data-factor="w" style={{ color: SIDE.w }}>
+          <Tex>{tex(w)}</Tex>
+        </span>
+        {L.termCount(w) === 1 && L.termCount(h) === 1 && <Tex>{"\\cdot"}</Tex>}
+        <span data-factor="h" style={{ color: SIDE.h }}>
+          <Tex>{tex(h)}</Tex>
+        </span>
+      </span>
+    );
+  };
   const headline =
-    solved && bbox
-      ? `${polyTex} = ${yellow(L.productTex(bbox.w, bbox.h, B))}`
-      : frame
-        ? `${L.productTex(frame.w, frame.h, B)} = ${filled ? yellow(P.toTex(P.multiply(frame.w, frame.h), B)) : "\\;?"}`
-        : polyTex;
+    solved && bbox ? (
+      <>
+        <Tex>{`${polyTex} =`}</Tex> {factors(bbox.w, bbox.h)}
+      </>
+    ) : frame ? (
+      <>
+        {factors(frame.w, frame.h)}{" "}
+        <Tex>{`= ${filled ? yellow(P.toTex(P.multiply(frame.w, frame.h), B)) : "\\;?"}`}</Tex>
+      </>
+    ) : (
+      <Tex>{polyTex}</Tex>
+    );
   let message: React.ReactNode;
   let tone: "plain" | "good" | "warn" = "plain";
   if (pool && !board.tiles.length && pool && Object.values(pool).every((n) => !n)) {
@@ -252,7 +282,7 @@ function Puzzle({
     tone = "good";
     message = thinOnly
       ? "A rectangle! But only 1 tile thick. Is there a fatter one?"
-      : "Every tile used, no gaps, no overlaps, and it works for any x.";
+      : "Every tile used, no gaps, no overlaps. Each factor is the length of one side: the pink one across the top, the orange one down the side.";
   } else if (filled && frame) {
     tone = "good";
     const area = P.multiply(frame.w, frame.h);
@@ -314,9 +344,14 @@ function Puzzle({
     (e) => e.pa === current.pa && e.p === current.p && e.qa === current.qa && e.q === current.q,
   );
   const finished = solved || verdict === "right";
+  const walkSteps = useMemo(
+    () => (mode === "challenge" ? walkthrough(levels[level - 1], level) : []),
+    [mode, levels, level],
+  );
+  const showWalk = mode === "challenge" && finished && walkSteps.length > 0;
 
   return (
-    <div className="tr-root" style={{ fontSize: Math.max(8, height / 38) }}>
+    <div className="tr-root" ref={rootRef} style={{ fontSize: Math.max(8, height / 38) }}>
       <TileBoard
         system={SYS}
         tiles={board.tiles}
@@ -326,10 +361,13 @@ function Puzzle({
         outline={hintStep >= 3 && best && !solved ? best : null}
         showDimensions={v.showDimensions}
         showAreaModel={v.showAreaModel}
-        highlight={hintStep === 1 ? [(pool?.x2 ?? 0) > 0 ? "x2" : "x"] : undefined}
+        highlight={walkGlow ?? (hintStep === 1 ? [(pool?.x2 ?? 0) > 0 ? "x2" : "x"] : undefined)}
         reveal={solved}
+        labelFrame={mode === "multiply"}
+        sideColors={SIDE}
         ariaLabel="Algebra tile board"
       />
+      {solved && bbox && <FactorArrows key={`${L.toTex(bbox.w)}|${L.toTex(bbox.h)}`} rootRef={rootRef} colors={SIDE} />}
 
       <div className="tr-top">
         <div className="tr-row">
@@ -417,9 +455,7 @@ function Puzzle({
           </button>
         </div>
         <div className="tr-row tr-status">
-          <span className="tr-poly">
-            <Tex>{headline}</Tex>
-          </span>
+          <span className="tr-poly">{headline}</span>
           <AnimatePresence mode="wait">
             <motion.span
               key={typeof message === "string" ? message : `${tone}-${solved}-${filled}`}
@@ -436,7 +472,7 @@ function Puzzle({
         </div>
       </div>
 
-      <div className="tr-side">
+      <div className={`tr-side${showWalk ? " wide" : ""}`}>
         {showHints && (
           <>
             {hintText && <p className="tr-hint">{hintText}</p>}
@@ -450,7 +486,14 @@ function Puzzle({
             </div>
           </>
         )}
-        {finished && nextLevel && (
+        {showWalk && (
+          <Walkthrough
+            steps={walkSteps}
+            onHighlight={setWalkGlow}
+            onFinish={nextLevel ? () => setParam("level", nextLevel) : undefined}
+          />
+        )}
+        {finished && nextLevel && !showWalk && (
           <button className="primary" onClick={() => setParam("level", nextLevel)}>
             Next level →
           </button>

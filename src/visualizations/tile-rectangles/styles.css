@@ -161,3 +161,97 @@
 .tr-problems span {
   display: block;
 }
+
+/* Arrows from each factor to the side it measures */
+.tr-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tr-factors {
+  white-space: nowrap;
+}
+
+/* Once a challenge is done, the walkthrough takes over the (now empty) tray column. */
+.tr-side.wide {
+  top: 20%;
+  background: var(--bg);
+  padding-left: 0.4em;
+}
+.tr-walk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.tr-walk p {
+  margin: 0;
+  line-height: 1.4;
+}
+.tr-walk-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8em;
+}
+.tr-walk-count {
+  color: var(--fg-dim);
+}
+.tr-walk-prompt {
+  font-size: 1.05em;
+  margin-bottom: 0.5em !important;
+}
+.tr-walk-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.tr-walk-option {
+  text-align: left;
+  padding: 0.35em 0.7em;
+  font-size: 1em;
+}
+.tr-walk-option.right {
+  border-color: var(--green);
+  color: var(--green);
+}
+.tr-walk-option.wrong {
+  border-color: var(--red);
+  opacity: 0.6;
+}
+.tr-walk-option:disabled {
+  cursor: default;
+}
+.tr-walk-feedback {
+  margin-top: 0.4em !important;
+}
+.tr-walk-feedback.right {
+  color: var(--green);
+}
+.tr-walk-feedback.wrong {
+  color: var(--gold);
+}
+.tr-walk-explain {
+  color: var(--fg);
+  margin: 0.4em 0 0.5em !important;
+}
+.tr-walk-skip {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font-size: 0.85em;
+  padding: 0;
+  text-decoration: underline;
+}
+.tr-walk-done {
+  color: var(--green);
+}

@@ -12,9 +12,10 @@ export interface TrayProps {
   highlight?: ReadonlySet<string>;
   readOnly?: boolean;
   onPointerDown: (kind: string, e: PointerEvent<SVGGElement>) => void;
-  onPointerMove: (e: PointerEvent<SVGGElement>) => void;
-  onPointerUp: (e: PointerEvent<SVGGElement>) => void;
-  onPointerCancel: (e: PointerEvent<SVGGElement>) => void;
+  /** Optional: TileBoard follows the rest of a drag on the window instead. */
+  onPointerMove?: (e: PointerEvent<SVGGElement>) => void;
+  onPointerUp?: (e: PointerEvent<SVGGElement>) => void;
+  onPointerCancel?: (e: PointerEvent<SVGGElement>) => void;
   /** Click, Enter or Space: add one tile of this kind to the board. */
   onActivate: (kind: string) => void;
 }
