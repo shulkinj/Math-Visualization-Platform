@@ -1,0 +1,163 @@
+/* Tile Rectangles layout. Classes are prefixed tr-. The board's regions are in components/tiles/boardLayout.ts:
+   the build area starts 20% down the stage, and the tray column starts 73% across. */
+
+.tr-root {
+  position: absolute;
+  inset: 0;
+  color: var(--fg);
+}
+
+.tr-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0.5em 0.9em 0;
+  pointer-events: none;
+}
+.tr-top button,
+.tr-top [role="tablist"],
+.tr-top [role="group"] {
+  pointer-events: auto;
+}
+.tr-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
+.tr-row button {
+  font-size: 0.85em;
+  padding: 0.2em 0.7em;
+}
+.tr-spacer {
+  flex: 1;
+}
+
+.tr-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tr-tabs button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-dim);
+}
+.tr-tabs button.active {
+  background: var(--panel-2);
+  color: var(--blue);
+}
+
+.tr-levels {
+  display: flex;
+  gap: 0.3em;
+}
+.tr-level {
+  width: 1.9em;
+  height: 1.9em;
+  padding: 0 !important;
+  border-radius: 50%;
+  color: var(--fg-dim);
+}
+.tr-level.active {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.tr-level.done {
+  border-color: var(--green);
+}
+.tr-level.done:not(.active) {
+  color: var(--green);
+}
+
+.tr-status {
+  margin-top: 0.35em;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.tr-poly {
+  font-size: 1.5em;
+  white-space: nowrap;
+  margin-right: 0.6em;
+}
+.tr-message {
+  line-height: 1.35;
+  max-width: 48%;
+  color: var(--fg-dim);
+}
+.tr-message .katex {
+  font-size: 1.25em;
+}
+.tr-message.good {
+  color: var(--fg);
+}
+.tr-message.warn {
+  color: var(--gold);
+}
+.tr-sub {
+  color: var(--fg-dim);
+}
+
+/* Below the tray, in the right column */
+.tr-side {
+  position: absolute;
+  left: 71.5%;
+  right: 0.8em;
+  top: 72%;
+  bottom: 0.6em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  overflow: auto;
+  font-size: 0.85em;
+}
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+.tr-actions button {
+  font-size: 0.95em;
+  padding: 0.3em 0.7em;
+}
+.tr-hint {
+  margin: 0;
+  color: var(--gold);
+  line-height: 1.35;
+}
+
+.tr-table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.tr-table th,
+.tr-table td {
+  padding: 0.15em 0.55em;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.tr-table th {
+  color: var(--fg-dim);
+  font-weight: normal;
+}
+.tr-table tr.current td {
+  color: var(--yellow);
+}
+
+.tr-examples {
+  pointer-events: auto;
+  font-size: 0.85em;
+  max-width: 11em;
+}
+
+.tr-problems {
+  margin: 0;
+  color: var(--gold);
+  line-height: 1.35;
+}
+.tr-problems span {
+  display: block;
+}

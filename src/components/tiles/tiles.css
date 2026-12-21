@@ -1,0 +1,162 @@
+/* Shared algebra-tiles UI (components/tiles). Classes are prefixed tb-. */
+
+.tb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* we handle drags ourselves, with pointer events */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tb-tile {
+  cursor: grab;
+  transition: transform 0.25s ease-out;
+  outline: none;
+}
+.tb-tile.instant,
+.tb-tile.dragging {
+  transition: none;
+}
+.tb-tile.dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
+}
+.tb-tile.ghost {
+  pointer-events: none;
+}
+.tb-tile:focus-visible .tb-rect,
+.tb-tile.selected .tb-rect {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+.tb-glow {
+  stroke-width: 3;
+  opacity: 0.9;
+  animation: tb-glow 1.4s ease-in-out infinite;
+}
+@keyframes tb-glow {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.tb-label {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  pointer-events: none;
+}
+.tb-dims text {
+  fill: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.tb-tray-item {
+  cursor: grab;
+  outline: none;
+}
+.tb-tray-item.empty {
+  cursor: default;
+  opacity: 0.25;
+}
+.tb-tray-item:focus-visible .tb-rect {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+.tb-count {
+  fill: var(--fg-dim, #a8a8b0);
+  font-size: 18px;
+  font-family: var(--font-math, serif);
+}
+
+.tb-action {
+  cursor: pointer;
+}
+.tb-action circle {
+  fill: #16161a;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.tb-icon {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.tb-icon-head {
+  fill: #fff;
+  pointer-events: none;
+}
+
+.tb-marquee {
+  fill: rgba(88, 196, 221, 0.08);
+  stroke: var(--blue);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.tb-frame {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-dasharray: 10 7;
+  opacity: 0.8;
+}
+.tb-outline {
+  fill: rgba(255, 255, 255, 0.03);
+  stroke: #f0ac5f;
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+}
+.tb-outline-line {
+  stroke: #f0ac5f;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 5;
+  opacity: 0.7;
+}
+.tb-area-line {
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+  opacity: 0.55;
+}
+.tb-area-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: 15px;
+  text-shadow: 0 0 4px #000;
+}
+.tb-brace {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.tb-brace-label {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: #fff;
+  font-size: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-tile {
+    transition: none;
+  }
+  .tb-glow {
+    animation: none;
+  }
+}

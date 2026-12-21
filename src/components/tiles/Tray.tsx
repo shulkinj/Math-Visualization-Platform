@@ -1,0 +1,69 @@
+import type { KeyboardEvent, PointerEvent } from "react";
+import type { TileSystem } from "../../core/tiles";
+import type { TrayItemLayout } from "./boardLayout";
+import { TileView } from "./TileView";
+import "./tiles.css";
+
+export interface TrayProps {
+  system: TileSystem;
+  layout: TrayItemLayout[];
+  /** Tiles left per kind; Infinity for an unlimited supply. */
+  remaining: Readonly<Record<string, number>>;
+  highlight?: ReadonlySet<string>;
+  readOnly?: boolean;
+  onPointerDown: (kind: string, e: PointerEvent<SVGGElement>) => void;
+  onPointerMove: (e: PointerEvent<SVGGElement>) => void;
+  onPointerUp: (e: PointerEvent<SVGGElement>) => void;
+  onPointerCancel: (e: PointerEvent<SVGGElement>) => void;
+  /** Click, Enter or Space: add one tile of this kind to the board. */
+  onActivate: (kind: string) => void;
+}
+
+/** The pool: one tile per kind with how many are left. Click to add one, or drag it onto the board. */
+export function Tray({ system, layout, remaining, highlight, readOnly, ...h }: TrayProps) {
+  return (
+    <g aria-label="Tile tray">
+      {layout.map((it) => {
+        const kind = system.kinds.find((k) => k.id === it.kind)!;
+        const left = remaining[it.kind] ?? 0;
+        const empty = left <= 0 || readOnly;
+        const onKey = (e: KeyboardEvent<SVGGElement>) => {
+          if (!empty && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            h.onActivate(it.kind);
+          }
+        };
+        return (
+          <g
+            key={it.kind}
+            className={`tb-tray-item${empty ? " empty" : ""}`}
+            role="button"
+            tabIndex={empty ? -1 : 0}
+            aria-label={`Add a ${kind.label.replace("^2", " squared")} tile (${left === Infinity ? "unlimited" : `${left} left`})`}
+            aria-disabled={empty}
+            onPointerDown={empty ? undefined : (e) => h.onPointerDown(it.kind, e)}
+            onPointerMove={h.onPointerMove}
+            onPointerUp={h.onPointerUp}
+            onPointerCancel={h.onPointerCancel}
+            onKeyDown={onKey}
+          >
+            <TileView
+              kind={it.kind}
+              label={kind.label}
+              x={it.x}
+              y={it.y}
+              w={it.w}
+              h={it.h}
+              instant
+              highlighted={highlight?.has(it.kind)}
+              hitPad={Math.max(0, (44 - Math.min(it.w, it.h)) / 2) * 0.6}
+            />
+            <text className="tb-count" x={it.x + it.w + 10} y={it.y + it.h / 2} dominantBaseline="middle">
+              {left === Infinity ? "∞" : `× ${left}`}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
