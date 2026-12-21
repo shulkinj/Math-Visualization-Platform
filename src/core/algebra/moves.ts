@@ -447,14 +447,19 @@ export function canonKey(eq: Equation): string {
   return `${side(eq.left)}=${side(eq.right)}`;
 }
 
-/** Fewest moves to a finished state (solved, no solution, or always true), by breadth-first search. */
-export function shortestPath(start: Equation, maxDepth = 9, maxStates = 20000): number | null {
+/**
+ * Fewest moves to a finished state (solved, no solution, or always true), by breadth-first search.
+ * Returns null if there's no answer within maxDepth moves, or the search hits maxStates or runs longer than maxMs.
+ */
+export function shortestPath(start: Equation, maxDepth = 9, maxStates = 20000, maxMs = Infinity): number | null {
   if (status(start).kind !== "solving") return 0;
+  const deadline = performance.now() + maxMs;
   const seen = new Set([canonKey(start)]);
   let frontier = [start];
   for (let depth = 1; depth <= maxDepth; depth++) {
     const next: Equation[] = [];
     for (const eq of frontier) {
+      if (performance.now() > deadline) return null;
       const opts = [
         ...eq.left.flatMap((i) => itemOptions(eq, "left", i.id)),
         ...eq.right.flatMap((i) => itemOptions(eq, "right", i.id)),

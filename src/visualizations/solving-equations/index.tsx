@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Stage, useStageSize } from "../../components/Stage";
 import { TexText } from "../../components/Tex";
 import { smooth } from "../../core/animation";
@@ -27,6 +27,10 @@ const params = {
 type Props = VisualizationProps<typeof params>;
 
 const FRAME_MS = 800;
+/** Wait this long after the last keystroke before searching for the fewest moves. */
+const PAR_DELAY_MS = 350;
+/** Give up on the fewest-moves search after this long, so the page never freezes. */
+const PAR_BUDGET_MS = 120;
 
 function SolvingEquations(props: Props) {
   const parsed = useMemo(() => parseEquation(props.params.equation), [props.params.equation]);
@@ -87,7 +91,13 @@ function Puzzle(props: Props & { start: Equation }) {
   const { height } = useStageSize();
   const solver = useEquationSolver(start, { frameMs: FRAME_MS });
   const { history, moves, animating, done, caption } = solver;
-  const par = useMemo(() => shortestPath(start), [start]);
+  // The search can take a while, so it runs only once typing pauses, and has a time limit.
+  // Running it on every keystroke froze the page long enough for keys to repeat on their own.
+  const [par, setPar] = useState<number | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPar(shortestPath(start, 9, 20000, PAR_BUDGET_MS)), PAR_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [start]);
 
   const levelIndex = LEVELS.findIndex((l) => l.eq === p.equation);
   const next = levelIndex >= 0 && levelIndex < LEVELS.length - 1 ? LEVELS[levelIndex + 1] : null;
