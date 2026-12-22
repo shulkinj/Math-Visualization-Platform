@@ -1,0 +1,264 @@
+/* How Do You See It?: one scrolling column. Question, figures, tools, then whatever the student has found so far. */
+.vp-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 0.6em 0.8em 1.2em;
+  overflow: hidden auto;
+  /* So the figures don't jump when results appear below them. */
+  scrollbar-gutter: stable;
+}
+.vp-root > * {
+  flex-shrink: 0;
+}
+.vp-root :is(p, h2, h3, ul, ol) {
+  margin: 0;
+  padding: 0;
+  font-weight: normal;
+  list-style: none;
+}
+
+/* On a phone or an upright tablet, a 16:9 letterbox is too short to work in, so use all the room there is. */
+@media (max-width: 1000px), (orientation: portrait) {
+  .stage:has(> .vp-root) {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
+.vp-root button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.vp-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vp-root :is(button, input, select):focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.vp-root :is(input, select) {
+  min-height: 44px;
+}
+.vp-dim,
+.vp-help {
+  color: var(--fg-dim);
+}
+.vp-help {
+  font-size: 0.85em;
+  text-align: center;
+}
+.vp-good {
+  color: var(--green);
+}
+.vp-nudge,
+.vp-issues {
+  color: var(--gold);
+}
+.vp-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.vp-banner {
+  text-align: center;
+}
+.vp-root .vp-banner h2 {
+  font-size: 1.5em;
+}
+.vp-banner p {
+  color: var(--fg-dim);
+}
+.vp-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.4em;
+}
+.vp-answer input,
+.vp-number {
+  width: 8em !important;
+  text-align: center;
+}
+.vp-answer span:empty {
+  display: none;
+}
+
+.vp-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-evenly;
+}
+.vp-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--fg-dim);
+}
+
+/* Stays in reach while the figures scroll, which matters most on a phone. */
+.vp-tools {
+  position: sticky;
+  bottom: -1.2em;
+  z-index: 1;
+  padding: 0.3em 0;
+  background: var(--bg);
+}
+.vp-color {
+  width: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--kind);
+  background-clip: content-box;
+}
+.vp-root .vp-color {
+  padding: 5px;
+}
+.vp-color[aria-pressed="true"] {
+  border-color: var(--fg);
+}
+
+.vp-live:empty {
+  display: none;
+}
+.vp-issues {
+  text-align: center;
+  line-height: 1.5;
+}
+.vp-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.8em;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+}
+.vp-root .vp-panel h3 {
+  color: var(--blue);
+}
+.vp-words {
+  font-size: 1.15em;
+}
+.vp-words .vp-dim {
+  font-size: 0.8em;
+  margin-left: 0.6em;
+}
+.vp-rule {
+  font-size: 1.35em;
+}
+.vp-prompt {
+  text-align: center;
+  color: var(--yellow);
+}
+
+.vp-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8em;
+}
+.vp-ways li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.vp-ways svg {
+  flex-shrink: 0;
+}
+.vp-way {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.vp-way .vp-row {
+  font-size: 0.85em;
+}
+.vp-classmate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  width: 100%;
+}
+
+.vp-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5em 1.5em;
+  width: min(100%, 38em);
+}
+.vp-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+.vp-value {
+  font-size: 1.4em;
+  overflow-wrap: anywhere;
+}
+/* The two last lines are the same rule, so line them up. */
+.vp-steps .vp-side {
+  justify-content: flex-end;
+}
+.vp-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.15em;
+}
+.vp-steps li .vp-dim {
+  font-size: 0.65em;
+}
+.vp-steps li.last > :first-child {
+  color: var(--yellow);
+}
+.vp-names li {
+  line-height: 1.6;
+}
+.vp-names b {
+  color: var(--yellow);
+  font-weight: normal;
+}
+
+/* ---- make one yourself ---- */
+.vp-grids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.8em;
+}
+.vp-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+.vp-grid .vp-row {
+  font-size: 0.85em;
+}
+.vp-growth {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.1em 1em;
+  text-align: left;
+}
+.vp-verdict {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--teal, #5cd0b3);
+}

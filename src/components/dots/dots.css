@@ -1,0 +1,54 @@
+/* Shared looks for DotFigure and DotGrid. */
+.dots-figure {
+  display: block;
+  max-width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dots-figure.interactive,
+.dots-grid {
+  cursor: pointer;
+  /* Dragging draws here instead of scrolling the page. */
+  touch-action: none;
+}
+.dots-blob {
+  opacity: 0.38;
+  animation: dots-appear 0.35s ease-out;
+}
+@keyframes dots-appear {
+  from {
+    opacity: 0;
+  }
+}
+.dots-dot {
+  outline: none;
+}
+.dots-focus {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.dots-dot:focus-visible .dots-focus {
+  stroke: var(--fg);
+}
+.dots-lasso {
+  fill-opacity: 0.12;
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+}
+.dots-grid {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots-blob {
+    animation: none;
+  }
+}
