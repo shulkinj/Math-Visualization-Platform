@@ -1,13 +1,12 @@
-import { Line, MovablePoint, Plot, Point, Text, Vector } from "mafs";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Scene2D, Stage } from "../../components/Stage";
-import { Tex } from "../../components/Tex";
-import { lerp, useTween } from "../../core/animation";
+import { RelationOverlay, ScalarLine } from "../../components/numberline";
+import { Stage } from "../../components/Stage";
+import { useTween } from "../../core/animation";
 import { defineVisualization } from "../../core/defineVisualization";
 import type { VisualizationProps } from "../../core/types";
 import { C } from "../../theme/colors";
-import { applyFactor, caption, EPS, factorOf, fmt, inverse, relation, transform, type Op } from "./logic";
+import { caption, EPS, factorOf, type Op } from "../../core/numberline";
 import meta from "./meta";
 
 const OPS = ["multiply", "divide", "add"] as const;
@@ -29,9 +28,6 @@ const params = {
 
 type Props = VisualizationProps<typeof params>;
 
-const X_RANGE: [number, number] = [-13, 13];
-const Y_RANGE: [number, number] = [-7.3125, 7.3125]; // 26 units wide at 16:9
-const TICKS = Array.from({ length: 25 }, (_, i) => i - 12);
 const DURATION = 1; // seconds
 
 const PRESETS: Record<Op, number[]> = {
@@ -39,7 +35,6 @@ const PRESETS: Record<Op, number[]> = {
   divide: [1, -1, 2, -2, 0],
   add: [3, -3],
 };
-const OP_TEX: Record<Op, string> = { multiply: "\\times", divide: "\\div", add: "+" };
 const presetLabel = (op: Op, k: number) =>
   `${op === "multiply" ? "×" : op === "divide" ? "÷" : k < 0 ? "−" : "+"}${op === "add" ? Math.abs(k) : String(k).replace("-", "−")}`;
 
@@ -52,19 +47,6 @@ function useLastValid<T>(value: T, valid: boolean): T {
   const [last, setLast] = useState(value);
   if (valid && !Object.is(last, value)) setLast(value);
   return valid ? value : last;
-}
-
-/** A thin curved arrow from x0 to x1, bowing above (side 1) or below (side -1) the line. */
-function Trail({ from, to, side }: { from: number; to: number; side: 1 | -1 }) {
-  if (Math.abs(to - from) < 0.05) return null;
-  const h = side * Math.min(1.4, 0.35 + Math.abs(to - from) * 0.12);
-  const xy = (t: number): [number, number] => [lerp(from, to, t), h * 4 * t * (1 - t)];
-  return (
-    <>
-      <Plot.Parametric xy={xy} domain={[0, 1]} color={C.GREY} weight={1.5} />
-      <Vector tail={xy(0.93)} tip={xy(1)} color={C.GREY} weight={1.5} />
-    </>
-  );
 }
 
 function SignFlip({ params: p, setParam, isLocked }: Props) {
@@ -122,23 +104,10 @@ function SignFlip({ params: p, setParam, isLocked }: Props) {
   // ---- Where everything is ----
   const shownK = animating ? (op === "divide" ? 1 / factor : factor) : k;
   const frozen = !animating && op === "divide" && Math.abs(k) < EPS; // can't divide by 0
-  const place = (x: number) => (animating ? applyFactor(op, factor, x) : transform(op, k, x));
-  const liveA = frozen ? a : (place(a) ?? a);
-  const liveB = frozen ? b : (place(b) ?? b);
 
-  const original = relation(a, b);
-  const live = relation(liveA, liveB);
-  const flipped = live !== original;
-
-  // Dragging a live point changes the ORIGINAL number, so undo the operation and snap.
-  const canDrag = (key: "a" | "b") => !isLocked(key) && !animating && inverse(op, k, 1) !== undefined;
-  const dragTo = (key: "a" | "b", x: number) => {
-    const orig = inverse(op, k, x);
-    if (orig !== undefined && Number.isFinite(orig)) setParam(key, snap(orig));
-  };
-
-  const colored = (color: string, n: number) => `\\color{${color}}{${fmt(n)}}`;
-  const opTex = `${OP_TEX[op]} ${shownK < 0 ? `\\left(${fmt(shownK)}\\right)` : fmt(shownK)}`;
+  // Dragging a live point changes the ORIGINAL number, so it snaps to the values a and b can take.
+  const mover = (key: "a" | "b") =>
+    isLocked(key) || animating ? undefined : (original: number) => setParam(key, snap(original));
 
   const overlay = (
     <>
@@ -153,19 +122,7 @@ function SignFlip({ params: p, setParam, isLocked }: Props) {
           borderRadius: 6,
         }}
       >
-        <div style={{ fontSize: "1.45em" }}>
-          <Tex>{`${colored(C.BLUE, a)} ${original} ${colored(C.GOLD, b)}`}</Tex>
-        </div>
-        {!frozen && (
-          <>
-            <div className="hint" style={{ margin: "0.1em 0 0.1em 0.6em" }}>
-              <Tex>{`\\downarrow \\; ${opTex}`}</Tex>
-            </div>
-            <div style={{ fontSize: "1.45em" }}>
-              <Tex>{`${colored(C.BLUE, liveA)} ${flipped ? `\\mathrel{\\color{${C.YELLOW}}{${live}}}` : live} ${colored(C.GOLD, liveB)}`}</Tex>
-            </div>
-          </>
-        )}
+        <RelationOverlay a={a} b={b} op={op} shownK={shownK} showLive={!frozen} />
         {p.showWhy && <p style={{ margin: "0.3em 0 0.2em", lineHeight: 1.4 }}>{caption(op, shownK)}</p>}
       </div>
       {!isLocked("k") && (
@@ -186,67 +143,15 @@ function SignFlip({ params: p, setParam, isLocked }: Props) {
 
   return (
     <Stage overlay={overlay}>
-      <Scene2D x={X_RANGE} y={Y_RANGE}>
-        {/* Number line */}
-        <Line.Segment point1={[-12.6, 0]} point2={[12.4, 0]} color={C.WHITE} weight={2} />
-        <Vector tail={[12.3, 0]} tip={[12.9, 0]} color={C.WHITE} weight={2} />
-        {TICKS.map((i) => {
-          const zero = i === 0;
-          const h = zero ? 0.32 : 0.16;
-          return (
-            <g key={i}>
-              <Line.Segment point1={[i, -h]} point2={[i, h]} color={zero ? C.WHITE : C.GREY} weight={zero ? 3 : 1.5} />
-              <Text x={i} y={zero ? -0.75 : -0.6} size={zero ? 17 : 13} color={zero ? C.WHITE : C.GREY}>
-                {String(i).replace("-", "−")}
-              </Text>
-            </g>
-          );
-        })}
-        <Text x={11.4} y={0.65} size={14} color={C.GREY}>
-          bigger →
-        </Text>
-
-        {/* Ghosts at the original numbers, trails to where they went */}
-        <Point x={a} y={0} color={C.BLUE} opacity={0.3} />
-        <Point x={b} y={0} color={C.GOLD} opacity={0.3} />
-        {p.showTrails && !frozen && (
-          <>
-            <Trail from={a} to={liveA} side={1} />
-            <Trail from={b} to={liveB} side={-1} />
-          </>
-        )}
-
-        {/* Which one is on the left? */}
-        <Line.Segment point1={[liveA, 0]} point2={[liveB, 0]} color={C.TEAL} weight={6} opacity={0.8} />
-
-        {/* Live points */}
-        {canDrag("a") ? (
-          <MovablePoint
-            point={[liveA, 0]}
-            color={C.BLUE}
-            constrain={([x]) => [x, 0]}
-            onMove={([x]) => dragTo("a", x)}
-          />
-        ) : (
-          <Point x={liveA} y={0} color={C.BLUE} />
-        )}
-        {canDrag("b") ? (
-          <MovablePoint
-            point={[liveB, 0]}
-            color={C.GOLD}
-            constrain={([x]) => [x, 0]}
-            onMove={([x]) => dragTo("b", x)}
-          />
-        ) : (
-          <Point x={liveB} y={0} color={C.GOLD} />
-        )}
-        <Text x={liveA} y={0.75} size={17} color={C.BLUE}>
-          {fmt(liveA).replace("-", "−")}
-        </Text>
-        <Text x={liveB} y={-1.45} size={17} color={C.GOLD}>
-          {fmt(liveB).replace("-", "−")}
-        </Text>
-      </Scene2D>
+      <ScalarLine
+        a={a}
+        b={b}
+        op={op}
+        shownK={shownK}
+        showTrails={p.showTrails}
+        onMoveA={mover("a")}
+        onMoveB={mover("b")}
+      />
     </Stage>
   );
 }

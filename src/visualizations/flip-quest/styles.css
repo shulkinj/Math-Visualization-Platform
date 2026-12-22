@@ -1,0 +1,316 @@
+/* Flip Quest: one column. What's asked, the line, what happened, then the buttons. */
+.fq-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 0.6em 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.fq-root > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+.fq-root > :not(.fq-line) {
+  padding-left: 1em;
+  padding-right: 1em;
+}
+.fq-root .nl-relation {
+  font-size: 1.6em;
+  min-height: 1.6em;
+}
+.fq-line {
+  touch-action: pan-y;
+}
+.fq-dim {
+  color: var(--fg-dim);
+}
+.fq-good {
+  color: var(--green);
+}
+.fq-legend,
+.fq-teacher {
+  text-align: center;
+  font-size: 0.85em;
+}
+.fq-teacher b {
+  color: var(--yellow);
+  letter-spacing: 0.15em;
+  font-weight: normal;
+}
+.fq-root > .fq-teacher:last-child {
+  margin-top: auto;
+}
+.fq-heading {
+  text-align: center;
+  font-size: 1.1em;
+  font-weight: normal;
+}
+
+/* Every button is at least 44px, a comfortable finger. */
+.fq-root button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.fq-root button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fq-root button:focus-visible,
+.fq-root input:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.fq-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+.fq-after {
+  min-height: 44px;
+}
+.fq-big {
+  min-width: 9.5em;
+}
+.fq-root button.chosen,
+.fq-root button.right,
+.fq-root button.wrong {
+  opacity: 1;
+}
+.fq-root button.chosen {
+  border-color: var(--fg);
+}
+.fq-root button.right {
+  border-color: var(--green);
+  color: var(--green);
+}
+.fq-root button.wrong {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.fq-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+}
+.fq-top strong,
+.fq-claim strong,
+.fq-mystery-top strong {
+  font-weight: normal;
+}
+.fq-pills {
+  display: flex;
+  gap: 0.35em;
+}
+.fq-pills button {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.fq-pills button.cleared {
+  color: var(--green);
+}
+.fq-pills button.active {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.fq-pills button.active.cleared {
+  color: var(--green);
+}
+
+.fq-status {
+  min-height: 2.9em;
+  text-align: center;
+  line-height: 1.4;
+}
+.fq-status.good {
+  color: var(--green);
+}
+.fq-status.bad {
+  color: var(--gold);
+}
+.fq-why {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+}
+.fq-streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: var(--fg-dim);
+}
+.fq-streak i {
+  width: 0.8em;
+  height: 0.8em;
+  border: 1.5px solid var(--fg-dim);
+  border-radius: 50%;
+}
+.fq-streak i.on {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.fq-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  max-width: 44em;
+  width: 100%;
+  margin: auto !important;
+}
+.fq-option {
+  text-align: left;
+}
+
+/* ---- claims ---- */
+.fq-claim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.2em 0.9em;
+  font-size: 1.1em;
+}
+.fq-claim.broken strong {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+}
+.fq-stamp {
+  color: var(--red);
+  border: 2px solid var(--red);
+  padding: 0 0.4em;
+  letter-spacing: 0.1em;
+  transform: rotate(-4deg);
+}
+.fq-dials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 22em));
+  justify-content: center;
+  gap: 0.1em 2em;
+}
+.fq-segments {
+  display: flex;
+  gap: 0.35em;
+}
+.fq-segments button {
+  flex: 1;
+}
+.fq-segments button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.fq-dial {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 44px;
+}
+.fq-dial.a > span {
+  color: var(--blue);
+}
+.fq-dial.b > span {
+  color: var(--gold);
+}
+.fq-dial output {
+  min-width: 2.4em;
+  text-align: right;
+}
+
+/* ---- machines and the boss's test table ---- */
+.fq-mystery-top {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 1em;
+}
+.fq-lab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4em 2em;
+}
+.fq-table {
+  border-collapse: collapse;
+}
+.fq-table th,
+.fq-table td {
+  font-weight: normal;
+  padding: 0.1em 0.8em;
+  text-align: center;
+}
+.fq-table th {
+  color: var(--fg-dim);
+  text-align: left;
+}
+.fq-table tr + tr > * {
+  border-top: 1px solid var(--border);
+}
+.fq-table td {
+  min-width: 3em;
+}
+.fq-verdicts.mismatch td {
+  color: var(--red);
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
+}
+.fq-symbol {
+  font-size: 1.1em;
+}
+
+/* ---- solving with rays ---- */
+.fq-chain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  min-height: 2.6em;
+}
+.fq-chain .now {
+  font-size: 1.35em;
+}
+.fq-chain-op {
+  color: var(--fg-dim);
+  margin-right: 0.5em;
+}
+.fq-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.fq-stepper output {
+  min-width: 1.8em;
+  text-align: center;
+  color: var(--yellow);
+}
+
+/* ---- finishing a level ---- */
+.fq-done {
+  margin: auto !important;
+}
+.fq-done .fq-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin-bottom: 1em;
+}
+.fq-done .fq-status > span:not(.fq-done-title, .fq-code) {
+  color: var(--fg);
+}
+.fq-done-title {
+  font-size: 1.6em;
+}
+.fq-code {
+  color: var(--yellow);
+  font-size: 2.6em;
+  letter-spacing: 0.25em;
+}

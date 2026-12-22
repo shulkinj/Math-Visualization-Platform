@@ -1,4 +1,4 @@
-// Pure math for the sign-flip module. No React here, so it's easy to test.
+// Pure math for number-line modules: where a number lands, and how two numbers compare. No React.
 
 export type Op = "multiply" | "divide" | "add";
 export type Relation = "<" | ">" | "=";

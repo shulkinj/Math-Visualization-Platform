@@ -1,0 +1,12 @@
+/* RelationOverlay with `inline`: −2 < 3   ×(−2)   ⟶   4 > −6 */
+.nl-relation {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+}
+.nl-relation-op {
+  color: var(--fg-dim);
+  font-size: 0.8em;
+}

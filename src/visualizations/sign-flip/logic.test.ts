@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFactor, caption, factorOf, fmt, inverse, relation, transform, type Op } from "./logic";
+import { applyFactor, caption, factorOf, fmt, inverse, relation, transform, type Op } from "../../core/numberline";
 
 const pair = (op: Op, k: number, a = -2, b = 3) => [transform(op, k, a), transform(op, k, b)];
 const rel = (op: Op, k: number, a = -2, b = 3) => {
