@@ -1,0 +1,271 @@
+/* Fractions Explorer layout: same shape as Solving Equations (main column + "your path" column). */
+
+.fx-root {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8em, 19%);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  color: var(--fg);
+}
+.fx-root > :not(.fx-history) {
+  grid-column: 1;
+}
+
+/* ---- top bar ---- */
+.fx-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.6em 0.9em 0;
+  flex-wrap: wrap;
+}
+.fx-spacer {
+  flex: 1;
+}
+.fx-tabs {
+  display: flex;
+}
+.fx-tabs button {
+  font-size: 0.8em;
+  padding: 0.25em 0.7em;
+  border-radius: 0;
+  color: var(--fg-dim);
+}
+.fx-tabs button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.fx-tabs button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.fx-tabs button.active {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.fx-levels {
+  display: flex;
+  gap: 0.3em;
+  flex-wrap: wrap;
+}
+.fx-level {
+  width: 1.8em;
+  height: 1.8em;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.8em;
+  color: var(--fg-dim);
+}
+.fx-level.active {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.fx-score {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: 0.85em;
+  color: var(--fg-dim);
+}
+.fx-score b {
+  color: var(--yellow);
+  font-weight: normal;
+  margin-left: 0.25em;
+}
+.fx-score button {
+  font-size: 0.9em;
+  padding: 0.2em 0.7em;
+}
+
+/* ---- expression and scene ---- */
+.fx-expr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9em;
+  /* Fixed, so the bars do not move when the working appears. */
+  height: 2.5em;
+}
+.fx-main {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6em;
+}
+.fx-scene {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-label {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 14px;
+  font-size: 34px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.fx-label-top {
+  justify-content: center;
+  padding: 0;
+  font-size: 24px;
+}
+.fx-label-left {
+  justify-content: flex-start;
+  padding: 0;
+  font-size: 24px;
+}
+.fx-error {
+  color: var(--red);
+  text-align: center;
+}
+
+/* ---- caption ---- */
+.fx-caption {
+  min-height: 3.1em;
+  padding: 0.2em 1.2em;
+  text-align: center;
+  line-height: 1.45;
+}
+.fx-why {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+}
+.fx-feedback {
+  color: var(--gold);
+}
+.fx-hint {
+  color: var(--blue);
+}
+
+/* ---- moves ---- */
+.fx-bottom {
+  padding: 0.5em 0.9em 0.7em;
+  min-height: 6.5em;
+  border-top: 1px solid var(--border);
+}
+.fx-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  font-size: 0.85em;
+}
+.fx-move-row {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  flex-wrap: wrap;
+}
+.fx-move-frac {
+  min-width: 2.2em;
+  font-size: 1.2em;
+}
+.fx-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.fx-chip-label,
+.fx-chip-none {
+  color: var(--fg-dim);
+  margin-right: 0.2em;
+}
+.fx-chips button {
+  min-width: 2.1em;
+  padding: 0.15em 0.45em;
+}
+.fx-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  flex-wrap: wrap;
+  margin-top: 0.2em;
+}
+.fx-question {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.fx-question button {
+  font-size: 1.15em;
+  padding: 0.1em 0.6em;
+}
+.fx-hint-btn {
+  color: var(--fg-dim);
+}
+
+/* ---- summary ---- */
+.fx-summary {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.fx-summary-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.fx-solved {
+  color: var(--green);
+  font-size: 1.1em;
+}
+.fx-par {
+  color: var(--yellow);
+}
+.fx-summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+/* ---- your path ---- */
+.fx-history {
+  grid-column: 2;
+  grid-row: 1 / span 5;
+  border-left: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  overflow-y: auto;
+  padding: 0.6em 0.5em;
+  font-size: 0.8em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.fx-history-title {
+  color: var(--fg-dim);
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+.fx-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  text-align: left;
+  padding: 0.3em 0.5em;
+  border-color: transparent;
+  background: none;
+}
+.fx-step.current {
+  border-color: var(--blue);
+  background: var(--panel-2);
+}
+.fx-step.later {
+  opacity: 0.45;
+}
+.fx-step:disabled {
+  cursor: default;
+}
+.fx-step-n {
+  color: var(--fg-dim);
+  font-size: 0.8em;
+  min-width: 1em;
+}
+.fx-history-tip {
+  margin: 0.4em 0 0;
+}

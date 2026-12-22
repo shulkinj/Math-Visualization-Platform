@@ -1,0 +1,289 @@
+/* Ways Back: a page to play on, and a notebook beside it. */
+.wb-root {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10em, 25%);
+  color: var(--fg);
+}
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.6em 0.9em 0.7em;
+}
+.wb-dim {
+  color: var(--fg-dim);
+}
+.wb-oops {
+  color: var(--gold);
+}
+
+.wb-tabs {
+  display: flex;
+  margin-bottom: 0.45em;
+}
+.wb-tabs button {
+  font-size: 0.85em;
+  padding: 0.25em 0.9em;
+  border-radius: 0;
+  color: var(--fg-dim);
+}
+.wb-tabs button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.wb-tabs button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.wb-root button.active {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.wb-starts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  font-size: 0.8em;
+}
+.wb-starts > button {
+  min-width: 2.4em;
+  height: 2.4em;
+  padding: 0 0.5em;
+}
+.wb-starts form {
+  display: flex;
+  gap: 0.3em;
+  margin-left: 0.5em;
+}
+.wb-starts input {
+  width: 5.5em;
+}
+
+.wb-ask {
+  margin-top: 0.5em;
+  text-align: center;
+  font-size: 1.15em;
+  line-height: 1.5;
+}
+.wb-sum {
+  height: 3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6em;
+}
+.wb-main {
+  flex: 1;
+  min-height: 0;
+}
+.wb-scene {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-math);
+  user-select: none;
+}
+.wb-pickable {
+  cursor: pointer;
+  touch-action: none;
+}
+.wb-note {
+  min-height: 3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.45;
+}
+.wb-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5em 0.6em;
+  min-height: 2.8em;
+  font-size: 0.86em;
+}
+.wb-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.wb-stepper-value {
+  min-width: 1.1em;
+  text-align: center;
+  color: var(--yellow);
+}
+.wb-quiet {
+  color: var(--fg-dim);
+}
+.wb-across {
+  color: var(--red);
+  border-color: var(--red);
+}
+.wb-over {
+  color: #5cd0b3;
+  border-color: #5cd0b3;
+}
+.wb-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+}
+
+/* ---- x × by, joining up and cancelling ---- */
+.wb-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.wb-frac {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  font-size: 0.85em;
+}
+.wb-row {
+  display: flex;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+.wb-cell {
+  width: 1.6em;
+  text-align: center;
+}
+.wb-cell > span {
+  position: relative;
+}
+.wb-cell.quiet {
+  opacity: 0.45;
+}
+.wb-cell > span::after {
+  content: "";
+  position: absolute;
+  left: -0.25em;
+  right: -0.25em;
+  top: 50%;
+  border-top: 0.09em solid var(--red);
+  transform: rotate(-35deg) scaleX(0);
+  transition: transform 0.45s ease-in-out;
+}
+.wb-cell.struck > span::after {
+  transform: rotate(-35deg) scaleX(1);
+}
+.wb-times {
+  width: 1.1em;
+  text-align: center;
+  transform: translateY(0.655em);
+  transition:
+    transform 0.6s ease-in-out,
+    opacity 0.6s ease-in-out;
+}
+/* The one × in the middle splits into one on the top and one on the bottom. */
+.wb-times.below {
+  transform: translateY(-0.655em);
+  opacity: 0;
+}
+.joined .wb-times {
+  transform: none;
+  opacity: 1;
+}
+.wb-bars {
+  display: flex;
+  height: 0.06em;
+}
+.wb-bars > i {
+  width: 1.6em;
+}
+.wb-bars > .wb-bar-middle {
+  width: 1.1em;
+  background: var(--fg);
+  transform: scaleX(0);
+  transition: transform 0.6s ease-in-out;
+}
+.joined .wb-bar-middle {
+  transform: scaleX(1);
+}
+.wb-blank {
+  position: absolute;
+  right: 0.25em;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.1em;
+  line-height: 1.4em;
+  text-align: center;
+  border: 1px solid var(--fg);
+}
+
+/* ---- the number on the flip machine ---- */
+.wb-card {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.05em;
+}
+.wb-card-minus {
+  width: 0.9em;
+  margin-left: -0.9em;
+}
+.wb-card-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wb-card-frac > span {
+  height: 1.25em;
+  line-height: 1.25em;
+}
+.wb-card-frac > i {
+  width: 1.1em;
+  height: 0.06em;
+  background: currentColor;
+}
+
+/* ---- notebook ---- */
+.wb-book {
+  border-left: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  overflow-y: auto;
+  padding: 0.7em 0.8em;
+  font-size: 0.82em;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+.wb-book p {
+  margin: 0;
+}
+.wb-book-title {
+  color: var(--fg-dim);
+  font-size: 0.85em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 0.4em;
+}
+.wb-pair {
+  font-size: 1.15em;
+}
+.wb-names b {
+  color: var(--yellow);
+  font-weight: normal;
+}
+.wb-wonder {
+  padding-left: 0.7em;
+  border-left: 2px solid var(--border);
+}
+.wb-wonder.found {
+  border-color: var(--green);
+}
+.wb-found {
+  display: block;
+  color: var(--green);
+}

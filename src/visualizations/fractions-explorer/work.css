@@ -1,0 +1,86 @@
+/* Working on a fraction: "× k" on top and bottom, or a common factor cancelling. */
+.fx-work {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+}
+.fx-work-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-family: var(--font-math);
+  font-size: 0.85em; /* matches KaTeX's inline fractions */
+  line-height: 1.25;
+}
+.fx-work-bar {
+  border-top: 0.06em solid currentColor;
+}
+.fx-work-line {
+  display: flex;
+  justify-content: center;
+  padding: 0 0.12em;
+  white-space: nowrap;
+}
+.fx-work-factor {
+  display: inline-flex;
+  color: var(--fg);
+}
+.fx-work-times {
+  margin: 0 0.18em;
+}
+.fx-work-k {
+  position: relative;
+}
+.fx-work-strike {
+  position: absolute;
+  left: -0.25em;
+  right: -0.25em;
+  top: 50%;
+  margin-top: -0.04em;
+  border-top: 0.09em solid var(--red);
+}
+
+/* Dividing: the second fraction flips over, then the shared bottom cancels. */
+.fx-flip {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-math);
+  font-size: 0.85em;
+}
+.fx-flip-row {
+  display: flex;
+  justify-content: center;
+  height: 1.35em; /* FlipWork's PITCH is this plus the bar */
+  line-height: 1.35em;
+}
+.fx-flip-bars {
+  display: flex;
+  height: 0.06em;
+}
+.fx-flip-bars > span {
+  background: currentColor;
+}
+.fx-flip-cell,
+.fx-flip-op {
+  display: inline-flex;
+  justify-content: center;
+}
+.fx-flip-cell > .fx-work-k {
+  display: inline-block;
+}
+.fx-flip-middle {
+  position: absolute;
+  inset: 0;
+}
+.fx-flip-middle > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1em;
+  margin: -0.65em 0 0 -0.5em;
+  line-height: 1.3em;
+  text-align: center;
+}
