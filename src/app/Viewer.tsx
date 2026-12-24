@@ -73,6 +73,11 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
     [locked],
   );
 
+  // Students don't get the teacher-only controls, but the values still apply.
+  const controls = useMemo(
+    () => (mode === "teacher" ? schema : Object.fromEntries(Object.entries(schema).filter(([, d]) => !d.teacherOnly))),
+    [mode, schema],
+  );
   const showPanel = mode === "teacher" || !payload?.hide;
   const ModuleComponent = mod.Component;
 
@@ -91,7 +96,7 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
           <aside className="side-panel">
             {mode === "teacher" && <p className="hint" style={{ margin: 0 }}>{mod.meta.description}</p>}
             <Controls
-              schema={schema}
+              schema={controls}
               values={values}
               onChange={setParam}
               isLocked={locked}

@@ -10,6 +10,8 @@ interface BaseParam {
   tex?: string;
   /** Optional help text shown under the control. */
   hint?: string;
+  /** Leave this out of the controls on student links. Its value still travels with the link. */
+  teacherOnly?: boolean;
 }
 
 export interface NumberParam extends BaseParam {

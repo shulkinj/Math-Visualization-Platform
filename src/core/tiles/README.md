@@ -10,10 +10,13 @@ Positions are `Len`s too, so a tile can sit at "x + 2 from the left" exactly.
 
 The screen still needs a number for x. It draws x at `system.display.x` (5 units for `X_TILES`).
 That opens a trap: five 1-tiles line up with an x-tile on screen, but x + 5 isn't 2x.
-To catch it, `analyze` checks every layout at several values of x (`system.samples.x = [4.4, 5, 6.1]`):
+`analyze` first calls `settle`, which works out exact positions from how the tiles look, then checks the layout as drawn and with x a touch shorter and longer (`nearSizes`):
 
-- A layout counts as a rectangle only if it is one at **every** sample.
-- If it is a rectangle at some samples but not others, it is `ambiguous`: it only works because of the number x happens to be drawn at.
+- A layout counts as a rectangle only if it is one at **every** size.
+- If it is a rectangle only as drawn, it is `ambiguous`: it only works because of the number x happens to be drawn at.
+
+`settle` matters because a tile can be dropped at "5 units" before an x-tile slides in beside it. They are flush, so the tile belongs at x.
+`TileBoard` settles the tiles after every change, so they also stay together if x is redrawn at another length (`withDisplay`).
 
 For students: "it has to work for any x."
 
@@ -51,10 +54,12 @@ For students: "it has to work for any x."
 
 **Layout**
 
-- `analyze(tiles, system)` returns `{overlaps, bbox, isRectangle, missingArea, ambiguous}`, checked at every sample.
-  - `overlaps` holds pairs of tile ids that overlap as drawn. Tiles that only overlap at other values of x aren't listed; they make the layout ambiguous or not a rectangle.
+- `analyze(tiles, system)` returns `{overlaps, bbox, isRectangle, missingArea, ambiguous}`, checked at the drawn size and just either side of it.
+  - `overlaps` holds pairs of tile ids that overlap as drawn.
   - `bbox` holds exact `Len`s.
   - `missingArea` is the exact area (a `Poly`) the tiles leave uncovered inside the bbox: bbox area minus tile area.
+- `settle(tiles, system)` rewrites positions so tiles that are flush as drawn are flush for every x. Nothing moves on screen.
+- `withDisplay(system, {x: 5.4})` is the same system with x drawn at another length.
 - `snapPosition(tiles, dragged, pointer, system, thresholdPx, {unitPx, extraAnchors})` turns a pointer position into an exact `Pos`.
   - It snaps an edge of the dragged tile to 0 or to any tile edge.
   - When two snap points land on the same spot on screen (x and 5 units), it picks the one that fits for every x.

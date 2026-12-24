@@ -8,6 +8,7 @@ import {
   L,
   makeTile,
   remaining,
+  settle,
   sizeOf,
   snapPosition,
   stepPosition,
@@ -119,7 +120,7 @@ const boxOf = (m: Marquee) => ({
 export function TileBoard({
   system,
   tiles,
-  onChange,
+  onChange: emit,
   pool,
   frame,
   outline,
@@ -147,6 +148,17 @@ export function TileBoard({
     ro.observe(svg);
     return () => ro.disconnect();
   }, []);
+
+  // Tiles that end up flush are recorded as flush for every x, however they got there.
+  const onChange = (next: Tile[]) => emit(settle(next, system));
+
+  // When x is redrawn at another length, tiles jump to their new places: sliding there would open gaps on the way.
+  const [resized, setResized] = useState<{ system: TileSystem; tiles: readonly Tile[] | null }>({
+    system,
+    tiles: null,
+  });
+  if (resized.system !== system) setResized({ system, tiles });
+  const instant = resized.tiles === tiles;
 
   const sizes = displaySizes(system);
   const px = (l: Len) => L.evaluate(l, sizes) * UNIT;
@@ -537,6 +549,7 @@ export function TileBoard({
             highlighted={glow.has(t.id) || glow.has(t.kind)}
             warn={overlapIds.has(t.id)}
             dragging={dragging}
+            instant={instant}
             hitPad={hitPad(s.w, s.h)}
             tabIndex={readOnly ? undefined : 0}
             ariaLabel={describe(t)}

@@ -17,10 +17,13 @@ export function FactorArrows({
   rootRef,
   colors,
   delay = 1.1,
+  layoutKey,
 }: {
   rootRef: RefObject<HTMLDivElement | null>;
   colors: { w: string; h: string };
   delay?: number;
+  /** Measure again when this changes, e.g. when the board is redrawn at another scale. */
+  layoutKey?: string | number;
 }) {
   const [arrows, setArrows] = useState<Arrow[]>([]);
 
@@ -64,7 +67,7 @@ export function FactorArrows({
       window.clearTimeout(t);
       ro.disconnect();
     };
-  }, [rootRef, delay]);
+  }, [rootRef, delay, layoutKey]);
 
   return (
     <svg className="tr-arrows" aria-hidden="true">

@@ -16,10 +16,12 @@ export {
   displayValue,
   kindOf,
   makeTile,
+  nearSizes,
   newTileId,
   sampleSizes,
   sizeOf,
   tileSize,
+  withDisplay,
 } from "./system";
 export {
   analyze,
@@ -33,6 +35,7 @@ export {
   type Dragged,
   type SnapOptions,
 } from "./layout";
+export { settle } from "./settle";
 export { findRectangles, type Rectangle } from "./search";
 export { checkLevel, countTiles, countsEqual, remaining, sameRectangle, type TileLevel } from "./puzzles";
 export { parseExample, parseExamples, type ParseExampleResult, type TileExample } from "./parse";

@@ -8,8 +8,10 @@ import {
   L,
   P,
   sameRectangle,
+  settle,
   snapPosition,
   stepPosition,
+  withDisplay,
   X_TILES,
   XY_TILES,
   type Len,
@@ -124,11 +126,13 @@ describe("analyze", () => {
     expect(four.ambiguous).toBe(false);
   });
 
-  it("doesn't flag tiles that only overlap at other sizes of x", () => {
-    // A 1-tile at "5 units" beside an x-tile looks flush (x is drawn 5 long), but overlaps it when x = 6.1.
+  it("accepts tiles that are flush, whatever position they were dropped at", () => {
+    // A 1-tile dropped at "5 units" before the x-tile slid in beside it. It's flush, so it belongs at x.
     const a = analyze([tile("x", L.ZERO, L.ZERO), tile("1", k(5), L.ZERO)], X_TILES);
     expect(a.overlaps).toEqual([]);
-    expect(a.isRectangle).toBe(false);
+    expect(a.isRectangle).toBe(true);
+    expect(a.ambiguous).toBe(false);
+    expect(L.toTex(a.bbox!.w)).toBe("x+1");
   });
 
   it("measures what's missing: x² and two 3-long strips leave 9 (completing the square)", () => {
@@ -137,6 +141,78 @@ describe("analyze", () => {
     const a = analyze(ts, X_TILES);
     expect(sameRectangle(a.bbox!, rect(lx(1, 3), lx(1, 3)))).toBe(true);
     expect(P.toTex(a.missingArea)).toBe("9");
+  });
+});
+
+describe("settle", () => {
+  const units = (l: Len) => k(L.evaluate(l, { x: 5 }));
+  /** A rectangle with these columns and rows, at plain unit positions: all the symbols are lost. */
+  const build = (cols: string[], rows: string[]): Tile[] => {
+    const out: Tile[] = [];
+    let y: Len = L.ZERO;
+    for (const r of rows) {
+      let x: Len = L.ZERO;
+      for (const c of cols) {
+        const kind = c === "x" && r === "x" ? "x2" : c === "1" && r === "1" ? "1" : "x";
+        out.push(tile(kind, units(x), units(y), kind === "x" && c === "1"));
+        x = L.add(x, L.lenOf(c));
+      }
+      y = L.add(y, L.lenOf(r));
+    }
+    return out;
+  };
+  const orders = (l: Len): string[][] => {
+    const p = L.pieces(l, X_TILES.basis);
+    return p.map((_, i) => [...p.slice(i), ...p.slice(0, i)]);
+  };
+
+  it("recognises every true rectangle, even when all its positions are plain units", () => {
+    for (const w of [lx(1, 1), lx(1, 3), lx(1, 6), lx(2, 1), lx(2, 4)])
+      for (const h of [k(2), lx(1), lx(1, 2), lx(1, 5), lx(2, 1)])
+        for (const cols of orders(w))
+          for (const rows of orders(h)) {
+            const a = analyze(build(cols, rows), X_TILES);
+            expect(a.isRectangle, `${cols} by ${rows}`).toBe(true);
+            expect(a.ambiguous).toBe(false);
+            expect(L.equal(a.bbox!.w, w) && L.equal(a.bbox!.h, h)).toBe(true);
+          }
+  });
+
+  it("recognises rectangles whose rows are in different orders", () => {
+    // x then 1, over 1 then x.
+    const ts = [tile("x", k(0), k(0)), tile("1", k(5), k(0)), tile("1", k(0), k(1)), tile("x", k(1), k(1))];
+    expect(analyze(ts, X_TILES).isRectangle).toBe(true);
+  });
+
+  it("never moves anything as drawn, and holds a rectangle together as x changes", () => {
+    const raw = build(["1", "x", "1", "x", "1"], ["1", "x", "1"]);
+    const done = settle(raw, X_TILES);
+    done.forEach((t, i) => {
+      expect(L.evaluate(t.pos.x, { x: 5 })).toBe(L.evaluate(raw[i].pos.x, { x: 5 }));
+      expect(L.evaluate(t.pos.y, { x: 5 })).toBe(L.evaluate(raw[i].pos.y, { x: 5 }));
+    });
+    for (let x = 4.2; x <= 5.8; x += 0.1) {
+      const a = analyze(done, withDisplay(X_TILES, { x }));
+      expect(a.overlaps).toEqual([]);
+      expect(a.isRectangle).toBe(true);
+    }
+  });
+
+  it("keeps loose tiles clear of the ones before them as x grows", () => {
+    const ts = settle([tile("x2", k(0), k(0)), tile("1", k(5), k(2)), tile("x", k(7), k(0))], X_TILES);
+    expect(ts.map((t) => L.toTex(t.pos.x))).toEqual(["0", "x", "x+2"]);
+    expect(analyze(ts, withDisplay(X_TILES, { x: 5.8 })).overlaps).toEqual([]);
+  });
+
+  it("still catches x-tiles lying where they should stand", () => {
+    // Five x-tiles stacked flat are drawn 5 by 5, like an x², but they are x by 5.
+    const flat = [tile("x2", k(0), k(0)), ...[0, 1, 2, 3, 4].map((i) => tile("x", k(5), k(i)))];
+    const a = analyze(flat, X_TILES);
+    expect(a.ambiguous).toBe(true);
+    // Drawn at another length, the mismatch shows, so there's no coincidence to explain.
+    const b = analyze(settle(flat, X_TILES), withDisplay(X_TILES, { x: 5.4 }));
+    expect(b.isRectangle).toBe(false);
+    expect(b.ambiguous).toBe(false);
   });
 });
 

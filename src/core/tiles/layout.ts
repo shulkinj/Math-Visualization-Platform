@@ -1,6 +1,7 @@
 import { add, equal, evaluate, len, sub, ZERO } from "./len";
 import { fromTiles, multiply, sub as polySub, type Poly } from "./poly";
-import { displaySizes, sampleSizes, sizeOf, tileSize } from "./system";
+import { settle } from "./settle";
+import { displaySizes, nearSizes, sampleSizes, sizeOf, tileSize } from "./system";
 import type { Len, Pos, Sym, Tile, TileSystem } from "./types";
 
 const EPS = 1e-9;
@@ -39,13 +40,13 @@ export interface Analysis {
    * not being a rectangle instead.
    */
   overlaps: [string, string][];
-  /** The bounding box, if the same edges bound it at every sample; otherwise null. */
+  /** The bounding box, if the same edges bound it at every size checked; otherwise null. */
   bbox: Bbox | null;
-  /** No overlaps and no gaps, at every sample size. */
+  /** No overlaps and no gaps, at every size checked. */
   isRectangle: boolean;
   /** Bounding-box area minus tile area (what's missing to fill the box). Empty if there's no bbox. */
   missingArea: Poly;
-  /** A perfect rectangle at some sample sizes but not others: it only works for particular x. */
+  /** A perfect rectangle as drawn, but not when x is a little longer or shorter: it only works for this x. */
   ambiguous: boolean;
 }
 
@@ -63,14 +64,17 @@ function extreme(cands: Len[], samples: Record<Sym, number>[], pick: "min" | "ma
 }
 
 /**
- * Checks an arrangement at every sample size. It's a rectangle only if, at each
- * size, nothing overlaps and the tiles exactly fill their bounding box.
+ * Checks an arrangement as drawn, and with x a little shorter and longer. It's a
+ * rectangle only if, at each size, nothing overlaps and the tiles exactly fill
+ * their bounding box. How the tiles look is what counts, not the order they were
+ * placed in, so positions are settled first.
  */
-export function analyze(tiles: readonly Tile[], system: TileSystem): Analysis {
-  const samples = sampleSizes(system);
+export function analyze(placed: readonly Tile[], system: TileSystem): Analysis {
+  const tiles = settle(placed, system);
+  const samples = nearSizes(system);
   const display = displaySizes(system);
   const overlaps: [string, string][] = [];
-  let rectCount = 0;
+  const isRect: boolean[] = [];
 
   const shown = tiles.map((t) => rectAt(system, t, display));
   for (let i = 0; i < shown.length; i++)
@@ -86,11 +90,14 @@ export function analyze(tiles: readonly Tile[], system: TileSystem): Analysis {
           overlapping = true;
           break;
         }
-    if (!rects.length || overlapping) continue;
+    if (!rects.length || overlapping) {
+      isRect.push(false);
+      continue;
+    }
     const bw = Math.max(...rects.map((r) => r.x1)) - Math.min(...rects.map((r) => r.x0));
     const bh = Math.max(...rects.map((r) => r.y1)) - Math.min(...rects.map((r) => r.y0));
     const area = rects.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
-    if (Math.abs(bw * bh - area) < 1e-6) rectCount++;
+    isRect.push(Math.abs(bw * bh - area) < 1e-6);
   }
 
   let bbox: Bbox | null = null;
@@ -106,13 +113,13 @@ export function analyze(tiles: readonly Tile[], system: TileSystem): Analysis {
     if (x0 && y0 && x1 && y1) bbox = { x: x0, y: y0, w: sub(x1, x0), h: sub(y1, y0) };
   }
 
-  const all = rectCount === samples.length && tiles.length > 0;
+  const all = isRect.every(Boolean);
   return {
     overlaps,
     bbox,
     isRectangle: all && bbox !== null,
     missingArea: bbox ? polySub(multiply(bbox.w, bbox.h), fromTiles(tiles, system)) : {},
-    ambiguous: rectCount > 0 && !all,
+    ambiguous: isRect[0] && !all,
   };
 }
 

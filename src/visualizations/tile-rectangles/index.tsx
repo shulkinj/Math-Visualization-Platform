@@ -12,6 +12,7 @@ import {
   findRectangles,
   L,
   P,
+  withDisplay,
   X_TILES,
   type Counts,
   type Len,
@@ -50,6 +51,17 @@ const params = {
     default: "explore",
     options: MODES,
     optionLabels: { explore: "Explore", challenge: "Challenge", multiply: "Multiply" },
+  },
+  xLength: {
+    type: "number",
+    label: "Length of x",
+    tex: "\\text{Length of } x",
+    default: X_TILES.display.x,
+    min: 4.2,
+    max: 5.8,
+    step: 0.1,
+    teacherOnly: true,
+    hint: "Stretch or shrink every x and x² tile, measured in 1-tiles. A real rectangle stays whole; one that only looked right comes apart.",
   },
   a: { type: "number", label: "x² tiles", tex: "x^2 \\text{ tiles}", default: 1, min: 0, max: 2, step: 1 },
   b: { type: "number", label: "x tiles", tex: "x \\text{ tiles}", default: 5, min: 0, max: 12, step: 1 },
@@ -201,6 +213,9 @@ function Puzzle({
   onPattern,
 }: PuzzleProps) {
   const { height } = useStageSize();
+  // Same tiles, drawn with a longer or shorter x. Everything placed is symbolic, so it all moves together.
+  const xLength = v.xLength;
+  const system = useMemo(() => withDisplay(SYS, { x: xLength }), [xLength]);
   const rootRef = useRef<HTMLDivElement>(null);
   const board = useTileBoard();
   const [hintStep, setHintStep] = useState(0);
@@ -215,7 +230,7 @@ function Puzzle({
     if (verdict === "wrong") setVerdict(null);
   }
 
-  const analysis = useMemo(() => analyze(board.tiles, SYS), [board.tiles]);
+  const analysis = useMemo(() => analyze(board.tiles, system), [board.tiles, system]);
   const placed = countTiles(board.tiles);
   const maxCoef = pool ? Math.max(6, ...Object.values(pool)) : 6;
   const solutions = useMemo(() => (pool ? findRectangles(pool, SYS, maxCoef) : []), [pool, maxCoef]);
@@ -302,8 +317,7 @@ function Puzzle({
     message = "Some tiles overlap.";
   } else if (analysis.ambiguous) {
     tone = "warn";
-    message =
-      "That only lines up because x happens to be drawn 5 units long. It has to work for any x: picture the x-tiles a little longer. Do the edges still meet?";
+    message = `These edges only match because x happens to be drawn ${+xLength.toFixed(1)} units long. Look for x-tiles lying down that should stand up (or the other way round), or 1-tiles lined up along an x.`;
   } else if (analysis.isRectangle && pool && !usedAll && board.tiles.length > 1) {
     message = "That's a rectangle, but some tiles are still in the tray. Use them all.";
   } else if (mode === "challenge") {
@@ -353,7 +367,7 @@ function Puzzle({
   return (
     <div className="tr-root" ref={rootRef} style={{ fontSize: Math.max(8, height / 38) }}>
       <TileBoard
-        system={SYS}
+        system={system}
         tiles={board.tiles}
         onChange={board.set}
         pool={pool ?? "unlimited"}
@@ -367,7 +381,14 @@ function Puzzle({
         sideColors={SIDE}
         ariaLabel="Algebra tile board"
       />
-      {solved && bbox && <FactorArrows key={`${L.toTex(bbox.w)}|${L.toTex(bbox.h)}`} rootRef={rootRef} colors={SIDE} />}
+      {solved && bbox && (
+        <FactorArrows
+          key={`${L.toTex(bbox.w)}|${L.toTex(bbox.h)}`}
+          rootRef={rootRef}
+          colors={SIDE}
+          layoutKey={xLength}
+        />
+      )}
 
       <div className="tr-top">
         <div className="tr-row">

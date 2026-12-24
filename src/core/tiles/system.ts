@@ -52,6 +52,32 @@ export const canRotate = (system: TileSystem, kind: string) => {
 /** Symbol sizes as drawn. */
 export const displaySizes = (system: TileSystem): Record<Sym, number> => ({ ...system.display, "1": 1 });
 
+/** The same system with some symbols drawn longer or shorter. Arrangements are symbolic, so they carry over. */
+export const withDisplay = (system: TileSystem, display: Record<Sym, number>): TileSystem => ({
+  ...system,
+  display: { ...system.display, ...display },
+  samples: Object.fromEntries(
+    Object.entries(system.samples).map(([s, vs]) => {
+      const k = (display[s] ?? system.display[s]) / system.display[s];
+      return [s, vs.map((v) => v * k)];
+    }),
+  ),
+});
+
+/**
+ * The drawn sizes first, then each symbol a touch shorter and longer. Lengths that
+ * only match by coincidence come apart, but nothing else changes places.
+ */
+export function nearSizes(system: TileSystem): Record<Sym, number>[] {
+  const drawn = displaySizes(system);
+  const nudged = (by: number) =>
+    Object.fromEntries(
+      // A different nudge for each symbol, so that x and y can't match by coincidence either.
+      Object.entries(drawn).map(([s, v]) => [s, s === "1" ? 1 : v + by / (1 + system.basis.indexOf(s))]),
+    );
+  return [drawn, nudged(-0.03), nudged(0.03)];
+}
+
 /** One size map per sample. */
 export function sampleSizes(system: TileSystem): Record<Sym, number>[] {
   const syms = Object.keys(system.samples);
