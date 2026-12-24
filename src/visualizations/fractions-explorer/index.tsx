@@ -35,6 +35,7 @@ import {
   type Problem,
   type Which,
 } from "./logic";
+import { Intro } from "./Intro";
 import meta from "./meta";
 import "./styles.css";
 
@@ -45,13 +46,17 @@ const params = {
     default: LEVELS.add[0].problem,
     hint: "Add, subtract, multiply or divide two fractions (1/2 + 1/3, 5/6 − 1/3, 2/3 × 3/4, 3/4 ÷ 1/8), or give one fraction to simplify (6/8). Whole numbers work too: 2 ÷ 2/3.",
   },
+  showIntro: { type: "boolean", label: "Show the splitting and grouping intro when opened", default: true },
   showWhy: { type: "boolean", label: "Explain why each move works", default: true },
   showPar: { type: "boolean", label: "Show the fewest possible moves", default: true },
   showMixed: { type: "boolean", label: "Show answers over 1 as mixed numbers", default: true },
   showTricks: { type: "boolean", label: "Offer the tempting wrong way to add", default: true },
 } as const;
 
-type Props = VisualizationProps<typeof params>;
+type Props = VisualizationProps<typeof params> & { onIntro: () => void };
+
+/** Whether the intro has been shown since the page loaded, so coming back from the gallery skips it. */
+let introShown = false;
 
 const COLORS = { a: C.BLUE, b: C.YELLOW, r: C.GREEN };
 /** How long each kind of move animates, so clicks wait for it to finish. */
@@ -60,26 +65,38 @@ const BUSY_MS: Record<Move["kind"], number> = {
   group: 3450,
   combine: 2300,
   naive: 0,
-  across: 2000,
+  across: 2900,
   count: 1000,
 };
 
 const topicOf = (p: Problem): Topic => (p.op === "sub" ? "add" : p.op);
 
-function FractionsExplorer(props: Props) {
-  const parsed = useMemo(() => parseProblem(props.params.problem), [props.params.problem]);
+function FractionsExplorer(given: VisualizationProps<typeof params>) {
+  const parsed = useMemo(() => parseProblem(given.params.problem), [given.params.problem]);
+  const [intro, setIntro] = useState(given.params.showIntro && !introShown);
+  const props: Props = { ...given, onIntro: () => setIntro(true) };
   return (
     <Stage>
       <MotionConfig reducedMotion="user">
-        {parsed.ok ? (
-          // Keyed by the problem, so changing it starts fresh.
-          <Puzzle key={props.params.problem} problem={parsed.problem} {...props} />
-        ) : (
-          <Shell {...props} topic={null}>
-            <div className="fx-main">
-              <p className="fx-error">Can't read that problem yet: {parsed.error}.</p>
-            </div>
-          </Shell>
+        <div inert={intro}>
+          {parsed.ok ? (
+            // Keyed by the problem, so changing it starts fresh.
+            <Puzzle key={props.params.problem} problem={parsed.problem} {...props} />
+          ) : (
+            <Shell {...props} topic={null}>
+              <div className="fx-main">
+                <p className="fx-error">Can't read that problem yet: {parsed.error}.</p>
+              </div>
+            </Shell>
+          )}
+        </div>
+        {intro && (
+          <Intro
+            onClose={() => {
+              introShown = true;
+              setIntro(false);
+            }}
+          />
         )}
       </MotionConfig>
     </Stage>
@@ -91,6 +108,7 @@ function Shell({
   params: p,
   setParam,
   isLocked,
+  onIntro,
   topic,
   children,
   right,
@@ -130,6 +148,9 @@ function Shell({
             </div>
           </>
         )}
+        <button className="fx-intro-btn" onClick={onIntro} title="How splitting and grouping work">
+          How it works
+        </button>
         <span className="fx-spacer" />
         {right}
       </div>
@@ -153,6 +174,8 @@ function Puzzle(props: Props & { problem: Problem }) {
   const [index, setIndex] = useState(0);
   const [anim, setAnim] = useState<Anim | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  /** A grouping that was tried and does not fit, to show on the bars. */
+  const [misfit, setMisfit] = useState<{ which: Which; k: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   /** How far through the working (× k, or cancelling) a split or group has got. */
@@ -173,6 +196,10 @@ function Puzzle(props: Props & { problem: Problem }) {
   const flipping = busy && measured;
   const before = work || flipping ? history[index - 1].state : s;
   const barsReady = !work || phase >= WORK_PHASES[work.kind].length;
+  const shownStep = barsReady ? index : index - 1;
+  const shownMove = history[shownStep].move;
+  const shownPrev = shownMove ? { state: history[shownStep - 1].state, move: shownMove } : null;
+  const trying = !barsReady && work?.kind === "group" ? work : misfit;
   const done = isDone(problem, s) && !work && !flipping;
   const par = useMemo(() => fewestMoves(problem), [problem]);
   const topic = topicOf(problem);
@@ -184,8 +211,10 @@ function Puzzle(props: Props & { problem: Problem }) {
   const play = (m: Move) => {
     if (busy) return;
     setHint(null);
+    setMisfit(null);
     const r = applyMove(problem, s, m);
     if (!r.ok) {
+      if (m.kind === "group") setMisfit({ which: m.which, k: m.k });
       setFeedback(r.feedback);
       return;
     }
@@ -226,6 +255,7 @@ function Puzzle(props: Props & { problem: Problem }) {
     setBusy(false);
     setIndex(i);
     setAnim(null);
+    setMisfit(null);
     setFeedback(null);
     setHint(null);
   };
@@ -293,6 +323,9 @@ function Puzzle(props: Props & { problem: Problem }) {
           state={barsReady ? s : before}
           colors={COLORS}
           anim={barsReady ? anim : null}
+          step={shownStep}
+          prev={shownPrev}
+          trying={trying}
           hideAnswer={flipping}
         />
       </div>
@@ -368,7 +401,7 @@ function intro(p: Problem): string {
     case "sub":
       return `Goal: ${p.op === "add" ? "add" : "subtract"} the fractions. You can only count pieces together when they're the same size, so split pieces until they match.`;
     case "mul":
-      return `What is $${fracTex(p.b!)}$ of $${fracTex(p.a)}$? The blue part of the square is $${fracTex(p.a)}$. Take a fraction of it.`;
+      return `What is $${fracTex(p.a)}$ of $${fracTex(p.b!)}$? The yellow part of the square is $${fracTex(p.b!)}$. Take $${fracTex(p.a)}$ of that part.`;
     case "div":
       return `How many $${fracTex(p.b!)}$ fit into $${fracTex(p.a)}$? To measure one with the other, the pieces need to be the same size.`;
   }
@@ -386,7 +419,7 @@ function describe(p: Problem, s: FState, m: Move): string {
         ? "the pieces match now, so measure."
         : `the pieces are all ${pieceName(s.a.d)} now, so ${p.op === "add" ? "add" : "take away"}.`;
     case "across":
-      return `take $${fracTex(s.b!)}$ of the blue part.`;
+      return `take $${fracTex(s.a)}$ of the yellow part.`;
     case "count":
       return "count all the small pieces in the square, then the green ones.";
     case "naive":
@@ -483,7 +516,7 @@ function Moves({
         )}
         {p.op === "mul" && !s.across && (
           <button className="primary" disabled={busy} onClick={() => onPlay({ kind: "across" })}>
-            <TexText>{`Take $${fracTex(s.b!)}$ of it`}</TexText>
+            <TexText>{`Take $${fracTex(s.a)}$ of it`}</TexText>
           </button>
         )}
         {p.op === "mul" && s.across && !s.result && (

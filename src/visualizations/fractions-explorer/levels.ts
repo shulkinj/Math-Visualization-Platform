@@ -21,7 +21,7 @@ export const LEVELS: Record<Topic, Level[]> = {
     { problem: "1/2 × 1/3", note: "Half of a third." },
     { problem: "1/2 × 3/4", note: "Half of three quarters." },
     { problem: "2/3 × 3/4", note: "Then simplify the answer." },
-    { problem: "3/5 × 2/3", note: "Count the overlap." },
+    { problem: "3/5 × 2/3", note: "Count the green pieces." },
     { problem: "3/4 × 2/5", note: "Is there a shortcut for counting?" },
     { problem: "5/6 × 3/4", note: "Lots of small pieces." },
   ],

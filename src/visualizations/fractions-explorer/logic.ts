@@ -298,8 +298,8 @@ export function applyMove(p: Problem, s: FState, m: Move): MoveResult {
         ok: true,
         state: { ...s, across: true },
         caption: {
-          label: `Take $${fracTex(s.b!)}$ of $${fracTex(s.a)}$`,
-          why: `Cut the square into ${s.b!.d} rows and shade ${s.b!.n} of them. Where the two shadings overlap is $${fracTex(s.b!)}$ of $${fracTex(s.a)}$.`,
+          label: `Take $${fracTex(s.a)}$ of $${fracTex(s.b!)}$`,
+          why: `Cut the shaded part into ${s.a.d} equal ${s.a.d === 1 ? "row" : "rows"} and take ${s.a.n}: that's the green. Cut the rest of the square the same way, and every small piece matches.`,
         },
       };
     }
@@ -313,19 +313,19 @@ export function applyMove(p: Problem, s: FState, m: Move): MoveResult {
           ok: true,
           state: { ...s, result: r },
           caption: {
-            label: `Count the overlap: $${fracTex(a)} \\times ${fracTex(b)} = ${fracTex(r)}$`,
-            why: `The square is cut into ${a.d} × ${b.d} = ${r.d} small pieces, and the overlap is ${a.n} × ${b.n} = ${r.n} of them. That's why you multiply the tops and multiply the bottoms.`,
+            label: `Count the green pieces: $${fracTex(a)} \\times ${fracTex(b)} = ${fracTex(r)}$`,
+            why: `The square is cut into ${a.d} × ${b.d} = ${r.d} small pieces, and ${a.n} × ${b.n} = ${r.n} of them are green. That's why you multiply the tops and multiply the bottoms.`,
           },
         };
       if (m.guess.n === r.n)
         return {
           ok: false,
-          feedback: `The top is right: ${a.n} × ${b.n} = ${r.n} small pieces overlap. But how many small pieces is the whole square cut into? Count the columns and the rows.`,
+          feedback: `The top is right: ${a.n} × ${b.n} = ${r.n} small pieces are green. But how many small pieces is the whole square cut into? Count the columns and the rows.`,
         };
       if (m.guess.d === r.d)
         return {
           ok: false,
-          feedback: `Right bottom: the square has ${r.d} small pieces. Now count the pieces in the overlap (the green ones).`,
+          feedback: `Right bottom: the square has ${r.d} small pieces. Now count the green pieces.`,
         };
       return {
         ok: false,

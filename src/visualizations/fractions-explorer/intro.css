@@ -1,0 +1,39 @@
+.fx-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.4em;
+  padding: 0.7em 1.2em 1em;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+}
+.fx-intro-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2em;
+  color: var(--fg-dim);
+  font-size: 0.85em;
+}
+.fx-intro-words {
+  min-height: 4.8em;
+  line-height: 1.5;
+}
+.fx-intro h2 {
+  margin: 0 0 0.2em;
+  font-size: 1.35em;
+  font-weight: normal;
+  color: var(--blue);
+}
+.fx-intro-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+}
+.fx-intro-actions button {
+  min-height: 44px;
+  padding: 0.4em 1.2em;
+}

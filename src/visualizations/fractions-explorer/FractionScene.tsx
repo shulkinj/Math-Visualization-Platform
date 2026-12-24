@@ -2,14 +2,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { Tex } from "../../components/Tex";
 import { smooth } from "../../core/animation";
 import { C } from "../../theme/colors";
-import { answer, fracTex, gcd, OP_TEX, value, type FState, type Frac, type Move, type Problem } from "./logic";
+import { Bar, BAR_H } from "./Bar";
+import { cutKey } from "./cuts";
+import { answer, fracTex, isReduced, OP_TEX, value, type FState, type Frac, type Move, type Problem } from "./logic";
+import { PiecePair } from "./PiecePair";
 
 export const VB_W = 1000;
 export const VB_H = 430;
 const LABEL_W = 150;
 const BAR_X = 175;
 const BAR_SPAN = 790;
-const BAR_H = 62;
 const SQUARE = 330;
 
 export interface SceneColors {
@@ -22,121 +24,6 @@ export interface SceneColors {
 export interface Anim {
   key: number;
   move: Move;
-}
-
-/* ------------------------------------------------------------------ bars */
-
-interface BarProps {
-  f: Frac;
-  x: number;
-  y: number;
-  /** Width of one unit (a whole, or one divisor when dividing). */
-  unitW: number;
-  color: string;
-  /** How many unit outlines to draw. */
-  units?: number;
-  /** Wait this long before showing the shading (so a combine animation can land first). */
-  shadeDelay?: number;
-  /** Changes when this bar was just split or grouped: flashes its outline. */
-  pulseKey?: number | null;
-  /** Number each unit (used when dividing: "how many fit"). */
-  numberUnits?: boolean;
-  /** Draw the last part-unit beyond the shading with a dashed outline. */
-  dashOverflow?: boolean;
-}
-
-/** Key for a cut at j/d that survives splits and groups, so lines that stay put don't redraw. */
-const cutKey = (j: number, d: number) => {
-  const g = gcd(j, d);
-  return `${j / g}/${d / g}`;
-};
-
-export function Bar({ f, x, y, unitW, color, units, shadeDelay = 0, pulseKey, numberUnits, dashOverflow }: BarProps) {
-  const v = value(f);
-  const n = units ?? Math.max(1, Math.ceil(v - 1e-9));
-  const cuts: { key: string; x: number }[] = [];
-  for (let u = 0; u < n; u++)
-    for (let j = 1; j < f.d; j++) cuts.push({ key: `${u}:${cutKey(j, f.d)}`, x: (u + j / f.d) * unitW });
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <motion.rect
-        height={BAR_H}
-        fill={color}
-        initial={{ width: v * unitW, opacity: shadeDelay ? 0 : 0.8 }}
-        animate={{ width: v * unitW, opacity: 0.8 }}
-        transition={{ duration: 0.8, ease: smooth, opacity: { delay: shadeDelay, duration: 0.5 } }}
-      />
-      <AnimatePresence initial={false}>
-        {cuts.map((c, i) => (
-          <motion.line
-            key={c.key}
-            x1={c.x}
-            x2={c.x}
-            y1={0}
-            y2={BAR_H}
-            stroke={C.WHITE}
-            strokeWidth={1.4}
-            strokeOpacity={0.85}
-            style={{ transformBox: "fill-box", originY: 0.5 }}
-            initial={{ scaleY: 0, opacity: 0 }}
-            animate={{ scaleY: 1, opacity: 1 }}
-            exit={{ scaleY: 0, opacity: 0 }}
-            transition={{ duration: 0.55, ease: smooth, delay: Math.min(0.5, (i % 40) * 0.012) }}
-          />
-        ))}
-      </AnimatePresence>
-      {Array.from({ length: n }, (_, u) => {
-        const dashed = dashOverflow && u + 1 > v + 1e-9;
-        return (
-          <g key={u}>
-            <rect
-              x={u * unitW}
-              y={0}
-              width={unitW}
-              height={BAR_H}
-              fill="none"
-              stroke={C.WHITE}
-              strokeWidth={3}
-              strokeDasharray={dashed ? "8 6" : undefined}
-              strokeOpacity={dashed ? 0.55 : 1}
-            />
-            {numberUnits && (
-              <motion.g
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: shadeDelay ? shadeDelay - 0.6 + u * 0.05 : 0 }}
-              >
-                <text
-                  x={(u + 0.5) * unitW}
-                  y={BAR_H + 26}
-                  textAnchor="middle"
-                  fill={dashed ? C.GREY : C.YELLOW}
-                  fontSize={20}
-                >
-                  {dashed ? `part of ${u + 1}` : u + 1}
-                </text>
-              </motion.g>
-            )}
-          </g>
-        );
-      })}
-      {pulseKey != null && (
-        <motion.rect
-          key={pulseKey}
-          transform="translate(-4,-4)"
-          width={n * unitW + 8}
-          height={BAR_H + 8}
-          fill="none"
-          stroke={C.YELLOW}
-          strokeWidth={4}
-          rx={4}
-          initial={{ opacity: 0.9 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 1.1, ease: "easeOut", delay: 0.3 }}
-        />
-      )}
-    </g>
-  );
 }
 
 /** A TeX label in the scene, right-aligned in the label column. */
@@ -157,6 +44,12 @@ export interface SceneProps {
   state: FState;
   colors: SceneColors;
   anim: Anim | null;
+  /** How many moves led to `state`. */
+  step: number;
+  /** The state before the last split or group, and that move, to compare the pieces before and after. */
+  prev: { state: FState; move: Move } | null;
+  /** The grouping being tried on `state` right now: being worked out, or one that doesn't fit. */
+  trying: { which: "a" | "b" | "r"; k: number } | null;
   /** Dividing: show "= ?" by the answer bar while the working is still going on. */
   hideAnswer?: boolean;
 }
@@ -164,7 +57,13 @@ export interface SceneProps {
 export function FractionScene(props: SceneProps) {
   return (
     <svg className="fx-scene" viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" role="img">
-      {props.problem.op === "mul" ? <AreaScene {...props} /> : <BarScene {...props} />}
+      {props.problem.op === "mul" ? (
+        <AreaScene {...props} />
+      ) : props.problem.op === "reduce" ? (
+        <Compare {...props} which="a" x={BAR_X} width={BAR_SPAN} yTop={70} yLow={270} color={props.colors.a} slot />
+      ) : (
+        <BarScene {...props} />
+      )}
     </svg>
   );
 }
@@ -172,17 +71,44 @@ export function FractionScene(props: SceneProps) {
 const pulseFor = (anim: Anim | null, which: "a" | "b" | "r") =>
   anim && (anim.move.kind === "split" || anim.move.kind === "group") && anim.move.which === which ? anim.key : null;
 
-/** Rows of bars: adding, taking away, dividing and simplifying. */
+interface CompareProps extends SceneProps {
+  which: "a" | "r";
+  x: number;
+  width: number;
+  yTop: number;
+  yLow: number;
+  color: string;
+  slot?: boolean;
+}
+
+/** One fraction being split or grouped: its pieces before the move lined up with its pieces after. */
+function Compare({ state, step, prev, trying, anim, which, ...pair }: CompareProps) {
+  const pick = (s: FState): Frac => (which === "a" ? s.a : s.result!);
+  const now = { id: step, f: pick(state) };
+  const trial = trying?.which === which ? trying.k : null;
+  const last =
+    trial === null && prev && (prev.move.kind === "split" || prev.move.kind === "group") && prev.move.which === which
+      ? { state: prev.state, move: prev.move }
+      : null;
+  return (
+    <PiecePair
+      x={pair.x}
+      width={pair.width}
+      yTop={pair.yTop}
+      yLow={pair.yLow}
+      color={pair.color}
+      slot={pair.slot && !isReduced(now.f)}
+      top={last ? { id: step - 1, f: pick(last.state) } : now}
+      low={last ? now : null}
+      k={last ? last.move.k : trial}
+      smaller={last?.move.kind === "split" ? "low" : "top"}
+      animate={anim !== null}
+    />
+  );
+}
+
+/** Rows of bars: adding, taking away and dividing. */
 function BarScene({ problem: p, state: s, colors, anim, hideAnswer }: SceneProps) {
-  if (p.op === "reduce") {
-    const W = BAR_SPAN / Math.max(1, Math.ceil(value(s.a) - 1e-9));
-    return (
-      <>
-        <Label y={170} tex={fracTex(s.a, colors.a)} />
-        <Bar f={s.a} x={BAR_X} y={170} unitW={Math.min(W, BAR_SPAN)} color={colors.a} pulseKey={pulseFor(anim, "a")} />
-      </>
-    );
-  }
   const b = s.b!;
   const total = p.op === "add" ? value(answer(p)) : value(s.a);
   const wholes = Math.max(1, Math.ceil(Math.max(total, value(s.a), value(b)) - 1e-9));
@@ -373,49 +299,45 @@ function CombineFlight({
 
 /* ------------------------------------------------------------------ multiplying: the area model */
 
-function AreaScene({ problem: p, state: s, colors, anim }: SceneProps) {
-  const a = s.a;
-  const b = s.b!;
+/** a × b is "a of b": b is shaded in columns (the bigger pieces), then a of that part is taken in rows. */
+function AreaScene(props: SceneProps) {
+  const { state: s, colors, anim, trying, prev } = props;
+  const rows = s.a;
+  const cols = s.b!;
   const [x0, y0] = [BAR_X - 20, 60];
-  const colW = SQUARE / a.d;
-  const rowH = SQUARE / b.d;
+  const colW = SQUARE / cols.d;
+  const rowH = SQUARE / rows.d;
+  const shadedW = cols.n * colW;
+  const takenH = rows.n * rowH;
   const justAcross = anim?.move.kind === "across";
   const r = s.result;
-  const vCuts = Array.from({ length: a.d - 1 }, (_, i) => ({ key: cutKey(i + 1, a.d), x: (i + 1) * colW }));
-  const hCuts = Array.from({ length: b.d - 1 }, (_, i) => ({ key: cutKey(i + 1, b.d), y: (i + 1) * rowH }));
-  const resultX = 600;
-  void p;
+  const vCuts = Array.from({ length: cols.d - 1 }, (_, i) => ({ key: cutKey(i + 1, cols.d), x: (i + 1) * colW }));
+  const hCuts = Array.from({ length: rows.d - 1 }, (_, i) => ({ key: cutKey(i + 1, rows.d), y: (i + 1) * rowH }));
+  const wait = (t: number) => (justAcross ? t : 0);
+  const comparing =
+    r && (trying?.which === "r" || (prev?.move.kind === "group" && prev.move.which === "r" && prev.state.result));
   return (
     <>
       <foreignObject x={x0} y={8} width={SQUARE} height={44}>
         <div className="fx-label fx-label-top">
-          <Tex>{`${fracTex(a, colors.a)}\\text{ of the square}`}</Tex>
+          <Tex>{`${fracTex(cols, colors.b)}\\text{ of the square}`}</Tex>
         </div>
       </foreignObject>
       <g transform={`translate(${x0},${y0})`}>
         <motion.rect
           height={SQUARE}
-          fill={colors.a}
+          fill={colors.b}
           initial={false}
-          animate={{ width: a.n * colW, opacity: 0.55 }}
-          transition={{ duration: 0.8, ease: smooth }}
+          animate={{ width: shadedW, opacity: s.across ? 0.3 : 0.6 }}
+          transition={{ duration: 0.8, ease: smooth, opacity: { duration: 0.6, delay: wait(1) } }}
         />
         {s.across && (
-          <>
-            <motion.rect
-              width={SQUARE}
-              fill={colors.b}
-              initial={justAcross ? { height: 0, opacity: 0 } : false}
-              animate={{ height: b.n * rowH, opacity: 0.4 }}
-              transition={{ duration: 0.8, ease: smooth, delay: justAcross ? 0.5 : 0 }}
-            />
-            <motion.rect
-              fill={colors.r}
-              initial={justAcross ? { opacity: 0 } : false}
-              animate={{ opacity: 0.95, width: a.n * colW, height: b.n * rowH }}
-              transition={{ duration: 0.6, delay: justAcross ? 1.4 : 0 }}
-            />
-          </>
+          <motion.rect
+            fill={colors.r}
+            initial={justAcross ? { opacity: 0, width: shadedW, height: takenH } : false}
+            animate={{ opacity: 0.95, width: shadedW, height: takenH }}
+            transition={{ duration: 0.6, delay: wait(1) }}
+          />
         )}
         <AnimatePresence initial={false}>
           {vCuts.map((c) => (
@@ -426,7 +348,7 @@ function AreaScene({ problem: p, state: s, colors, anim }: SceneProps) {
               y1={0}
               y2={SQUARE}
               stroke={C.WHITE}
-              strokeWidth={1.4}
+              strokeWidth={3}
               style={{ transformBox: "fill-box", originY: 0.5 }}
               initial={{ scaleY: 0, opacity: 0 }}
               animate={{ scaleY: 1, opacity: 1 }}
@@ -434,59 +356,140 @@ function AreaScene({ problem: p, state: s, colors, anim }: SceneProps) {
               transition={{ duration: 0.5, ease: smooth }}
             />
           ))}
+          {/* First only the shaded part is cut, then the cuts carry on so every piece of the square matches. */}
           {s.across &&
-            hCuts.map((c, i) => (
+            hCuts.flatMap((c, i) => [
               <motion.line
                 key={`h${c.key}`}
                 x1={0}
-                x2={SQUARE}
                 y1={c.y}
                 y2={c.y}
                 stroke={C.WHITE}
                 strokeWidth={1.4}
-                style={{ transformBox: "fill-box", originX: 0 }}
-                initial={{ scaleX: 0, opacity: 0 }}
-                animate={{ scaleX: 1, opacity: 1 }}
-                exit={{ scaleX: 0, opacity: 0 }}
-                transition={{ duration: 0.5, ease: smooth, delay: justAcross ? 0.1 * i : 0 }}
-              />
-            ))}
+                initial={{ x2: 0, opacity: 0 }}
+                animate={{ x2: shadedW, opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5, ease: smooth, delay: wait(0.2 + 0.08 * i) }}
+              />,
+              <motion.line
+                key={`e${c.key}`}
+                x1={shadedW}
+                y1={c.y}
+                y2={c.y}
+                stroke={C.WHITE}
+                strokeWidth={1.4}
+                strokeDasharray="6 5"
+                initial={{ x2: shadedW, opacity: 0 }}
+                animate={{ x2: SQUARE, opacity: 0.75 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.6, ease: smooth, delay: wait(1.8) }}
+              />,
+            ])}
         </AnimatePresence>
         <rect width={SQUARE} height={SQUARE} fill="none" stroke={C.WHITE} strokeWidth={3} />
       </g>
       {s.across && (
-        <foreignObject x={0} y={y0} width={x0 - 12} height={Math.max(44, b.n * rowH)}>
-          <motion.div
-            className="fx-label"
-            initial={justAcross ? { opacity: 0 } : false}
-            animate={{ opacity: 1 }}
-            transition={{ delay: justAcross ? 0.6 : 0 }}
-          >
-            <Tex>{`${fracTex(b, colors.b)}\\text{ of it}`}</Tex>
-          </motion.div>
-        </foreignObject>
+        <motion.g
+          initial={justAcross ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ delay: wait(1) }}
+        >
+          <path d={`M${x0 - 8},${y0 + 2} h-10 v${takenH - 4} h10`} fill="none" stroke={colors.a} strokeWidth={3} />
+          <foreignObject x={0} y={y0 + takenH / 2 - 30} width={x0 - 12} height={60}>
+            <div className="fx-label">
+              <Tex>{`${fracTex(rows, colors.a)}\\text{ of it}`}</Tex>
+            </div>
+          </foreignObject>
+        </motion.g>
+      )}
+      {!comparing && (
+        <PieceKey rows={rows} cols={cols} across={s.across} solved={!!r} colors={colors} delay={wait(1.8)} />
       )}
       {r && (
         <motion.g
-          initial={anim?.move.kind === "count" ? { opacity: 0, x: -140 } : false}
-          animate={{ opacity: 1, x: 0 }}
+          initial={anim?.move.kind === "count" ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.9, ease: smooth }}
         >
-          <foreignObject x={resultX} y={y0 + SQUARE / 2 - 100} width={SQUARE} height={50}>
-            <div className="fx-label fx-label-left">
-              <Tex>{`\\text{overlap} = ${fracTex(r, colors.r)}\\text{ of the square}`}</Tex>
-            </div>
-          </foreignObject>
-          <Bar
-            f={r}
-            x={resultX}
-            y={y0 + SQUARE / 2 - 40}
-            unitW={SQUARE}
+          <Compare
+            {...props}
+            which="r"
+            x={KEY_X}
+            width={SQUARE}
+            yTop={comparing ? 85 : 348}
+            yLow={265}
             color={colors.r}
-            pulseKey={pulseFor(anim, "r")}
           />
         </motion.g>
       )}
     </>
+  );
+}
+
+const KEY_X = 625;
+const MINI = 104;
+
+/** Beside the square: what one bigger piece and one smaller piece look like against the whole. */
+function PieceKey({
+  rows,
+  cols,
+  across,
+  solved,
+  colors,
+  delay,
+}: {
+  rows: Frac;
+  cols: Frac;
+  across: boolean;
+  /** Whether the student has said how many small pieces there are, so the key may too. */
+  solved: boolean;
+  colors: SceneColors;
+  delay: number;
+}) {
+  const [w, h] = [MINI / cols.d, MINI / rows.d];
+  const line = { stroke: C.WHITE, strokeOpacity: 0.45, strokeWidth: 1 };
+  const columns = Array.from({ length: cols.d - 1 }, (_, i) => (
+    <line key={`c${i}`} x1={(i + 1) * w} x2={(i + 1) * w} y1={0} y2={MINI} {...line} />
+  ));
+  const frame = <rect width={MINI} height={MINI} fill="none" stroke={C.WHITE} strokeWidth={2} />;
+  return (
+    <g>
+      <g transform={`translate(${KEY_X - 70},42)`}>
+        <rect width={w} height={MINI} fill={colors.b} fillOpacity={0.85} />
+        {columns}
+        {frame}
+        <KeyText title="1 bigger piece" tex={`${fracTex({ n: 1, d: cols.d }, colors.b)}\\text{ of the square}`} />
+      </g>
+      {across && rows.d > 1 && (
+        <motion.g initial={delay ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay }}>
+          <text x={KEY_X - 70} y={178} fill={C.WHITE} fontSize={25}>
+            {`Each one is cut into ${rows.d} smaller pieces.`}
+          </text>
+          <g transform={`translate(${KEY_X - 70},194)`}>
+            <rect width={w} height={h} fill={colors.r} />
+            {columns}
+            {Array.from({ length: rows.d - 1 }, (_, i) => (
+              <line key={i} x1={0} x2={MINI} y1={(i + 1) * h} y2={(i + 1) * h} {...line} />
+            ))}
+            {frame}
+            <KeyText
+              title="1 smaller piece"
+              tex={`${solved ? fracTex({ n: 1, d: rows.d * cols.d }, colors.r) : "\\frac{1}{?}"}\\text{ of the square}`}
+            />
+          </g>
+        </motion.g>
+      )}
+    </g>
+  );
+}
+
+function KeyText({ title, tex }: { title: string; tex: string }) {
+  return (
+    <foreignObject x={MINI + 16} y={0} width={320} height={MINI}>
+      <div className="fx-key">
+        <span>{title}</span>
+        <Tex>{`\\displaystyle = ${tex}`}</Tex>
+      </div>
+    </foreignObject>
   );
 }
