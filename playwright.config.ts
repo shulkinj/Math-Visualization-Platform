@@ -9,7 +9,7 @@ export const LOCAL_SITE = "http://127.0.0.1:8799";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: "60%", // of this computer's cores
+  workers: 4, // more made tests time out when the computer was busy
   reporter: "list",
   outputDir: "node_modules/.tmp/e2e",
   use: { channel: "chrome", viewport: { width: 1366, height: 768 } }, // a school Chromebook

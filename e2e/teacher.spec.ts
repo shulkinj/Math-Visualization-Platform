@@ -6,7 +6,8 @@ const TEACH = `${CLASS_SITE}/#/teach`;
 
 test("a teacher signs in and out", async ({ page, context }) => {
   const seen = watch(page);
-  await page.goto(TEACH);
+  await page.goto(CLASS_SITE);
+  await page.getByRole("link", { name: "Teacher sign-in" }).click();
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByRole("link", { name: "Sign in as the teacher" }).click();
   await expect(page.getByRole("heading", { name: "Your classes" })).toBeVisible();
