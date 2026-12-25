@@ -82,8 +82,6 @@ Made while building:
 | Fewest moves now counts taking the same term from both sides as one move | It said 3 for 3(x + 1) = 3x + 5, which takes 2 |
 | Two-step equations include like terms, such as 3x + 2x = 20 | "Multiplied instead of adding" can't happen without them |
 
-**Waiting for the teacher:** the codes for the six inequality skills added after that date (`ineq.*` in `skills.ts`, except `ineq.flip-when-negative`).
-
 **Standards codes: confirmed by the teacher on 2026-12-25,** written as Michigan writes them, with no cluster letter.
 
 | Skill | Codes |
@@ -99,6 +97,12 @@ Made while building:
 | x on both sides, parentheses, fractions | 8.EE.7b, A-REI.3 |
 | No solution, or every number | 8.EE.7a, A-REI.3 |
 | Explain steps and find mistakes | A-REI.1 |
+| One-step inequalities | 6.EE.5, A-REI.3 |
+| Inequalities with several steps | 7.EE.4b, A-REI.3 |
+| Never true, or always true | A-REI.3 |
+| Graph an inequality's solutions | 6.EE.8, 7.EE.4b |
+| Write and use an inequality for a story | 7.EE.4b, A-CED.1, A-CED.3 |
+| Say which numbers work, and find mistakes | 6.EE.5, 6.EE.8 |
 
 ## Added to the plan for Phase 2 (2026-12-25)
 

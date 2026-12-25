@@ -19,7 +19,6 @@ export const SKILLS = {
     needs: [],
     standards: ["A-REI.3"],
   },
-  // The codes for the next six were proposed on 2026-12-25 and aren't confirmed yet.
   "ineq.one-step": { name: "Solve one-step inequalities", needs: ["eq.one-step"], standards: ["6.EE.5", "A-REI.3"] },
   "ineq.multi-step": {
     name: "Solve inequalities with several steps",
