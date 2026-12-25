@@ -82,9 +82,9 @@ The real site needs your own domain, because guests must be able to open everyth
 
 When you're ready, these are the parts. Work through them with Claude Code, and finish [the launch list](CLASS_MODE_LAUNCH.md) first.
 
-1. Get a domain and add it to your Cloudflare account.
-2. Connect it to the **math-visualizations** Worker as a custom domain.
+1. Get a domain and add it to your Cloudflare account. Done: `numinamath.org`.
+2. Connect it to the **math-visualizations** Worker as a custom domain. It's set in `wrangler.jsonc`, and connects the next time you run `npm run deploy`.
 3. Make a production database with `--jurisdiction us`, and add it to the main part of `wrangler.jsonc`.
 4. In Cloudflare Access, protect only `/auth/teacher` on that domain.
 5. Add the same three settings, without `--env staging`.
-6. Turn off the site's `workers.dev` address once links to it are no longer used.
+6. Turn off the site's `workers.dev` address once links to it are no longer used: set `workers_dev` to `false` in `wrangler.jsonc`.

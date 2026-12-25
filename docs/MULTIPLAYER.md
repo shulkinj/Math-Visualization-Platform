@@ -119,7 +119,7 @@ This puts the whole site (visualizations and games) on one address. You do this 
    ```
 
 5. It prints your address, like `https://math-visualizations.your-name.workers.dev`. Open it with `/#/host` on the end and play a round with your phone.
-6. **Recommended:** use your own domain, because some schools block all of `workers.dev`. In the Cloudflare dashboard, open the Worker, then **Settings → Domains & Routes → Add → Custom domain**.
+6. **Recommended:** use your own domain, because some schools block all of `workers.dev`. This site uses `numinamath.org`, set under `routes` in `wrangler.jsonc`. To use another domain, add it to your Cloudflare account, change it there, and publish again. If you have no domain, delete the `routes` line.
 7. Ask school IT to allow that one domain, over HTTPS (port 443), **including WebSockets**.
 
 To publish changes later, run `npm run deploy` again. Do it outside class: it briefly disconnects open rooms.
