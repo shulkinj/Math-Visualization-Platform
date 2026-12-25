@@ -12,6 +12,8 @@ export interface GameMeta {
   /** The platform splits the class into pods of up to this many. Each pod plays its own copy of the game. */
   maxPlayersPerPod: number;
   estimatedMinutes: number;
+  /** The teacher may split the class into teams. Each player's `teamId` is then their team's name. */
+  supportsTeams?: boolean;
   /** Set this to let one person play against bots, with no room or server. Best along with `soloAction`. */
   solo?: SoloSetup;
   /** Discussion questions the teacher can put on the screen. */
@@ -97,6 +99,8 @@ export interface GameDefinition<
   podSize?(config: ParamValues<S>): number;
   /** Hide an option that does nothing with the other options set as they are. */
   hidesOption?(key: string, config: ParamValues<S>): boolean;
+  /** Things to tell the teacher before starting, such as an option that can't be used as typed. */
+  setupNotes?(config: ParamValues<S>, players: number): string[];
   init(setup: { config: ParamValues<S>; players: GamePlayer[] } & GameContext): State;
   /** Return the same `state` object when nothing changed, so nothing is sent. */
   reduce(state: State, event: GameEvent<Action>, ctx: GameContext): GameStep<State>;
@@ -139,6 +143,8 @@ export interface HostScreenProps<HostView> {
   view: HostView;
   /** Send the teacher's choice to every board, as a "choose" command. Missing once the game is over. */
   choose?: (choice: unknown) => void;
+  /** Milliseconds left in the phase, or null for no limit. Missing once the game is over. */
+  remaining?: () => number | null;
 }
 
 export interface PlayerScreenProps<PlayerView, Action> {

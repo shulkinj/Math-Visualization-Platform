@@ -6,7 +6,7 @@
 import { hashString, mulberry32, shuffle, streamFor } from "../core/math";
 import type { ParamSchema } from "../core/types";
 import { resolveParams } from "../core/params";
-import { maxPodSize, type AnyGame, type GameEffect, type GameEvent, type PhaseInfo } from "./game";
+import { maxPodSize, type AnyGame, type GameEffect, type GameEvent, type GamePlayer, type PhaseInfo } from "./game";
 import type { PlayerState, ToHost, ToPlayer } from "./messages";
 import { checkName, type NameMode } from "./names";
 import { splitIntoPods } from "./pods";
@@ -37,7 +37,12 @@ interface RunningGame {
   config: Record<string, unknown>;
   seed: number;
   pods: Pod[];
+  /** Who is on which team, if the class plays in teams. */
+  teams?: { names: string[]; of: Record<string, string> };
 }
+
+/** Used in this order, so three teams are always the first three. */
+export const TEAM_NAMES = ["Comets", "Foxes", "Owls", "Rockets", "Tigers", "Whales", "Hawks", "Wolves"];
 
 export interface Standing {
   id: string;
@@ -254,7 +259,8 @@ export class HostSession {
     return this.named.length >= def.meta.minPlayers;
   }
 
-  start(def: AnyGame, config: Record<string, unknown>) {
+  /** `teams` is how many teams to make, for games that support them. Fewer than 2 means none. */
+  start(def: AnyGame, config: Record<string, unknown>, teams = 0) {
     if (!this.canStart(def) || this.ended) return;
     const seed = this.fixedSeed ?? hashString(randomId(16));
     this.def = def;
@@ -270,6 +276,10 @@ export class HostSession {
       mulberry32(seed),
       this.named.map((p) => p.id),
     );
+    if (def.meta.supportsTeams && teams >= 2) {
+      this.game.teams = { names: TEAM_NAMES.slice(0, teams), of: {} };
+      for (const id of order) this.joinTeam(id);
+    }
     for (const ids of splitIntoPods(order, maxPodSize(def, values))) this.addPod(ids);
     this.stage = "play";
     this.run();
@@ -278,7 +288,7 @@ export class HostSession {
 
   /** Same room, same game, new pods and boards. */
   playAgain() {
-    if (this.def && this.game) this.start(this.def, this.game.config);
+    if (this.def && this.game) this.start(this.def, this.game.config, this.game.teams?.names.length);
   }
 
   /** Back to the lobby to choose a different game. Everyone stays. */
@@ -362,7 +372,7 @@ export class HostSession {
     if (!result.ok) return result.why;
     p.name = result.name;
     const pod = this.podOf(id);
-    if (pod) this.apply(pod, { type: "join", player: { id, name: p.name }, back: true });
+    if (pod) this.apply(pod, { type: "join", player: this.gamePlayer(id), back: true });
     this.changed();
     return null;
   }
@@ -400,6 +410,7 @@ export class HostSession {
     if (status === "left") {
       if (!known) return;
       this.players.delete(id);
+      if (this.game?.teams) delete this.game.teams.of[id];
       this.lastSent.delete(id);
       for (const h of this.held) if (h.playerId === id) this.heldActions.delete(h.id);
       this.held = this.held.filter((h) => h.playerId !== id);
@@ -425,7 +436,7 @@ export class HostSession {
     if (!pod || !name) return;
     this.apply(
       pod,
-      online ? { type: "join", player: { id, name }, back: true } : { type: "leave", playerId: id, gone: false },
+      online ? { type: "join", player: this.gamePlayer(id), back: true } : { type: "leave", playerId: id, gone: false },
     );
   }
 
@@ -470,10 +481,25 @@ export class HostSession {
 
   private podOf = (id: string) => this.game?.pods.find((p) => p.players.includes(id));
 
+  /** Put someone on the smallest team. */
+  private joinTeam(id: string) {
+    const teams = this.game?.teams;
+    if (!teams || teams.of[id]) return;
+    const size = (t: string) => Object.values(teams.of).filter((o) => o === t).length;
+    teams.of[id] = teams.names.reduce((a, b) => (size(b) < size(a) ? b : a));
+  }
+
+  /** What a game is told about a student who has a name. */
+  private gamePlayer(id: string): GamePlayer {
+    this.joinTeam(id);
+    const teamId = this.game?.teams?.of[id];
+    return { id, name: this.players.get(id)!.name!, ...(teamId && { teamId }) };
+  }
+
   private addPod(ids: string[]) {
     const game = this.game!;
     const id = Math.max(0, ...game.pods.map((p) => p.id)) + 1;
-    const players = ids.map((pid) => ({ id: pid, name: this.players.get(pid)!.name! }));
+    const players = ids.map((pid) => this.gamePlayer(pid));
     const rng = streamFor(`${game.id}:${id}:init`, game.seed);
     const state: unknown = this.def!.init({ config: game.config as never, players, now: this.clock(), rng });
     const pod: Pod = { id, players: ids, state, step: 0 };
@@ -493,7 +519,7 @@ export class HostSession {
       )[0];
       if (!open) break;
       open.players = [...open.players, p.id];
-      this.apply(open, { type: "join", player: { id: p.id, name: p.name! }, back: false });
+      this.apply(open, { type: "join", player: this.gamePlayer(p.id), back: false });
       if (!p.online) this.apply(open, { type: "leave", playerId: p.id, gone: false });
     }
     const left = this.waiting.map((p) => p.id);

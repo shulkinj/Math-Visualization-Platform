@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from "react";
+import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { NotFound, STANDALONE_ID } from "./common";
 import { Gallery } from "./Gallery";
@@ -9,6 +9,12 @@ import { Viewer } from "./Viewer";
 const HostApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./host/HostApp"));
 const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayApp"));
 const SoloApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./solo/SoloApp"));
+
+// Pages for trying out a game's animations on their own. Development only: the build drops them.
+const labs: Record<string, () => Promise<{ default: ComponentType }>> = import.meta.env.DEV
+  ? import.meta.glob<{ default: ComponentType }>("../games/*/FxLab.tsx")
+  : {};
+const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("/").at(-2)!, Lab: lazy(load) }));
 
 const loading = <div className="center-message hint">Loading…</div>;
 
@@ -49,6 +55,17 @@ export function App() {
               }
             />
           )}
+          {labRoutes.map(({ id, Lab }) => (
+            <Route
+              key={id}
+              path={`/games/${id}/fx-lab`}
+              element={
+                <Suspense fallback={loading}>
+                  <Lab />
+                </Suspense>
+              }
+            />
+          ))}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RoutedErrorBoundary>

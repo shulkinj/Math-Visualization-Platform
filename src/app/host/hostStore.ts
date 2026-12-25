@@ -25,6 +25,9 @@ interface HostStore {
   nameMode: NameMode;
   /** The options chosen for each game so far. */
   configs: Record<string, Record<string, unknown>>;
+  /** How many teams, for games that support them. 0 for none. */
+  teams: number;
+  setTeams(teams: number): void;
   setConfig(gameId: string, key: string, value: unknown): void;
   setNameMode(mode: NameMode): void;
   openRoom(): Promise<void>;
@@ -63,6 +66,8 @@ export const useHostStore = create<HostStore>((set, get) => {
     problem: null,
     nameMode: "generated",
     configs: {},
+    teams: 0,
+    setTeams: (teams) => set({ teams }),
     setConfig: (id, key, value) =>
       set((s) => ({ configs: { ...s.configs, [id]: { ...s.configs[id], [key]: value } } })),
     setNameMode: (nameMode) => {

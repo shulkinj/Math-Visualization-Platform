@@ -55,7 +55,7 @@ Links open in student mode, with no login.
 
 ## Classroom games
 
-Open `#/host` to run a live game: students join with a 4-letter code, with no accounts. **Slope Snipers** is the first one.
+Open `#/host` to run a live game: students join with a 4-letter code, with no accounts. There are two so far: **Slope Snipers** (lines) and **[Fake Equivalents](docs/games/fake-equivalents.md)** (equivalent expressions).
 
 Games need a small server to connect everyone. Visualizations don't, and stay fully static.
 

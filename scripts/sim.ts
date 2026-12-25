@@ -1,5 +1,5 @@
 /**
- * `npm run sim -- <gameId> [--players 30] [--seed 1] [--<option> <value>]`, such as `--rounds 8`
+ * `npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--<option> <value>]`, such as `--rounds 8`
  *
  * Any of the game's own options can be set by name. A game with a `ruleset` option plays each ruleset in
  * turn, unless you name one.
@@ -23,7 +23,10 @@ import { startNodeRelay } from "../relay/node";
 
 /** A bot thinks this long, so the message rate looks more like a class than a flood. */
 const THINK_MS = [20, 200];
-const GIVE_UP_MS = 60_000;
+/** Well past the longest a bot thinks. */
+const IDLE_MS = 600;
+/** A reveal that waits for the teacher at every beat takes a while, even at bot speed. */
+const GIVE_UP_MS = 180_000;
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -39,7 +42,7 @@ export async function main(_root: string, args: string[]) {
   const id = args[0] ?? "";
   if (!listGames().some((g) => g.id === id)) {
     console.error(
-      `Usage: npm run sim -- <gameId> [--players 30] [--seed 1] [--<option> <value>]\nGames: ${listGames()
+      `Usage: npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--<option> <value>]\nGames: ${listGames()
         .map((g) => g.id)
         .join(", ")}`,
     );
@@ -50,12 +53,15 @@ export async function main(_root: string, args: string[]) {
   const seed = option("seed", 1);
   check(players <= LIMITS.playersPerRoom, `A room holds at most ${LIMITS.playersPerRoom} players`);
 
+  const teams = args.includes("--teams") ? option("teams", 0) : 0;
+
   const def: AnyGame = await loadGame(id);
+  check(!teams || def.meta.supportsTeams, `${def.meta.title} has no teams`);
   const schema = def.config as ParamSchema;
   const config: Record<string, unknown> = {};
   for (let i = 1; i < args.length; i += 2) {
     const key = args[i].replace(/^--/, "");
-    if (key === "players" || key === "seed") continue;
+    if (key === "players" || key === "seed" || key === "teams") continue;
     check(args[i].startsWith("--") && key in schema, `${def.meta.title} has no option "${args[i]}"`);
     const raw = args[i + 1];
     config[key] = coerceParam(schema[key], schema[key].type === "boolean" ? raw === "true" : raw);
@@ -63,10 +69,10 @@ export async function main(_root: string, args: string[]) {
   }
   const { ruleset } = schema;
   const rulesets = ruleset?.type === "select" && !config.ruleset ? ruleset.options : [null];
-  for (const r of rulesets) await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r });
+  for (const r of rulesets) await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r }, teams);
 }
 
-async function simulate(def: AnyGame, players: number, seed: number, config: Record<string, unknown>) {
+async function simulate(def: AnyGame, players: number, seed: number, config: Record<string, unknown>, teams: number) {
   const relay = await startNodeRelay({ port: 0, host: "127.0.0.1" });
   const wire = webSocketWire(`ws://127.0.0.1:${relay.port}`);
 
@@ -125,16 +131,16 @@ async function simulate(def: AnyGame, players: number, seed: number, config: Rec
       });
     });
 
-    host.start(def, config);
+    host.start(def, config, teams);
     const pods = host.game!.pods.map((p) => p.players.length);
     let lastStep = -1;
     let lastMove = Date.now();
     while (host.stage !== "end") {
       check(problems.length === 0, problems[0]);
-      check(Date.now() - startedAt < GIVE_UP_MS, "The game didn't finish in a minute");
+      check(Date.now() - startedAt < GIVE_UP_MS, "The game didn't finish in three minutes");
       const step = host.game!.pods.reduce((sum, p) => sum + p.step, 0);
       if (step !== lastStep) [lastStep, lastMove] = [step, Date.now()];
-      else if (Date.now() - lastMove > 1500) {
+      else if (Date.now() - lastMove > IDLE_MS) {
         host.skipPhase(); // a game whose reveal waits for the teacher
         lastMove = Date.now();
       }

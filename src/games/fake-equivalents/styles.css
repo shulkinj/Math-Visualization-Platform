@@ -1,0 +1,1168 @@
+/*
+ * Fake Equivalents. Everything that arrives is drawn in its final place first; the animation only moves it
+ * there from somewhere else, using transforms and opacity. With reduced motion or calm mode it's just there.
+ */
+.fe {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fe-lab {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.fe h1,
+.fe h2 {
+  font-weight: normal;
+}
+.fe h2 {
+  font-size: 1.15rem;
+  color: var(--blue);
+  margin: 0 0 0.4rem;
+}
+.fe-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  padding: 0.4rem 1rem;
+  min-height: 52px;
+}
+.fe-top .spacer {
+  flex: 1;
+}
+.fe button {
+  min-height: 44px;
+}
+.fe-next {
+  font-size: 1.15rem;
+}
+.fe-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 1rem 1rem;
+}
+.fe-lights {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(105deg, transparent 44%, rgb(156 220 235 / 0.07) 50%, transparent 56%),
+    linear-gradient(75deg, transparent 44%, rgb(240 172 95 / 0.07) 50%, transparent 56%),
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgb(255 255 255 / 0.09), transparent);
+}
+.fe-headline {
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  margin: 0.4rem 0;
+  text-align: center;
+  animation: fe-spring 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-double {
+  color: #000;
+  background: var(--yellow);
+  border-radius: 99px;
+  padding: 0.1em 0.8em;
+  animation: fe-spring 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-prompt {
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  white-space: nowrap;
+}
+.fe-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+/* ---- Show ---- */
+.fe-show {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.fe-assembling {
+  position: relative;
+  font-size: clamp(3rem, 9vw, 8rem);
+  padding: 0.2em 0.5em;
+}
+.fe-sweep {
+  position: absolute;
+  inset: -30% 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 22% 50%, rgb(255 241 182 / 0.4), transparent);
+  opacity: 0;
+  animation: fe-sweep 1.3s 1.7s ease-in-out;
+}
+
+/* ---- Writing: the projector ---- */
+.fe-writing {
+  position: relative;
+  flex: 1;
+  min-height: 460px;
+}
+.fe-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 44%;
+}
+.fe-center p {
+  margin: 0.3rem 0;
+}
+.fe-rings {
+  width: 130px;
+  height: 130px;
+  fill: none;
+}
+.fe-rings text {
+  fill: var(--fg);
+}
+.fe-ring-back {
+  stroke: var(--border);
+  stroke-width: 7;
+}
+.fe-ring-done {
+  stroke: var(--green);
+  stroke-width: 7;
+  transition: stroke-dashoffset 0.5s;
+}
+.fe-ring-time {
+  stroke: var(--blue);
+  stroke-width: 2;
+  transition: stroke-dashoffset 0.5s linear;
+}
+.fe-tile {
+  position: absolute;
+  width: 122px;
+  margin: -42px 0 0 -61px;
+}
+.fe-tile > div {
+  position: relative;
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.fe-tile-top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.7rem;
+}
+.fe-tile-name {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-crowd .fe-tile {
+  width: 98px;
+  margin: -36px 0 0 -49px;
+}
+.fe-crowd .fe-tile-name {
+  font-size: 0.8rem;
+}
+.fe-crowd .fe-rings {
+  width: 96px;
+  height: 96px;
+}
+.fe-locked > div {
+  border-color: var(--green);
+}
+.fe-away {
+  opacity: 0.4;
+}
+.fe-pencil {
+  animation: fe-pencil 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.23s);
+}
+.fe-ink,
+.fe-seal,
+.fe-stamp {
+  color: var(--green);
+  border: 2px solid currentcolor;
+  border-radius: 5px;
+  padding: 0 0.35em;
+  font-size: 0.8rem;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  transform: rotate(-8deg);
+  animation: fe-slam 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.fe-pips {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+.fe-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.fe-pips .fe-spent {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--fg-dim);
+}
+.fe-shake {
+  animation: fe-shake 0.5s;
+}
+.fe-was-true {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  white-space: nowrap;
+  color: var(--yellow);
+  font-size: 0.9rem;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: fe-rise 2.6s;
+}
+
+/* ---- Cards ---- */
+.fe-deal {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+}
+.fe-deal-card {
+  --gap: min(13vw, 130px);
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 104px;
+  height: 146px;
+  margin: -73px 0 0 -52px;
+  transform: translate(calc(var(--spot) * var(--gap)), calc(var(--sag) * 22px)) rotate(calc(var(--spot) * 4deg));
+  animation: fe-deal 0.55s calc(0.15s + var(--i) * 0.13s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.fe-back {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  color: var(--blue);
+  border: 2px solid var(--blue);
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #0a2028, #0a2028 9px, #0e2c38 9px, #0e2c38 18px);
+  animation: fe-swap 0.5s 1.5s ease-in-out 2 alternate;
+}
+.fe-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+.fe-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.fe-ask {
+  text-align: center;
+  font-size: 1.3rem;
+}
+.fe-ask .fe-prompt {
+  margin-left: 0.4rem;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+}
+.fe-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 1rem;
+}
+.fe-host .fe-cards {
+  flex: 1;
+}
+.fe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 220px;
+  min-height: 118px;
+  padding: 0.9rem 0.6rem 0.6rem;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(#17181d, #0d0d10);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
+  animation: fe-card-in 0.5s calc(var(--i, 0) * 0.07s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.fe-host .fe-cards .fe-card {
+  width: min(23%, 290px);
+  min-height: 170px;
+  font-size: 1.4rem;
+  animation:
+    fe-card-in 0.5s calc(var(--i) * 0.07s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards,
+    fe-float 3.4s calc(0.6s + var(--i) * -0.7s) ease-in-out infinite alternate;
+}
+.fe-letter {
+  position: absolute;
+  left: 10px;
+  top: 5px;
+  color: var(--fg-dim);
+  font-size: 1rem;
+}
+.fe-words {
+  font-size: 1.55em;
+  white-space: nowrap;
+}
+.fe-words.fe-small {
+  font-size: 1.15em;
+}
+.fe-words.fe-tiny {
+  font-size: 0.8em;
+}
+button.fe-card {
+  transition:
+    transform 0.16s,
+    border-color 0.16s;
+}
+button.fe-card:disabled {
+  opacity: 1;
+}
+button.fe-card:hover:not(:disabled) {
+  transform: translateY(-5px) scale(1.02);
+  border-color: var(--blue);
+}
+button.fe-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 22px var(--blue);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+button.fe-card:hover:not(:disabled)::before {
+  opacity: 0.7;
+}
+.fe button.fe-chosen {
+  border-color: var(--yellow);
+}
+.fe-chosen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  border: 3px solid var(--yellow);
+  opacity: 0;
+  animation: fe-ripple 0.6s ease-out;
+}
+.fe button.fe-mine {
+  opacity: 0.45;
+}
+.fe-flag {
+  font-size: 0.95rem;
+}
+.fe-stamp {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  color: var(--yellow);
+}
+/* On a card it hangs over the corner, so it never covers the algebra. */
+.fe-card .fe-stamp {
+  right: -8px;
+  top: -12px;
+  background: #0d0d10;
+}
+.fe-value {
+  font-size: 0.95rem;
+  color: var(--fg-dim);
+  animation: fe-spring 0.4s backwards;
+}
+.fe-value b,
+.fe-tools b {
+  color: var(--gold);
+}
+.fe-ballots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+.fe-votes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.2rem;
+}
+.fe-votes i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+}
+.fe-votes .fe-in {
+  background: var(--gold);
+  animation: fe-slam 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* ---- Reveal ---- */
+.fe-reveal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.fe-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.fe-mini {
+  position: relative;
+  width: 156px;
+  height: 78px;
+  padding-top: 0.9rem;
+  text-align: center;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  transition:
+    transform 0.4s,
+    opacity 0.4s;
+}
+.fe-mini .fe-words {
+  font-size: 1.1rem;
+}
+.fe-mini .fe-small {
+  font-size: 0.85rem;
+}
+.fe-mini .fe-tiny {
+  font-size: 0.62rem;
+}
+.fe-verdict {
+  position: absolute;
+  inset: auto 0 3px;
+  font-size: 0.8rem;
+  color: var(--red);
+}
+.fe-is-fake {
+  opacity: 0.6;
+}
+.fe-now {
+  opacity: 1;
+  border-color: var(--red);
+  transform: scale(1.05);
+}
+.fe-is-real {
+  border-color: var(--yellow);
+}
+.fe-is-real .fe-verdict {
+  color: var(--yellow);
+}
+.fe-over .fe-is-fake {
+  opacity: 0.3;
+  transform: scale(0.9);
+}
+.fe-spot {
+  flex: 1;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fe-drum {
+  font-size: 2.6rem;
+  animation: fe-drum 0.13s linear infinite alternate;
+}
+.fe-focus {
+  width: min(100%, 900px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.fe-focus-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  width: 100%;
+}
+.fe-big {
+  flex-shrink: 0;
+  width: 320px;
+  min-height: 180px;
+  font-size: 1.7rem;
+  animation: fe-flip 0.75s ease-out backwards;
+}
+.fe-big .fe-stamp {
+  color: var(--red);
+  font-size: 1.5rem;
+  right: -12px;
+  top: -18px;
+  animation-delay: var(--at);
+}
+.fe-fake .fe-big {
+  border-color: var(--red);
+}
+.fe-house .fe-big {
+  border-style: dashed;
+  animation-duration: 0.5s;
+}
+.fe-house .fe-stamp {
+  color: var(--fg-dim);
+}
+.fe-true .fe-big {
+  border-color: var(--yellow);
+  box-shadow: 0 0 50px rgb(255 255 0 / 0.4);
+}
+.fe-true .fe-stamp {
+  color: var(--yellow);
+}
+.fe-story {
+  flex: 1;
+  min-width: 0;
+  min-height: 190px;
+}
+.fe-by {
+  font-size: 1.35rem;
+  margin: 0 0 0.5rem;
+  animation: fe-slide 0.45s var(--at) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.fe-badge {
+  display: inline-block;
+  margin: 0 0 0.4rem;
+  padding: 0.15em 0.8em;
+  border: 1px solid var(--gold);
+  border-radius: 99px;
+  background: var(--panel);
+  animation: fe-spring 0.5s var(--at) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-coins {
+  list-style: none;
+  margin: 0;
+  padding: 1.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem 0.7rem;
+}
+.fe-coins li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15em 0.7em 0.15em 0.3em;
+  border: 1px solid var(--gold);
+  border-radius: 99px;
+  background: var(--panel-2);
+}
+.fe-coins .hint {
+  border: 0;
+  background: none;
+}
+.fe-coins .fe-me {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 1px var(--yellow);
+}
+.fe-float {
+  position: absolute;
+  left: 50%;
+  bottom: 95%;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--yellow);
+  transform: translateX(-50%);
+  animation: fe-pop-up 0.6s var(--at) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.fe-combo {
+  margin: 0.6rem 0 0;
+  font-size: 2rem;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  animation: fe-slam 0.45s var(--at) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.fe-ribbon {
+  margin: 0;
+  padding: 0.6rem 1.6rem;
+  color: #000;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+  animation: fe-ribbon 0.55s var(--at) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+.fe-tray {
+  font-size: 1.8rem;
+  opacity: 0.8;
+}
+.fe-replay {
+  align-self: center;
+}
+
+/* ---- Proof ---- */
+.fe-proof {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 0.6rem 1.4rem;
+  align-content: center;
+  align-items: center;
+}
+.fe-table-wrap {
+  overflow-x: auto;
+}
+.fe-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 1.05rem;
+}
+.fe-host .fe-table {
+  font-size: 1.2rem;
+}
+.fe-table th,
+.fe-table td {
+  position: relative;
+  font-weight: normal;
+  padding: 0.35rem 0.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.fe-table tbody th {
+  text-align: left;
+  border-left: 5px solid var(--line, transparent);
+}
+.fe-table .fe-letter {
+  position: static;
+  margin: 0 0.6rem 0 0.2rem;
+}
+.fe-table .fe-words {
+  font-size: 1em;
+}
+.fe-row-prompt {
+  color: var(--yellow);
+}
+.fe-row-real {
+  background: rgb(255 255 0 / 0.09);
+}
+.fe-col {
+  background: rgb(88 196 221 / 0.18);
+}
+.fe-mark {
+  display: inline-block;
+  width: 1.1em;
+}
+.fe-match {
+  color: var(--green);
+}
+.fe-miss {
+  color: var(--red);
+}
+.fe-match .fe-mark {
+  animation: fe-slam 0.35s;
+}
+.fe-graph svg {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #000;
+}
+.fe-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 48px;
+}
+.fe-slider span {
+  width: 6em;
+  color: var(--yellow);
+}
+.fe-moral {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+/* ---- Scores ---- */
+.fe-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+  gap: 2rem;
+  width: min(100%, 1100px);
+  margin: auto;
+}
+.fe-board {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fe-board li {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.fe-board .fe-up {
+  z-index: 1;
+  border-color: var(--green);
+}
+.fe-board .fe-me {
+  border-color: var(--yellow);
+}
+.fe-place {
+  width: 1.6em;
+  color: var(--fg-dim);
+}
+.fe-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-name small {
+  color: var(--fg-dim);
+}
+.fe-bar {
+  width: 34%;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--border);
+}
+.fe-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transform-origin: left;
+  transition: transform 0.9s ease-out;
+}
+.fe-gain {
+  color: var(--green);
+  min-width: 2em;
+  text-align: right;
+}
+.fe-debrief .fe-board .fe-gain {
+  display: none;
+}
+.fe-total {
+  min-width: 2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fe-crown {
+  text-align: center;
+  padding: 1rem;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: var(--panel);
+  animation: fe-spring 0.7s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-crown p {
+  margin: 0.2rem 0 0.6rem;
+}
+.fe-teams ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fe-teams {
+  margin-top: 1rem;
+}
+.fe-teams li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.fe-teams strong {
+  margin-left: auto;
+}
+
+/* ---- Debrief ---- */
+.fe-debrief {
+  width: min(100%, 1250px);
+  margin: 0 auto;
+}
+.fe-winner {
+  text-align: center;
+  font-size: 1.9rem;
+  margin: 0.4rem 0;
+  animation: fe-spring 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-question {
+  text-align: center;
+  padding: 0.8rem 1.2rem;
+  border: 2px solid var(--yellow);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.fe-question p {
+  font-size: 1.5rem;
+  margin: 0 0 0.6rem;
+}
+.fe-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.fe-panels > section {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.fe-museum,
+.fe-rates {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+.fe-museum li {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.fe-ne {
+  color: var(--red);
+}
+.fe-rates li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.6rem;
+  padding: 0.35rem 0;
+}
+.fe-rates .fe-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.fe-debrief .fe-board .fe-bar {
+  display: none;
+}
+
+/* ---- A student's screen ---- */
+.fe-write {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  width: min(100%, 1050px);
+  margin: 0 auto;
+}
+.fe-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.fe-submit {
+  flex: 1;
+  font-size: 1.2rem;
+}
+.fe-hint {
+  margin: 0;
+  color: var(--gold);
+}
+.fe-rejected {
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: var(--panel);
+  animation: fe-gold 0.7s;
+}
+.fe-rejected strong {
+  color: var(--yellow);
+}
+.fe-sealed {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-size: 1.05rem;
+  border: 2px dashed var(--blue);
+  border-radius: 12px;
+  background: var(--panel);
+  animation: fe-spring 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.fe-sealed p {
+  margin: 0.3rem 0 0;
+}
+.fe-sealed .hint {
+  display: block;
+}
+.fe-locked-in {
+  border: 2px solid var(--green);
+}
+.fe-seal {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 1.1rem;
+}
+.fe-waiting {
+  text-align: center;
+  font-size: 1.2rem;
+}
+.fe-vote {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.fe-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1.6rem;
+}
+.fe-tools p {
+  margin: 0;
+}
+.fe-tester {
+  text-align: center;
+}
+.fe-tester > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 0.3rem;
+}
+.fe-tester button {
+  min-width: 44px;
+  padding: 0;
+}
+.fe-left-out {
+  margin: 0;
+  text-align: center;
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .fe-write,
+  .fe-scores,
+  .fe-proof {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fe-focus-main {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .fe-story {
+    width: 100%;
+    text-align: center;
+  }
+  .fe-coins {
+    justify-content: center;
+  }
+  .fe-card {
+    width: calc(50% - 0.5rem);
+    min-width: 150px;
+  }
+  .fe-big {
+    width: min(100%, 320px);
+    min-height: 130px;
+  }
+  .fe-mini {
+    width: 104px;
+    height: 66px;
+  }
+  .fe-mini .fe-words {
+    font-size: 0.8rem;
+  }
+  .fe-mini .fe-tiny {
+    font-size: 0.5rem;
+  }
+  .fe-verdict {
+    font-size: 0.68rem;
+  }
+}
+
+/* ---- Motion ---- */
+@keyframes fe-spring {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(18px);
+  }
+}
+@keyframes fe-sweep {
+  from {
+    opacity: 1;
+    transform: translateX(-60%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(60%);
+  }
+}
+@keyframes fe-pencil {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(14deg) translateX(2px);
+  }
+}
+@keyframes fe-slam {
+  from {
+    opacity: 0;
+    transform: scale(3) rotate(12deg);
+  }
+}
+@keyframes fe-shake {
+  15%,
+  55% {
+    transform: translateX(-8px);
+  }
+  35%,
+  75% {
+    transform: translateX(8px);
+  }
+}
+@keyframes fe-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+@keyframes fe-deal {
+  from {
+    opacity: 0;
+    transform: translate(0, -60vh) rotate(-160deg);
+  }
+}
+@keyframes fe-swap {
+  50% {
+    transform: translate(calc(var(--swap) * var(--gap) * 0.5), calc(var(--swap) * -9px)) rotate(8deg);
+  }
+  to {
+    transform: translateX(calc(var(--swap) * var(--gap)));
+  }
+}
+@keyframes fe-card-in {
+  from {
+    opacity: 0;
+    transform: rotateY(90deg) translateY(30px);
+  }
+}
+@keyframes fe-float {
+  from {
+    transform: translateY(-4px) rotate(-0.7deg);
+  }
+  to {
+    transform: translateY(5px) rotate(0.7deg);
+  }
+}
+@keyframes fe-ripple {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes fe-drum {
+  from {
+    transform: rotate(-0.6deg) translateY(-1px);
+  }
+  to {
+    transform: rotate(0.6deg) translateY(2px);
+  }
+}
+@keyframes fe-flip {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(180deg) translateY(-70px) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes fe-slide {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+@keyframes fe-pop-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 22px) scale(0.5);
+  }
+}
+@keyframes fe-ribbon {
+  from {
+    opacity: 0;
+    transform: translateX(-55vw);
+  }
+}
+@keyframes fe-gold {
+  from {
+    transform: scale(1.12);
+    opacity: 0.2;
+  }
+  30% {
+    transform: scale(1.05) rotate(-1deg);
+    opacity: 1;
+  }
+  60% {
+    transform: rotate(1deg);
+  }
+}
+/* Calm mode keeps the content and drops the movement. */
+.fx-calm.fe *,
+.fx-calm.fe *::before,
+.fx-calm.fe *::after {
+  animation: none !important;
+  transition: none !important;
+}

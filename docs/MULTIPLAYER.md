@@ -4,6 +4,7 @@
 - [Slope Snipers: briefing and equations](#slope-snipers-briefing-and-equations)
 - [Play against bots](#play-against-bots)
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
+- [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
 - [Put it online with Cloudflare](#put-it-online-with-cloudflare)
 - [Play without the internet](#play-without-the-internet)
 - [Students can't connect](#students-cant-connect)
@@ -152,18 +153,18 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 ## Add a new game
 
 1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. The host page finds it by itself.
-2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
+2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. To tell the teacher something in the lobby, such as a problem with what they typed, add `setupNotes`. With `supportsTeams` in `meta.ts`, the lobby offers teams, and each player arrives with a `teamId`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
 3. `reduce(state, event, ctx)` gets every event: `action`, `host` (pause, resume, skip, end), `join`, `leave`, `tick`. Return the same `state` object when nothing changed.
 4. Check everything from students in `parseAction`. Return null for anything odd.
 5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`. To let people play it alone, set `solo` in `meta.ts` and write a `soloAction` that plays sensibly at each level.
-6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid and `core/math` for exact fractions and lines.
+6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid `core/math` for exact fractions and lines, `core/math/expr` and `components/ExpressionInput` for typed algebra, and `components/fx` for avatars, sparks, sound and motion. A `FxLab.tsx` in the game's folder opens at `#/games/<your-id>/fx-lab` under `npm run dev`, and is left out of the published site.
 7. Test it: `playThrough` (see the template's test) checks that state survives JSON, views are small, nothing leaks, and the game ends. Then play the real thing with bots:
 
    ```bash
    npm run sim -- your-id --players 30 --rounds 8
    ```
 
-   Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`.
+   Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`. Add `--teams 4` to play in teams.
 
 Follow [GAME_DESIGN.md](GAME_DESIGN.md). The full contract, with comments, is `src/multiplayer/game.ts`.
 

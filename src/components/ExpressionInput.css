@@ -1,0 +1,98 @@
+.xi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 460px;
+}
+.xi-preview {
+  min-height: 3.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  transition: opacity 0.15s;
+}
+.xi-stale {
+  opacity: 0.45;
+}
+.xi-morph {
+  animation: xi-morph 0.18s ease-out;
+}
+.xi .xi-text {
+  font-family: ui-monospace, "Roboto Mono", Menlo, monospace;
+  font-size: 1.25rem;
+  text-align: center;
+  min-height: 46px;
+}
+.xi-text:focus-visible {
+  outline: 2px solid var(--yellow);
+}
+.xi-problem {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+.xi-problem mark {
+  background: none;
+  color: var(--red);
+  text-decoration: underline;
+}
+.xi-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  touch-action: manipulation;
+}
+.xi-key {
+  min-height: 50px;
+  padding: 0;
+  font-size: 1.35rem;
+  box-shadow: 0 4px 0 var(--border);
+  transition:
+    transform 0.08s,
+    border-color 0.1s;
+}
+.xi-key:active:not(:disabled) {
+  transform: translateY(4px) scale(0.96);
+  border-color: var(--yellow);
+}
+.xi-op {
+  color: var(--blue);
+}
+.xi-var {
+  color: var(--yellow);
+}
+.xi-foot {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.xi-foot > * {
+  min-height: 50px;
+}
+.xi-wobble {
+  animation: xi-wobble 0.4s;
+}
+@keyframes xi-morph {
+  from {
+    opacity: 0.2;
+    transform: scale(0.94);
+  }
+}
+@keyframes xi-wobble {
+  25% {
+    transform: translateX(-5px) rotate(-0.6deg);
+  }
+  75% {
+    transform: translateX(5px) rotate(0.6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xi-wobble,
+  .xi-morph {
+    animation: none;
+  }
+}

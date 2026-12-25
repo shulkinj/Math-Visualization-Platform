@@ -4,7 +4,7 @@ import { Controls } from "../../components/Controls";
 import { resolveParams } from "../../core/params";
 import type { ParamSchema } from "../../core/types";
 import { maxPodSize } from "../../multiplayer/game";
-import type { HostSession } from "../../multiplayer/hostSession";
+import { TEAM_NAMES, type HostSession } from "../../multiplayer/hostSession";
 import { splitIntoPods } from "../../multiplayer/pods";
 import { getGameMeta, loadGame } from "../../multiplayer/registry";
 import { joinBases, joinUrl } from "../connection";
@@ -15,11 +15,13 @@ import { Players } from "./Players";
 import { useKeepAwake } from "./useKeepAwake";
 
 /** A game's options and the name setting. */
-function Options({ gameId }: { gameId: string }) {
+function Options({ gameId, notes }: { gameId: string; notes?: boolean }) {
   const def = use(loadGame(gameId));
-  const { configs, setConfig, nameMode, setNameMode } = useHostStore();
+  const { configs, setConfig, nameMode, setNameMode, teams, setTeams } = useHostStore();
   const values = resolveParams(def.config, configs[gameId]) as Record<string, unknown>;
   const shown = Object.entries(def.config as ParamSchema).filter(([key]) => !def.hidesOption?.(key, values as never));
+  // Before the room opens there's no telling how many will come, so notes about that can wait.
+  const list = notes ? (def.setupNotes?.(values as never, Infinity) ?? []) : [];
   return (
     <>
       <Controls
@@ -28,6 +30,24 @@ function Options({ gameId }: { gameId: string }) {
         onChange={(key, value) => setConfig(gameId, key, value)}
         isLocked={() => false}
       />
+      {list.map((n) => (
+        <p key={n} className="hint" role="status">
+          {n}
+        </p>
+      ))}
+      {def.meta.supportsTeams && (
+        <label className="control">
+          <div className="control-label">Teams</div>
+          <select value={teams} onChange={(e) => setTeams(Number(e.target.value))}>
+            <option value={0}>No teams</option>
+            {TEAM_NAMES.slice(1).map((_, i) => (
+              <option key={i} value={i + 2}>
+                {i + 2} teams
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="control">
         <div className="control-label">Student names</div>
         <select value={nameMode} onChange={(e) => setNameMode(e.target.value === "custom" ? "custom" : "generated")}>
@@ -48,7 +68,7 @@ export function SetUp({ gameId }: { gameId: string }) {
       <h1>{meta.title}</h1>
       <p className="mp-lead">{meta.blurb}</p>
       <div className="mp-panel" style={{ maxWidth: 440 }}>
-        <Options gameId={gameId} />
+        <Options gameId={gameId} notes />
         <button className="primary mp-big" onClick={() => void openRoom()} disabled={busy}>
           {busy ? "Opening…" : "Open lobby"}
         </button>
@@ -65,7 +85,7 @@ export function Lobby({ session, gameId }: { session: HostSession; gameId: strin
   useSession(session);
   useKeepAwake();
   const def = use(loadGame(gameId));
-  const { configs, clear } = useHostStore();
+  const { configs, clear, teams } = useHostStore();
   const bases = joinBases(session.transport.origins);
   const [base, setBase] = useState(bases[0]);
   const { named } = session;
@@ -108,13 +128,18 @@ export function Lobby({ session, gameId }: { session: HostSession; gameId: strin
         <button
           className="primary mp-big"
           disabled={!session.canStart(def)}
-          onClick={() => session.start(def, configs[gameId] ?? {})}
+          onClick={() => session.start(def, configs[gameId] ?? {}, teams)}
         >
           Start
         </button>
+        {(def.setupNotes?.(config as never, named.length) ?? []).map((n) => (
+          <p key={n} className="hint" role="status">
+            {n}
+          </p>
+        ))}
         <p className="hint">
           {named.length < minPlayers
-            ? `Needs at least ${minPlayers} students.`
+            ? `Needs at least ${minPlayers} ${minPlayers === 1 ? "student" : "students"}.`
             : pods.length === 1
               ? "Everyone plays on one board."
               : `${pods.length} boards with ${[...new Set(pods)].join(" or ")} students each.`}
