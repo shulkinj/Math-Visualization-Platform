@@ -3,6 +3,9 @@ import { Tex } from "../components/Tex";
 import { listVisualizations } from "../core/registry";
 import type { VisualizationMeta } from "../core/types";
 
+/** Only where class mode is set up (`npm run deploy:staging`), so guests elsewhere aren't sent to a dead end. */
+const SHOW_SIGN_IN = import.meta.env.DEV || import.meta.env.VITE_CLASS_MODE === "1";
+
 /** Teacher home: every registered visualization, grouped by topic. */
 export function Gallery() {
   const byTopic = new Map<string, VisualizationMeta[]>();
@@ -12,9 +15,15 @@ export function Gallery() {
 
   return (
     <div className="gallery">
-      <h1 style={{ fontWeight: "normal", fontSize: "2.2rem", marginBottom: 0 }}>
-        Math Visualizations
-      </h1>
+      <header className="gallery-header">
+        <h1>Math Visualizations</h1>
+        {/* Student sign-in will go beside this once it exists. */}
+        {SHOW_SIGN_IN && (
+          <Link className="button-link" to="/teach">
+            Teacher sign-in
+          </Link>
+        )}
+      </header>
       <p className="hint" style={{ fontSize: "1rem" }}>
         Open one to explore it, then use <em>Share with students</em> to make a link. <Tex>{"e^{i\\pi} + 1 = 0"}</Tex>
       </p>

@@ -48,6 +48,9 @@ export default {
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (/^\/(api|auth)\//.test(url.pathname)) return handleRequest(request, setupFor(env));
+  // Pages live after a "#", which is easy to leave out when typing an address.
+  if (/^\/(teach|class|host|play|solo|v)(\/[\w-]+)?\/?$/.test(url.pathname))
+    return new Response(null, { status: 302, headers: { Location: `/#${url.pathname}${url.search}` } });
   const match = /^\/relay\/([^/]+)$/.exec(url.pathname);
   if (!match) return env.ASSETS.fetch(request);
   const code = normalizeRoomCode(match[1]);

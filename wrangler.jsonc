@@ -5,6 +5,9 @@
   "name": "math-visualizations",
   "main": "relay/worker.ts",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "numinamath.org", "custom_domain": true }],
+  // Links to the first address still work. Without this line, having a domain would turn that address off.
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -23,6 +26,7 @@
   "env": {
     // On this computer only: `npm run class:dev` and the tests.
     "local": {
+      "routes": [],
       "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
       "d1_databases": [
         {
@@ -35,6 +39,8 @@
     },
     // A private copy of the site for trying things out, with made-up students only.
     "staging": {
+      // Without this, staging would take the real site's domain.
+      "routes": [],
       "workers_dev": true,
       "preview_urls": false,
       "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },

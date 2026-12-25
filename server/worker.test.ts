@@ -37,6 +37,14 @@ describe.runIf(site)("class mode on the Cloudflare Worker", () => {
     expect(forged.headers.get("location")).toBe("/#/teach?problem=not-allowed");
   });
 
+  it.each([
+    ["/teach", "/#/teach"],
+    ["/play/ABCD", "/#/play/ABCD"],
+    ["/v/flip-quest?s=N4Ig", "/#/v/flip-quest?s=N4Ig"],
+  ])("sends %s, typed without the #, to the right page", async (typed, page) => {
+    expect((await ask(typed)).headers.get("location")).toBe(page);
+  });
+
   it.each(["/", "/api/health", "/api/nope", "/relay/nope", "/no-such-file"])(
     "sends security headers with %s",
     async (path) => {
