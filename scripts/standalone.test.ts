@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-/** A standalone export must stay a plain offline page: nothing from the multiplayer platform may end up in it. */
+/** A standalone export must stay a plain offline page: nothing from the multiplayer platform or class mode may end up in it. */
 describe("standalone export of function-explorer", () => {
   let dir = "";
   let html = "";
@@ -31,7 +31,7 @@ describe("standalone export of function-explorer", () => {
     expect(html).toContain("Show tangent line");
   });
 
-  it.each(["WebSocket", "BroadcastChannel", "hostKey", "/relay/", "wss:", "Slope Snipers"])("has no %s", (word) => {
+  it.each(["WebSocket", "BroadcastChannel", "hostKey", "/relay/", "wss:", "Slope Snipers", "/api/", "/auth/", "x-class-mode", "/teach"])("has no %s", (word) => {
     expect(html.includes(word)).toBe(false);
   });
 });

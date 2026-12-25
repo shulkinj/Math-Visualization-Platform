@@ -1,0 +1,232 @@
+[
+  {
+    "id": "flip-quest",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "mode": "quest",
+      "level": 1,
+      "seed": 7,
+      "freeNav": false,
+      "moneyView": false,
+      "showWhy": false,
+      "predictGoal": 5,
+      "a": -2,
+      "b": 3,
+      "k": -2,
+      "op": "multiply"
+    },
+    "changed": "N4IgbiBcCMA0IAcqgLYHsAmBTKiBOWGAlgMYAuI8ANlmFlVAKzwDOWhUAnN5-AGYEsAOQCGESGTwBXLPHQA7LAE8AakSwB3KJJmsAFmg0B1PUu3TZ+QqTIBxNCIYwADPBFQALPABGn+AGsoAGZ4NCRIEGIwImwQAF9qNBJAyABtEHRYgF14CgiAFTwlAAIiCjigA",
+    "lock": "mode",
+    "values": {
+      "mode": "predict",
+      "level": 5,
+      "seed": 9999,
+      "freeNav": true,
+      "moneyView": true,
+      "showWhy": true,
+      "predictGoal": 10,
+      "a": 4,
+      "b": 4,
+      "k": 3,
+      "op": "divide"
+    }
+  },
+  {
+    "id": "visual-patterns",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "mode": "solve",
+      "pattern": "arms",
+      "custom": "",
+      "figureToAsk": 100,
+      "showWords": true,
+      "symbols": "on request",
+      "revealWhy": true
+    },
+    "changed": "N4IgbiBcCMA0IAcqgLYHsAmBTKIUEMBrHeBfAF3KwCcA7XagS1oHMR4AzRlgV2qwAqaAIIBnQlGgAGGfFEALNAHcA6mmoZRUDvgA2orHICeKAEZp9uPUvxGt8fmCx6V8o9r0GAvvF1oAxhKQANp4mDgAuvDkuALURgAEjDFeQA",
+    "lock": "mode",
+    "values": {
+      "mode": "make",
+      "pattern": "ring",
+      "custom": "",
+      "figureToAsk": 1000,
+      "showWords": false,
+      "symbols": "always",
+      "revealWhy": false
+    }
+  },
+  {
+    "id": "solving-equations",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "equation": "x + 5 = 12",
+      "showWhy": true,
+      "showPar": true,
+      "showStructure": false,
+      "freeMoves": true
+    },
+    "changed": "N4IgbiBcCMA0IAcqgM4AsD2B3A6mgnlAGYCGANigKbzrYAKJATseVTZlgMoAujArgGNufRpSi8+1EEVGUAshjCUULCpQC+8MhgEBrKAG0QlAI58S3AJYYAdiAC68blBAAVRvgAEl5+qA",
+    "lock": "equation",
+    "values": {
+      "equation": "x + 5 = 12",
+      "showWhy": false,
+      "showPar": false,
+      "showStructure": true,
+      "freeMoves": false
+    }
+  },
+  {
+    "id": "tile-rectangles",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "mode": "explore",
+      "xLength": 5,
+      "a": 1,
+      "b": 5,
+      "c": 6,
+      "level": 1,
+      "pa": 1,
+      "p": 2,
+      "qa": 1,
+      "q": 3,
+      "examples": "",
+      "showDimensions": false,
+      "showAreaModel": false
+    },
+    "changed": "N4IgbiBcCMA0IAcqgLYHsAmBTKIDGAFgIYA2JWAdgOY7wAeAMpVQC4FQCsAdABzxFQATPABGUaMPziAbPHJgsJIQAZ4CAZElJIAFngBHDZP1Q9IAM4E0AdwAiASxSVz9tBXNQWAJwCuWeJY2AIJeWEQAspiKnr5YAL5yaHgA1lAA2iDo2CAAuvAsuAAqXgCeAAT2BXFAA",
+    "lock": "mode",
+    "values": {
+      "mode": "challenge",
+      "xLength": 5.8,
+      "a": 2,
+      "b": 12,
+      "c": 16,
+      "level": 20,
+      "pa": 2,
+      "p": 4,
+      "qa": 2,
+      "q": 4,
+      "examples": "",
+      "showDimensions": true,
+      "showAreaModel": true
+    }
+  },
+  {
+    "id": "sign-flip",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "a": -2,
+      "b": 3,
+      "k": 1,
+      "op": "multiply",
+      "showWhy": true,
+      "showTrails": true
+    },
+    "changed": "N4IgbiBcCMA0IAcqgIZQCzwEYfgaygGZ4B7JSEAEwEsxrKBTEeAZwAsSB3AdTYE8oAMxQAbFg1YdOAFQBOKamKGjxAX3giSAYwKQA2iDQBdeABcoIOXwAE1c6qA",
+    "lock": "a",
+    "values": {
+      "a": 4,
+      "b": 4,
+      "k": 3,
+      "op": "divide",
+      "showWhy": false,
+      "showTrails": false
+    }
+  },
+  {
+    "id": "fractions-explorer",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "problem": "1/4 + 2/4",
+      "showIntro": true,
+      "showWhy": true,
+      "showPar": true,
+      "showMixed": true,
+      "showTricks": true
+    },
+    "changed": "N4IgbiBcCMA0IAcqgM4AsD2B3AkgOwBcAnDKAMwEMAbFAU3nWwHU0BPc6uhzLABQqIca9EIywBZAJYAPWgBMhXUTwAqRSQGMA1ikW0AvvCoZtUANqISAIyq0AtiAC68AlBBrWAAkmv9QA",
+    "lock": "problem",
+    "values": {
+      "problem": "1/4 + 2/4",
+      "showIntro": false,
+      "showWhy": false,
+      "showPar": false,
+      "showMixed": false,
+      "showTricks": false
+    }
+  },
+  {
+    "id": "opposites-reciprocals",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "tab": "add",
+      "addNumbers": "3, -4, 2/3, 5, -3/2",
+      "multiplyNumbers": "3, 1/2, 2/3, 5/4, -2, 0",
+      "flipNumbers": "2/3, 4, -1/2, 1/5, 1, 0",
+      "allowOwn": true,
+      "showNudge": true,
+      "showNames": true
+    },
+    "changed": "N4IgbiBcCMA0IAcqgC4EMBGUQFsCuANigJYIECeI8aBBA9gO4DyDAdlAGY0DOApvNwAWjAHJ4AJgHNenHvxBDRaHL26yCfAL7x6AYwDWUANoh0WALrwU2ACoAncgAJi1zUA",
+    "lock": "tab",
+    "values": {
+      "tab": "multiply",
+      "addNumbers": "3, -4, 2/3, 5, -3/2",
+      "multiplyNumbers": "3, 1/2, 2/3, 5/4, -2, 0",
+      "flipNumbers": "2/3, 4, -1/2, 1/5, 1, 0",
+      "allowOwn": false,
+      "showNudge": false,
+      "showNames": false
+    }
+  },
+  {
+    "id": "function-explorer",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "f": "0.2x^3 - x",
+      "color": "BLUE",
+      "showTangent": true,
+      "x0": 1,
+      "showDerivative": false
+    },
+    "changed": "N4IgbiBcCMA0IAcqgGZRADwHoCYAEAtHtCPAMYD2ANhQE7oDiASgKIsBypIAzgBYUB3ACoBDAHYBzAKZiALlBQiq3KfAwAGKAHZ4fQQBEptAJZgRs01KizaAVykBfeDTIBrKAG0QaALrx5kCBCtACeeMbyDkA",
+    "lock": "f",
+    "values": {
+      "f": "x^2 - 1",
+      "color": "GREEN",
+      "showTangent": false,
+      "x0": 7,
+      "showDerivative": true
+    }
+  },
+  {
+    "id": "linear-transformation",
+    "plain": "N4IgbiBcCMC+Q",
+    "defaults": {
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "d": 1,
+      "showVector": true,
+      "v": [
+        -1,
+        2
+      ],
+      "showDeterminant": false
+    },
+    "changed": "N4IgbiBcCMA0IAcqgIZQMzwEYfgY1xABNCBnACwHsB3ANQFM8AXSgJygDMUAbU++CJADaAJlgBaaAF14FGgBF6TeqwC2ASwB2KTUyhNWAV3oBfeN0p4A1lCEg0MkHsggAKqwCeAAnV6TQA",
+    "lock": "a",
+    "values": {
+      "a": 3,
+      "b": 3,
+      "c": 3,
+      "d": 3,
+      "showVector": false,
+      "v": [
+        2,
+        -1
+      ],
+      "showDeterminant": true
+    }
+  }
+]

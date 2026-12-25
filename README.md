@@ -30,7 +30,10 @@ npm run dev        # http://localhost:5173
 | `npm run sim -- slope-snipers --players 30` | Play a whole game with bots |
 | `npm run export -- linear-transformation` | One self-contained `exports/linear-transformation.html` for Google Classroom, Drive or email. Works offline |
 | `npm test` | Unit tests and folder boundaries |
-| `npm run test:worker` | Relay tests on the Cloudflare version, on your computer |
+| `npm run test:worker` | Relay and class server tests on the Cloudflare version, on your computer |
+| `npm run test:e2e` | Tests in Google Chrome: guest links, games, sign-in and exports |
+| `npm run class:dev` | [Class mode](docs/CLASS_MODE_SETUP.md) on this computer, with a pretend sign-in |
+| `npm run deploy:staging` | Publish the private test site |
 | `npm run lint` | Lint |
 
 ## Adding a visualization
@@ -62,3 +65,11 @@ Games need a small server to connect everyone. Visualizations don't, and stay fu
 - [Run, host and troubleshoot games, and add new ones](docs/MULTIPLAYER.md)
 - [Game design rules](docs/GAME_DESIGN.md)
 - [Privacy](docs/PRIVACY.md)
+
+## Class mode (unfinished)
+
+Student logins, assignments and mastery tracking are being added in phases. So far a teacher can sign in at `#/teach`, and there is nothing to do there yet. It's off on the published site, and activities, share links and games never need it.
+
+- [Try it or set it up](docs/CLASS_MODE_SETUP.md)
+- [The plan](docs/CLASSROOM_PLATFORM_PROMPT.md) and [decisions so far](docs/CLASS_MODE_DECISIONS.md)
+- [Before any real student signs in](docs/CLASS_MODE_LAUNCH.md)

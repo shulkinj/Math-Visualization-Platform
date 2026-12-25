@@ -1,0 +1,22 @@
+.class-page {
+  min-height: 100%;
+}
+.class-main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+.class-detail {
+  max-width: 32em;
+  margin: 0;
+  text-align: center;
+}
+.class-button {
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  padding: 0.5em 1.4em;
+}
+.class-page .app-header a,
+.class-page .app-header button {
+  white-space: nowrap;
+}

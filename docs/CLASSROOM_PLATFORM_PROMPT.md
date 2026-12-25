@@ -84,6 +84,8 @@ Extend `scripts/check-boundaries.mjs`, which today scans only `src/` and `relay/
 
 - The database knows "Period 2, Seat 12", never who that is. The server has no field for a name on a class-card seat, and refuses one if sent.
 - The teacher types or pastes names on `#/teach`. They are kept in that browser and in a **roster file** the teacher saves on their computer. The page never uploads either. A test watches the network and proves it.
+- **Reconnect to the roster file.** Where the browser supports it (Chrome and Edge, through the File System Access API), remember which file the teacher chose and read it again when they sign in, so edits to it show up. The browser may ask for permission first, and only after a click: offer one "Reconnect roster" button, and use the saved copy until then. If the file and the saved copy differ, say so and let the teacher choose; never overwrite either silently. If the file was moved or deleted, keep the saved copy and say so. Other browsers use the saved copy, or the teacher opens the file.
+- **Hide names when signed out.** Show names only during a teacher session. When it ends, by signing out, running out of time or in another tab, remove them from the page at once, including from open menus, print views and the page title. Pressing Back must not bring them back. The saved copy stays on the computer, so tell the teacher plainly that this doesn't replace locking it, and offer "Remove names from this browser" for a shared computer.
 - To use another computer, or after clearing the browser, the teacher opens the roster file again. Without it, everything still works and shows seat numbers.
 - Teacher pages and spreadsheets are put together in the teacher's browser, which joins names to seats there.
 - Ask the teacher to keep the roster file off shared drives and to keep a second copy. If it's lost, the paper seat list still works.
@@ -91,7 +93,7 @@ Extend `scripts/check-boundaries.mjs`, which today scans only `src/` and `relay/
 ### Spreadsheets
 
 - "Download spreadsheet" makes a dated Excel file (`.xlsx`) in the teacher's browser. Offer `.csv` too.
-- **Homework tab, the one that matters most:** one row per student in gradebook order, one column per assignment, showing done, partly done, late, missing or excused. A second block shows points, so a column can be copied straight into the gradebook.
+- **Homework tab, the one that matters most:** one row per student in gradebook order, one column per assignment, showing done, partly done, late, missing or excused. A second block shows the result in the form the teacher chose for the class, so a column can be copied straight into the gradebook: done or not done, points, percent, or (from Phase 3) standards.
 - Other tabs: Extra credit, Skills, Common mistakes, and Every attempt.
 - The teacher can reorder seats to match the gradebook, choose a class, dates and assignments, and leave names out.
 - Treat every cell as text or a number, never a formula.
@@ -215,7 +217,7 @@ Rules for all of them:
 - OAuth callbacks are real server paths such as `/auth/google/callback`. They set the session cookie, then redirect to `/#/class` or `/#/teach`.
 - A class card belongs to one class already. Students using Google join with a class code, and the teacher approves them. Signing in alone gives access to nothing.
 - Anyone holding a card can sign in as that seat, so a lost card is replaced at once, which also ends its sessions. Show each student their seat and recent work, so a mix-up is noticed.
-- **The teacher signs in differently, and more strongly.** Put Cloudflare Access in front of one path, `/auth/teacher`, allowing only the teacher's email with two-step verification. The Worker verifies Access's signed token itself, then starts a teacher session. Check Cloudflare's current documentation, including whether this needs a custom domain; if it doesn't fit, propose passkeys. Teacher sessions end after 30 minutes idle.
+- **The teacher signs in differently, and more strongly.** Put Cloudflare Access in front of one path, `/auth/teacher`, allowing only the teacher's email with two-step verification. The Worker verifies Access's signed token itself, then starts a teacher session. Protecting one path needs a custom domain, so staging on `workers.dev` puts Access in front of the whole test site instead. Teacher sessions end after 30 minutes idle.
 - The teacher role comes only from an allowlist the owner controls. Nobody can choose it, and an unknown account becomes neither teacher nor student.
 - Request extra Google permissions only from the teacher, only when they turn on an export. Never from students.
 - Never build a password system.
@@ -299,14 +301,14 @@ The code can't satisfy these alone. Keep the list in `docs/CLASS_MODE_LAUNCH.md`
 
 Phases 0 to 5 are the whole main version. **Phases 6 and 7 are optional** and don't depend on each other: start one only when the teacher asks.
 
-**Phase 0: Foundations.** Ask the questions below. Add tests for "What must not change". Add `server/`, the data layer, migrations, local and staging environments, security headers, boundary rules, teacher sign-in and `GET /api/health`. Update `SPEC.md` (its non-goals and "no logins" sections now describe guest mode) and draft the privacy page.
+**Phase 0: Foundations.** _Finished 2026-12-25. Staging is online behind Cloudflare Access._ Ask the questions below. Add tests for "What must not change". Add `server/`, the data layer, migrations, local and staging environments, security headers, boundary rules, teacher sign-in and `GET /api/health`. Update `SPEC.md` (its non-goals and "no logins" sections now describe guest mode) and draft the privacy page.
 _Done when:_ guest tests pass, a test proves guest routes never call the server, and staging has an empty database and a teacher page only the teacher can open.
 
 **Phase 1: Practice engine, no accounts.** `definePractice`, the skill catalogue, the `practice` prop, a set player, and practice files for `flip-quest`, `fractions-explorer` and `solving-equations`. Try them through a development-only page.
 _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of the right difficulty; known wrong answers are marked wrong with the right mistake id; and the activities look unchanged to guests.
 
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
-_Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
+_Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
 **Phase 3: Mastery and reports.** Mastery function, teacher views, student home, and the Skills and Common mistakes tabs.
 _Done when:_ mastery tests cover too little evidence, guessing, hints and recovery after early mistakes; and each number on screen can be traced to attempts.
@@ -338,6 +340,8 @@ _Done when:_ every earlier test passes on both editions; the local server makes 
 
 ## Questions to ask in Phase 0
 
+_Asked and answered on 2026-12-25: see `docs/CLASS_MODE_DECISIONS.md`. Don't ask 1 to 5 again._
+
 Ask these together, once. Use the default if the teacher doesn't know, and record answers in `docs/CLASS_MODE_DECISIONS.md`. Don't put student or school names there if the repository is public.
 
 1. Will the school approve results kept by seat number, without names, in a cloud database? _Default: unknown; build with made-up students while waiting. If the answer is no, build Phase 7 straight after Phase 1._
@@ -358,7 +362,7 @@ Only when Phase 7 begins:
 ## How to work
 
 - Match the existing code: small pure functions with tests, comments that explain why, plain wording for teachers and students.
-- Every phase ends with `npm test`, `npm run lint`, `npm run build` and `npm run test:worker` passing, then a check in a real browser at Chromebook size (1366 × 768) and phone size.
+- Every phase ends with `npm test`, `npm run lint`, `npm run build`, `npm run test:worker` and `npm run test:e2e` passing, then a check in a real browser at Chromebook size (1366 × 768) and phone size.
 - Update `README.md`, `SPEC.md` and `docs/PRIVACY.md` in the same change as the behaviour they describe. `docs/PRIVACY.md` currently promises no accounts; it must keep describing guest mode accurately and cover class mode separately.
 - Ask before deploying, creating cloud resources, running a migration on a shared database, or adding a dependency that handles sign-in, cryptography or spreadsheets.
 - Finish with what works, what you tested and how, what isn't done, and anything the teacher must do.

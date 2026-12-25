@@ -1,0 +1,10 @@
+{
+  // The server uses only what both Cloudflare and Node have, so neither's types are here.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.server.tsbuildinfo",
+    "types": []
+  },
+  "include": ["server"],
+  "exclude": ["server/testing", "server/**/*.test.ts"]
+}

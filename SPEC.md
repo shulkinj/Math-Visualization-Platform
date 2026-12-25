@@ -6,12 +6,13 @@ _Status: v0.1 draft · 2026-12-20_
 
 1. **Build custom interactive math visualizations** quickly, for a teacher and their students.
 2. **Modular:** each visualization is a self-contained module you can add, remove or swap without touching the rest of the app.
-3. **Shareable by link** that opens on locked-down school computers (Chromebooks, managed Windows/Mac). That means no installs, no plugins, no student accounts and no third-party CDNs.
+3. **Shareable by link** that opens on locked-down school computers (Chromebooks, managed Windows/Mac). That means no installs, no plugins, no student accounts and no third-party CDNs. Signing in is only ever an optional extra (section 12).
 4. **3Blue1Brown look:** dark canvas, Manim colour palette, Computer Modern (LaTeX) type, smooth eased animations.
 
-### Non-goals (v1)
-- Student accounts, gradebook or LMS integration.
-- A server or database for visualizations. They are a fully static site. Classroom games (section 11) are the one part that uses a server, a small message relay.
+### Non-goals for guest use
+Guest use means everything except class mode (section 12), and it is permanent.
+- Accounts, a gradebook or LMS integration.
+- A server or database for visualizations. They are a fully static site. Classroom games (section 11) use a small message relay, and class mode (section 12) has a server of its own.
 - Video rendering. Use Manim for that; this project is for live, interactive work.
 
 ## 2. Constraints from school networks
@@ -20,7 +21,7 @@ _Status: v0.1 draft · 2026-12-20_
 |---|---|
 | Web filters block unknown domains or CDNs | Everything is bundled and self-hosted, fonts included (KaTeX ships Computer Modern). No Google Fonts, analytics or external scripts. |
 | No installs, no extensions | Plain static HTML/JS that runs in Chrome, Edge, Safari or Firefox. |
-| No student logins | Links carry everything they need. No cookies, no tracking, which also keeps the site FERPA/COPPA-friendly. |
+| Guests never log in | Links carry everything they need. No cookies, no tracking, which also keeps the site FERPA/COPPA-friendly. |
 | Some machines have weak GPUs or WebGL disabled | 2D visualizations render as SVG, with no WebGL needed. 3D modules check for WebGL and show a fallback message. |
 | Whole site might be blocked | **Standalone export:** any visualization builds to one self-contained `.html` file that can be posted to Google Classroom/Drive, Canvas or email and opened offline (works over `file://`). |
 
@@ -222,8 +223,46 @@ A teacher hosts a game from their browser and students join with a room code. Gu
 | Folder | May import |
 |---|---|
 | `core/`, `components/`, `theme/` | each other |
+| `classroom/` | `core/`, `components/`, `theme/` |
+| `server/` | `core/`, and `practice.ts` in a visualization. Nothing that runs only on Cloudflare or only on Node |
 | `visualizations/<id>/` | `core/`, `components/`, `theme/` |
 | `games/<id>/` | `core/`, `components/`, `theme/`, `multiplayer/` |
-| `multiplayer/`, `relay/` | anything except `visualizations/` and `games/` |
+| `multiplayer/`, `relay/` | anything except `visualizations/`, `games/`, `classroom/` and `server/`. Only `relay/worker.ts` may import `server/index.ts` |
 
 If a game needs something inside a visualization, move it to `core/` or `components/` and have both use it. Exact fractions, polynomials, lines and seeded random numbers live in `core/math/`; the coordinate board is `components/board/`.
+
+## 12. Class mode
+
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** the server, its database and teacher sign-in.
+
+### Guest use is protected
+Tests check that:
+- links made on 2026-12-25 open with the same settings (`src/core/frozenLinks.test.ts`);
+- guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
+- standalone files contain none of it, and open offline.
+
+### Parts
+| Part | Role |
+|---|---|
+| `src/classroom/` | The pages, loaded only at `#/teach` and `#/class` |
+| `src/core/classApi.ts` | The types both sides share |
+| `server/` | Answers `/api/*` and `/auth/*` with standard `Request` and `Response` |
+| `server/routes.ts` | Every route, each saying who may use it. Anything else is refused |
+| `server/db/` | The only SQL. Class data needs a signed-in user and is limited to their tenant |
+| `server/migrations/` | The tables. Never edit one that has been used; add another |
+| `relay/worker.ts` | Runs it on Cloudflare, with a D1 database |
+| `scripts/pretend-access.mjs` | Stands in for Cloudflare's sign-in on this computer |
+
+### Security
+- Teachers sign in through Cloudflare Access. The server checks its signed token and its own list of teachers.
+- Sessions are random 256-bit tokens in a `__Host-` cookie, stored hashed. Teachers' end after 30 minutes idle or 8 hours.
+- Requests that change something need this site's `Origin` and a custom header.
+- `server/headers.ts` holds the security headers for the whole site. The build copies them to `dist/_headers`. A 3D module that loads workers or textures may need the policy widened.
+
+### Routes
+| Route | Purpose |
+|---|---|
+| `#/teach` | Teacher |
+| `#/class` | Student. Not built yet |
+| `/auth/teacher` | Where Cloudflare Access hands over to us |
+| `/api/health`, `/api/session`, `/api/sign-out`, `/api/teach/*` | The server |

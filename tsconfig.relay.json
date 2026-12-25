@@ -4,6 +4,6 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.relay.tsbuildinfo",
     "types": ["node", "vite/client"]
   },
-  "include": ["relay", "scripts"],
+  "include": ["relay", "scripts", "e2e", "playwright.config.ts", "server/testing", "server/**/*.test.ts"],
   "exclude": ["relay/worker.ts"]
 }

@@ -1,6 +1,6 @@
 {
-  // The whole site on Cloudflare: the built pages plus the relay for classroom games, on one address.
-  // See docs/MULTIPLAYER.md for how to deploy.
+  // The whole site on Cloudflare: the built pages, the relay for classroom games, and class mode's server, on
+  // one address. See docs/MULTIPLAYER.md for how to deploy, and docs/CLASS_MODE_SETUP.md for class mode.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "math-visualizations",
   "main": "relay/worker.ts",
@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/relay/*"],
+    "run_worker_first": ["/relay/*", "/api/*", "/auth/*"],
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
@@ -16,4 +16,36 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // No request logs: we don't need them, and they would record when students connect.
   "observability": { "enabled": false },
+
+  // The settings above are the real site, which has no class database yet, so class mode is off there.
+  // Each database is made by hand, because its location (the US) can only be chosen when it's made. An id
+  // of zeros stops Wrangler from making one by itself: deploying fails until a real id is filled in.
+  "env": {
+    // On this computer only: `npm run class:dev` and the tests.
+    "local": {
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+      "d1_databases": [
+        {
+          "binding": "CLASS_DB",
+          "database_name": "class-local",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "server/migrations",
+        },
+      ],
+    },
+    // A private copy of the site for trying things out, with made-up students only.
+    "staging": {
+      "workers_dev": true,
+      "preview_urls": false,
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+      "d1_databases": [
+        {
+          "binding": "CLASS_DB",
+          "database_name": "class-staging",
+          "database_id": "9641f0ee-b0a5-43fe-ac5b-7cab9fa6a48f",
+          "migrations_dir": "server/migrations",
+        },
+      ],
+    },
+  },
 }

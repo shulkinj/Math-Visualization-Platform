@@ -1,12 +1,13 @@
 /**
- * The relay on Cloudflare: one Durable Object per room, and the built site from the same address, so school
- * IT has a single domain to allow.
+ * The whole site on Cloudflare, from one address, so school IT has a single domain to allow: the built pages,
+ * the relay (one Durable Object per room), and class mode's server from `server/`.
  *
  * Rooms hibernate: Cloudflare can drop one from memory while nobody is talking and keep its sockets open.
  * So everything needed to carry on is either on the socket (who it is) or in storage (the room record:
  * hashes, seats and times). Message contents are never stored or logged.
  */
 import { DurableObject } from "cloudflare:workers";
+import { accessProvider, d1Driver, handleRequest, withSecurityHeaders, type ServerSetup } from "../server";
 import { normalizeRoomCode } from "../src/multiplayer/protocol";
 import { RelayRoom, type Conn, type ConnState, type RoomRecord } from "../src/multiplayer/relayRoom";
 import { isSameOrigin } from "./sameOrigin";
@@ -14,20 +15,47 @@ import { isSameOrigin } from "./sameOrigin";
 interface Env {
   ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace<Room>;
+  // For class mode. A site without all of these still has everything else. See docs/CLASS_MODE_SETUP.md.
+  CLASS_DB?: D1Database;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  /** Separated by commas. */
+  TEACHER_EMAILS?: string;
+}
+
+/** Kept between requests, along with the public keys it has fetched. */
+let classSetup: ServerSetup | undefined;
+
+function setupFor(env: Env): ServerSetup {
+  const { CLASS_DB, ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience, TEACHER_EMAILS } = env;
+  classSetup ??= {
+    db: CLASS_DB ? d1Driver(CLASS_DB) : null,
+    provider:
+      teamDomain && audience && TEACHER_EMAILS
+        ? accessProvider({ teamDomain, audience, allowedEmails: TEACHER_EMAILS.split(",") })
+        : null,
+  };
+  return classSetup;
 }
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url);
-    const match = /^\/relay\/([^/]+)$/.exec(url.pathname);
-    if (!match) return env.ASSETS.fetch(request);
-    const code = normalizeRoomCode(match[1]);
-    if (!code) return new Response("Not found", { status: 404 });
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
-    if (!isSameOrigin(request.headers.get("Origin"), url.host)) return new Response("Forbidden", { status: 403 });
-    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+    const response = await route(request, env);
+    return response.webSocket ? response : withSecurityHeaders(response);
   },
 } satisfies ExportedHandler<Env>;
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  if (/^\/(api|auth)\//.test(url.pathname)) return handleRequest(request, setupFor(env));
+  const match = /^\/relay\/([^/]+)$/.exec(url.pathname);
+  if (!match) return env.ASSETS.fetch(request);
+  const code = normalizeRoomCode(match[1]);
+  if (!code) return new Response("Not found", { status: 404 });
+  if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+  if (!isSameOrigin(request.headers.get("Origin"), url.host)) return new Response("Forbidden", { status: 403 });
+  return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+}
 
 const RECORD = "room";
 

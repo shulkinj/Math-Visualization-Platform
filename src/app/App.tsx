@@ -8,6 +8,8 @@ import { Viewer } from "./Viewer";
 // the id, which removes these imports and everything behind them (scripts/standalone.test.ts checks).
 const HostApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./host/HostApp"));
 const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayApp"));
+// Class mode needs a server too. Nothing else on the site loads it or knows about it.
+const ClassroomApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("../classroom/ClassroomApp"));
 const SoloApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./solo/SoloApp"));
 
 // Pages for trying out a game's animations on their own. Development only: the build drops them.
@@ -55,6 +57,18 @@ export function App() {
               }
             />
           )}
+          {ClassroomApp &&
+            ["/class/*", "/teach/*"].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={loading}>
+                    <ClassroomApp />
+                  </Suspense>
+                }
+              />
+            ))}
           {labRoutes.map(({ id, Lab }) => (
             <Route
               key={id}

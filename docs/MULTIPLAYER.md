@@ -187,5 +187,5 @@ student ◀─own view─ relay ◀──┘
 - **Pause** stops the game clock, so games don't need to handle it.
 - **Late joiners** go to the smallest board with space. If every board is full they wait until a seat opens or there are enough of them for a new board.
 - **Limits:** 8 KB a message, 40 students a room. Students may send about 20 messages a second. The host may send 200, because it sends every student their own view.
-- `npm run test:worker` (after `npm run build`) runs the relay tests against the Cloudflare version on your computer.
+- `npm run test:worker` (after `npm run build`) runs the relay and class server tests against the Cloudflare version on your computer.
 - For `npm run dev`, also run `npm run relay:local`; the dev server passes game traffic to it.

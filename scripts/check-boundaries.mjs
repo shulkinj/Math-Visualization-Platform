@@ -10,16 +10,34 @@ const SHARED = ["core", "components", "theme"];
 /** The module kind a repo path belongs to: { layer: "games", id: "slope-snipers" }. */
 export function layerOf(path) {
   const parts = path.split(sep).join("/").split("/");
-  if (parts[0] === "relay") return { layer: "relay" };
+  if (parts[0] === "relay" || parts[0] === "server") return { layer: parts[0] };
   if (parts[0] !== "src" || parts.length < 3) return { layer: "app" };
   const layer = parts[1];
   return layer === "visualizations" || layer === "games" ? { layer, id: parts[2] } : { layer };
 }
 
+/** The programs that run class mode's server. They may use what `server/index.ts` exports, and nothing deeper. */
+const SHELLS = ["relay/worker.ts"];
+const slashes = (path) => path.split(sep).join("/");
+const isTest = (path) => /\.test\.tsx?$/.test(path) || slashes(path).startsWith("server/testing/");
+
 /** Why `from` may not import `to` (repo-relative paths), or null if it may. */
 export function problemWith(from, to) {
   const a = layerOf(from);
   const b = layerOf(to);
+  if (b.layer === "server" && a.layer !== "server") {
+    if (!SHELLS.includes(slashes(from))) return "only the server's shells may import server/";
+    if (!["server", "server/index", "server/index.ts"].includes(slashes(to)))
+      return "shells may import only server/index.ts";
+  }
+  if (b.layer === "classroom" && !["app", "classroom"].includes(a.layer))
+    return "guest pages, games and servers may not depend on class mode";
+  if (a.layer === "classroom" && ![...SHARED, "classroom"].includes(b.layer))
+    return "class mode's pages may import only core/, components/ and theme/";
+  if (a.layer === "server" && !["core", "server"].includes(b.layer)) {
+    const practice = /^src\/visualizations\/[^/]+\/practice(\.ts)?$/.test(slashes(to));
+    if (!practice) return "server/ may import only core/ and visualizations/*/practice.ts";
+  }
   if (SHARED.includes(a.layer) && ["games", "visualizations", "multiplayer", "relay"].includes(b.layer))
     return `shared code may not depend on ${b.layer}/`;
   if (a.layer === "visualizations") {
@@ -36,6 +54,12 @@ export function problemWith(from, to) {
   return null;
 }
 
+/** Why `from` may not use this package, or null if it may. The server must run anywhere, so nothing tied to one place. */
+export function packageProblem(from, spec) {
+  if (layerOf(from).layer !== "server" || isTest(from)) return null;
+  return /^(node|cloudflare):/.test(spec) ? "server/ must run on both Cloudflare and Node" : null;
+}
+
 /** Every module named in an import, export-from, dynamic import() or CSS @import. */
 export function importsIn(code) {
   const text = code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
@@ -50,13 +74,17 @@ export function importsIn(code) {
 
 export function checkBoundaries(root) {
   const problems = [];
-  for (const dir of ["src", "relay"]) {
+  for (const dir of ["src", "relay", "server"]) {
     for (const entry of readdirSync(join(root, dir), { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || !/\.(tsx?|mjs|css)$/.test(entry.name)) continue;
       const file = join(entry.parentPath, entry.name);
       const from = relative(root, file);
       for (const spec of importsIn(readFileSync(file, "utf8"))) {
-        if (!spec.startsWith(".")) continue;
+        if (!spec.startsWith(".")) {
+          const why = packageProblem(from, spec);
+          if (why) problems.push(`${from} imports "${spec}": ${why}`);
+          continue;
+        }
         const to = relative(root, resolve(dirname(file), spec));
         const why = problemWith(from, to);
         if (why) problems.push(`${from} imports "${spec}": ${why}`);

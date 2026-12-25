@@ -11,6 +11,9 @@
     "test": "node scripts/check-boundaries.mjs && vitest run",
     "relay:local": "node scripts/run-ts.mjs relay/local.ts",
     "test:worker": "node scripts/test-worker.mjs",
+    "test:e2e": "npm run build && playwright test",
+    "class:dev": "node scripts/class-dev.mjs",
+    "deploy:staging": "npm run build && wrangler d1 migrations apply class-staging --remote --env staging && wrangler deploy --env staging",
     "deploy": "npm run build && wrangler deploy",
     "sim": "node scripts/run-ts.mjs scripts/sim.ts",
     "lint": "oxlint",
@@ -19,6 +22,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "jose": "^6.3.1",
     "katex": "^0.19.1",
     "lz-string": "^1.5.0",
     "mafs": "^0.21.0",
@@ -34,6 +38,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
+    "@playwright/test": "^1.66.1",
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
