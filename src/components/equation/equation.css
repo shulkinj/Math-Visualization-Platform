@@ -40,6 +40,10 @@ button:disabled:hover {
 .eqv-tok.r-eq {
   margin: 0 0.45em;
 }
+/* An inequality's sign, while it turns around. */
+.eqv-tok.r-eq.flip {
+  color: var(--green);
+}
 .eqv-tok.k-x {
   color: var(--yellow);
 }

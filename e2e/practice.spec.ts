@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PRACTICE_SITE } from "../playwright.config";
 import { practiceIds } from "../scripts/practice-list.mjs";
-import equations, { type EquationProblem, type Mode } from "../src/visualizations/solving-equations/practice";
-import { WRONG_STEPS } from "../src/visualizations/solving-equations/mistakes";
+import equations from "../src/visualizations/solving-equations/practice";
+import inequalities from "../src/visualizations/solving-inequalities/practice";
+import { WRONG_STEPS, type Mode, type SolvingProblem } from "../src/core/solving";
 import { watch } from "./watch";
 
 /** Practice sets, on the development-only page. Every activity with a practice.ts is opened by itself. */
@@ -94,7 +95,7 @@ async function openEquation(
   page: Page,
   mode: Mode,
   level = 1,
-  fits = (p: EquationProblem) => /^[2-9]x = /.test(p.equation),
+  fits = (p: SolvingProblem) => /^[2-9]x = /.test(p.equation),
 ) {
   for (let seed = 1; ; seed++) {
     const [problem] = equations.generate({ seed, mode, level, count: 1 });
@@ -213,4 +214,80 @@ test("Shortest path isn't right until it's the shortest", async ({ page }) => {
   await expect(verdict(page)).toHaveText("Correct!", { timeout: 10_000 });
   await expect(page.locator(".eqv-review li")).toHaveClass(["right"]);
   await teacherSees(page, /in 2 moves\. The fewest is 1/, /in 1 move\. The fewest is 1/);
+});
+
+/** Opens one inequality that fits, and says what the problem is. */
+async function openInequality(page: Page, mode: Mode, level: number, fits: (p: SolvingProblem) => boolean) {
+  for (let seed = 1; ; seed++) {
+    const [problem] = inequalities.generate({ seed, mode, level, count: 1 });
+    if (!fits(problem)) continue;
+    await open(page, "solving-inequalities", level, 1, `mode=${mode}&seed=${seed}`);
+    return problem;
+  }
+}
+
+test("Solving Inequalities marks keeping the sign as a mistake, then wants a graph", async ({ page }) => {
+  const { equation } = await openInequality(page, "avoid", 2, (p) => /^-[2-9]x < /.test(p.equation)); // -3x < 12
+  const [by, right] = equation.match(/-?\d+/g)!.map(Number);
+  await page.locator(".eqv-main [role=button]").first().click();
+  const divide = option(page, /Divide both sides by/);
+  await divide.filter({ hasText: "<" }).first().click();
+  await expect(verdict(page)).toHaveText(/^Not yet\. You multiplied or divided by a negative/);
+  await expect(divide.filter({ hasText: "<" }).first()).toBeDisabled(); // once it's been marked
+  await divide.filter({ hasText: ">" }).first().click();
+  const number = (n: number) => page.getByRole("button", { name: `End at ${n}`, exact: true });
+  await expect(number(right / by)).toBeVisible({ timeout: 10_000 });
+  const check = page.getByRole("button", { name: "Check my graph" });
+  await expect(check).toBeDisabled();
+  await number(right / by).click();
+  await page.getByRole("button", { name: "● Filled" }).click();
+  await page.getByRole("button", { name: "Shade right" }).click();
+  await check.click();
+  await expect(check).toHaveClass(/wrong/);
+  await expect(verdict(page)).toHaveText(/^Not yet\. Is the boundary number itself a solution\?/);
+  await expect(check).not.toHaveClass(/wrong/);
+  await page.getByRole("button", { name: "○ Open" }).click();
+  await check.click();
+  await expect(check).toHaveClass(/right/);
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Didn't reverse the sign/, /Mixed up open and closed circles/, /Right.*x > /);
+});
+
+test("A story starts by choosing its inequality, and ends with what the answer means", async ({ page }) => {
+  const problem = await openInequality(page, "explore", 8, (p) => /^\d+ \+ \dx/.test(p.equation) && !p.graph);
+  const choices = page.locator(".eqv-choices button");
+  const right = problem.setup!.choices.findIndex((c) => !c.mistake);
+  await expect(page.getByText(problem.story!)).toBeVisible();
+  await expect(page.locator(".eqv-main [role=button]")).toHaveCount(0);
+  await choices.nth(right === 0 ? 1 : 0).click();
+  await expect(choices.nth(right === 0 ? 1 : 0)).toHaveClass("wrong");
+  await expect(verdict(page)).toHaveText(/^Not yet/);
+  await expect(choices.nth(right === 0 ? 1 : 0)).toBeDisabled(); // once it's been marked
+  await choices.nth(right).click();
+  const term = page.locator(".eqv-main [role=button]");
+  await term.first().click({ timeout: 10_000 });
+  await option(page, /Subtract .* from both sides/).click();
+  await expect(page.locator(".eqv-step")).toHaveCount(2, { timeout: 10_000 });
+  await option(page, /Combine like terms/).click();
+  await expect(page.locator(".eqv-step")).toHaveCount(3, { timeout: 10_000 });
+  await term.filter({ hasText: "x" }).click();
+  await option(page, /(Divide|Multiply) both sides by/).click();
+  for (const [i, q] of problem.questions!.entries()) {
+    await expect(page.locator(".eqv-ask")).toContainText(`Question ${i + 1} of 2`, { timeout: 10_000 });
+    await choices.nth(q.choices.findIndex((c) => !c.mistake)).click();
+  }
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Wrong.*for the story/, /Right.*2 of 2 questions right/);
+});
+
+test("option titles are colored by kind in Avoid the mistake, as the tags are in Explore", async ({ page }) => {
+  await openEquation(page, "avoid");
+  const color = (l: ReturnType<typeof option>) => l.first().evaluate((e) => getComputedStyle(e).color);
+  const titles = page.locator(".eqv-offer-title");
+  const swap = await color(titles.filter({ hasText: "Swap the two sides" }));
+  await page.locator(".eqv-main [role=button]").first().click();
+  const real = await color(titles.filter({ hasText: "Divide both sides by" }));
+  expect(real).not.toBe(swap);
+  // A wrong option has the color of the move it looks like.
+  expect(await color(titles.filter({ hasText: /Divide the (left|right) side/ }))).toBe(real);
 });

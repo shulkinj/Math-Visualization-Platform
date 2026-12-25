@@ -1,12 +1,12 @@
-import type { MistakeWords } from "../../core/practice";
+import type { MistakeWords } from "../practice";
 
 export interface EquationMistake extends MistakeWords {
   /** As a choice in "Spot the mistake". Left out for errors that aren't a wrong step. */
   name?: string;
 }
 
-/** Wrong steps. slips.ts makes each one happen. To add one, name it here and make it there. */
-export const WRONG_STEPS = {
+/** Wrong steps in equations and inequalities. slips.ts makes each one happen. To add one, name it here and make it there. */
+const WRONG_ANYWHERE = {
   "distributed-to-first-term-only": {
     name: "Multiplied only the first term in the parentheses",
     teacher: "Multiplied only the first term in the parentheses",
@@ -64,10 +64,30 @@ export const WRONG_STEPS = {
   },
 } as const satisfies Record<string, EquationMistake & { name: string }>;
 
+/** Wrong steps that need an inequality's sign. */
+const WRONG_SIGNS = {
+  "kept-sign-direction": {
+    name: "Didn't reverse the sign when dividing or multiplying by a negative",
+    teacher: "Didn't reverse the sign when dividing or multiplying by a negative",
+    student: "You multiplied or divided by a negative. 2 < 5, but which is bigger, −2 or −5?",
+  },
+  "flipped-without-reason": {
+    name: "Reversed the sign when it should have stayed the same",
+    teacher: "Reversed the sign without multiplying or dividing by a negative",
+    student: "Look at what was done to both sides. Does that change which side is bigger?",
+  },
+  "swapped-without-reversing": {
+    name: "Swapped the sides without turning the sign around",
+    teacher: "Swapped the sides without turning the sign around",
+    student: "3 < 5 says the same as 5 > 3. What has to happen to the sign when the sides swap?",
+  },
+} as const satisfies Record<string, EquationMistake & { name: string }>;
+
+export const WRONG_STEPS = { ...WRONG_ANYWHERE, ...WRONG_SIGNS };
 export type WrongStep = keyof typeof WRONG_STEPS;
 
-export const MISTAKES: Record<string, EquationMistake> = {
-  ...WRONG_STEPS,
+export const EQUATION_MISTAKES: Record<string, EquationMistake> = {
+  ...WRONG_ANYWHERE,
   "undid-the-wrong-way": {
     teacher: "Chose a first step that doesn't undo anything",
     student: "What is being done to x? Pick the step that undoes it.",
@@ -95,5 +115,62 @@ export const MISTAKES: Record<string, EquationMistake> = {
   "not-the-shortest-path": {
     teacher: "Solved it, but not in the fewest moves",
     student: "You solved it, but there's a shorter way. Start over and look for a move that does more at once.",
+  },
+};
+
+export const INEQUALITY_MISTAKES: Record<string, EquationMistake> = {
+  ...WRONG_STEPS,
+  "undid-the-wrong-way": EQUATION_MISTAKES["undid-the-wrong-way"],
+  "mixed-up-none-and-every": EQUATION_MISTAKES["mixed-up-none-and-every"],
+  "gave-a-number-when-x-cancels": EQUATION_MISTAKES["gave-a-number-when-x-cancels"],
+  "misnamed-the-mistake": EQUATION_MISTAKES["misnamed-the-mistake"],
+  "not-the-shortest-path": EQUATION_MISTAKES["not-the-shortest-path"],
+  "picked-a-correct-step": {
+    teacher: "Picked a correct step as the mistake",
+    student: "That step is fine. Check each step: do the same numbers still make it true?",
+  },
+  "tested-a-number-wrongly": {
+    teacher: "Chose a number that isn't a solution",
+    student: "Put the number in for x and work out each side. Is it true?",
+  },
+  "missed-the-boundary": {
+    teacher: "Unsure whether the boundary number is a solution",
+    student: "Try the boundary number itself. Does the sign allow both sides to be equal?",
+  },
+  "gave-one-answer": {
+    teacher: "Thinks an inequality has only one solution",
+    student: "Try another number. Could more than one work?",
+  },
+  "only-whole-numbers": {
+    teacher: "Thinks only whole numbers are solutions",
+    student: "Try a number with a fraction or decimal in it. Does it work too?",
+  },
+  "graphed-the-wrong-number": {
+    teacher: "Graphed from the wrong number",
+    student: "Which number do the solutions start or stop at?",
+  },
+  "mixed-up-open-and-closed": {
+    teacher: "Mixed up open and closed circles",
+    student: "Is the boundary number itself a solution? A filled circle means yes, and an open one means no.",
+  },
+  "shaded-the-wrong-way": {
+    teacher: "Shaded the wrong direction",
+    student: "Pick a number you shaded and put it in for x. Is it true?",
+  },
+  "story-sign-backwards": {
+    teacher: "Chose the wrong direction for the story's sign",
+    student: "Think of an amount that fits the story. Does it make this inequality true?",
+  },
+  "story-mixed-up-numbers": {
+    teacher: "Mixed up the starting amount and the amount for each one",
+    student: "Which number happens once, and which happens again for each x?",
+  },
+  "story-exact-amount": {
+    teacher: "Unsure whether a phrase like “at least” includes the number itself",
+    student: "Would exactly that amount be all right in the story?",
+  },
+  "story-just-outside": {
+    teacher: "Gave an answer to a story that is just outside the solutions",
+    student: "Put your number back into the story. Does it work? Would the next number along?",
   },
 };

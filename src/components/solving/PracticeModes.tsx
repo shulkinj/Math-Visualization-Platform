@@ -1,31 +1,39 @@
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
-import { EquationView, type EquationSolver } from "../../components/equation";
-import { Stage, useStageSize } from "../../components/Stage";
-import { Tex, TexText } from "../../components/Tex";
+import { EquationView, type EquationSolver } from "../equation";
+import { Stage, useStageSize } from "../Stage";
+import { Tex, TexText } from "../Tex";
 import {
   codeOf,
   equationTex,
-  parseEquation,
   shortestPath,
   sideTex,
   type Equation,
   type MoveCode,
   type MoveResult,
+  type ParseResult,
+  type Tag,
 } from "../../core/algebra";
 import { smooth } from "../../core/animation";
 import { hashString, shuffle, streamFor } from "../../core/math/random";
 import type { PracticeProps } from "../../core/practice";
-import { MISTAKES, WRONG_STEPS, type WrongStep } from "./mistakes";
-import { trapsFor, type EquationProblem, type EquationResponse, type Question } from "./practice";
-import { equationText } from "./slips";
-import { playSteps } from "./worked";
+import {
+  equationText,
+  playSteps,
+  trapsFor,
+  WRONG_STEPS,
+  type EquationMistake,
+  type Question,
+  type SolvingProblem,
+  type SolvingResponse,
+  type WrongStep,
+} from "../../core/solving";
 
 /* ---------------------------------------------------------------- Explore: questions once it's solved */
 
 /** How long a right or wrong answer is shown before moving on, in ms. */
-const RIGHT_MS = 1100;
-const WRONG_MS = 800;
+export const RIGHT_MS = 1100;
+export const WRONG_MS = 800;
 /** Shorter for a move, because the equation is about to show the result. */
 const CHOSEN_MS = 550;
 
@@ -35,10 +43,15 @@ const CHOSEN_MS = 550;
  */
 export function Questions({
   questions,
+  heading,
+  mistakes,
   onAnswers,
   onCheered,
 }: {
   questions: Question[];
+  /** Shown instead of "Question 1 of 2". */
+  heading?: string;
+  mistakes: Readonly<Record<string, EquationMistake>>;
   onAnswers: (answers: number[]) => void;
   onCheered: () => void;
 }) {
@@ -52,7 +65,7 @@ export function Questions({
   const { text, choices } = questions[at];
   const right = marking !== null && !choices[marking].mistake;
   const lastWrong = tried.at(-1);
-  const nudge = lastWrong === undefined ? undefined : MISTAKES[choices[lastWrong].mistake!].student;
+  const nudge = lastWrong === undefined ? undefined : mistakes[choices[lastWrong].mistake!].student;
 
   const choose = (choice: number) => {
     if (marking !== null || answers.length === questions.length || tried.includes(choice)) return;
@@ -93,9 +106,7 @@ export function Questions({
       transition={{ duration: 0.35, ease: smooth }}
     >
       <p className="eqv-ask-text">
-        <span className="eqv-ask-n">
-          Question {at + 1} of {questions.length}
-        </span>
+        <span className="eqv-ask-n">{heading ?? `Question ${at + 1} of ${questions.length}`}</span>
         <TexText>{text}</TexText>
       </p>
       <div className="eqv-choices">
@@ -124,7 +135,7 @@ export function Questions({
 type Marking = "right" | "wrong" | null;
 
 /** A choice that turns green and bounces when it's right, or red and shakes when it's wrong. */
-function MarkedButton({
+export function MarkedButton({
   mark,
   moving,
   className = "",
@@ -183,6 +194,8 @@ function Mark({ right }: { right: boolean }) {
 
 interface Offer {
   key: string;
+  /** What kind of move it is, or looks like. Colors the title as the tags do in Explore. */
+  tag: Tag;
   label: string;
   leads: string;
   move?: { result: MoveResult; code: MoveCode | null };
@@ -195,7 +208,7 @@ export function MixedOptions({
   onSlip,
 }: {
   solver: EquationSolver;
-  problem: EquationProblem;
+  problem: SolvingProblem;
   onSlip: (key: string) => void;
 }) {
   const { eq } = solver.current;
@@ -219,6 +232,7 @@ export function MixedOptions({
     const all: Offer[] = [
       ...real.map(({ o, result }) => ({
         key: o.key,
+        tag: o.tag,
         label: o.label,
         leads: equationTex(result.result),
         move: { result, code: codeOf(eq, o.key, id) },
@@ -228,7 +242,7 @@ export function MixedOptions({
         eq,
         id,
         real.map((r) => r.result.result),
-      ).map((s) => ({ key: s.key, label: s.label, leads: equationTex(s.result) })),
+      ).map((s) => ({ key: s.key, tag: s.tag, label: s.label, leads: equationTex(s.result) })),
     ];
     return shuffle(streamFor(`practice-order-${equationText(eq)}`, hashString(problem.equation)), all);
     // The options depend only on the equation and what's selected.
@@ -245,14 +259,14 @@ export function MixedOptions({
             With <Tex>{sideTex([selectedItem])}</Tex> you could:
           </>
         ) : (
-          "Click a term, or work on the whole equation:"
+          `Click a term, or work on the whole ${eq.rel ? "inequality" : "equation"}:`
         )}
       </div>
       <div className="eqv-option-list">
         {offers.map((o) => (
           <MarkedButton
             key={o.key}
-            className="eqv-option eqv-offer"
+            className={`eqv-option eqv-offer t-${o.tag}`}
             mark={tried.includes(name(o)) ? "wrong" : marking === o ? "right" : null}
             moving={marking === o}
             disabled={animating || (tried.includes(name(o)) && marking !== o)}
@@ -264,7 +278,7 @@ export function MixedOptions({
               onSlip(o.key);
             }}
           >
-            <TexText>{o.label}</TexText>
+            <TexText className="eqv-offer-title">{o.label}</TexText>
             <Tex className="eqv-leads">{o.leads}</Tex>
           </MarkedButton>
         ))}
@@ -318,24 +332,29 @@ export function PathReview({ path }: { path: Equation[] }) {
 const FIRST_MS = 1600;
 const STEP_MS = 2600;
 
-export function SpotMistake({ practice }: { practice: PracticeProps<EquationProblem, EquationResponse> }) {
+interface SpotProps {
+  practice: PracticeProps<SolvingProblem, SolvingResponse>;
+  read: (text: string) => ParseResult;
+}
+
+export function SpotMistake(props: SpotProps) {
   return (
     <Stage>
       <MotionConfig reducedMotion="user">
-        <Watch practice={practice} />
+        <Watch {...props} />
       </MotionConfig>
     </Stage>
   );
 }
 
-function Watch({ practice }: { practice: PracticeProps<EquationProblem, EquationResponse> }) {
+function Watch({ practice, read }: SpotProps) {
   const { problem, over } = practice;
   const { height } = useStageSize();
   const { start, lines } = useMemo(() => {
-    const read = parseEquation(problem.equation);
-    if (!read.ok) throw new Error(read.error);
-    return { start: read.eq, lines: playSteps(read.eq, problem.steps!)! };
-  }, [problem]);
+    const parsed = read(problem.equation);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return { start: parsed.eq, lines: playSteps(parsed.eq, problem.steps!)! };
+  }, [problem, read]);
   const wrongStep = lines.findIndex((l) => l.slip);
   const [shown, setShown] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -387,11 +406,12 @@ function Watch({ practice }: { practice: PracticeProps<EquationProblem, Equation
 
   return (
     <div
-      className={`eqv-root practice eqv-spot${choosing ? " choosing" : ""}`}
+      className={`eqv-root practice roomy eqv-spot${choosing ? " choosing" : ""}`}
       style={{ fontSize: Math.max(12, height / 34) }}
     >
       {!choosing && (
         <div className="eqv-main">
+          {problem.story && <p className="eqv-story">{problem.story}</p>}
           <EquationView
             frame={{ eq: shown === 0 ? start : lines[shown - 1].result }}
             baseFont={Math.min(64, height / 9)}

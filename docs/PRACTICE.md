@@ -36,16 +36,35 @@ Add practice only if the activity has answers that can be right or wrong.
 
 An activity can offer several ways to work on the same levels, so students can be given different ones. List them in `modes`, easiest first, and `generate` gets the chosen `mode`. Leave `modes` out if there's only one way. Every mode must work at every level.
 
-| Solving Equations mode | What students do                                                        | What counts as right                         |
-| ---------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| 1. Explore             | Click freely, as guests do, then answer two questions                   | Both questions                               |
-| 2. Spot the mistake    | Watch a solution play with one wrong step                               | The step, and what went wrong                |
-| 3. Avoid the mistake   | Choose moves, some of them wrong. Each shows where it leads             | Finishing. Each wrong choice counts as a try |
-| 4. Shortest path       | Finish in the fewest moves. About one time in three, an option is wrong | The fewest moves                             |
+Solving Equations and Solving Inequalities have the same four:
 
-To add a common mistake: name it in `solving-equations/mistakes.ts` and make it happen in `slips.ts`. Every mode then uses it.
+| Mode                 | What students do                                                        | What counts as right                         |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| 1. Explore           | Click freely, as guests do, then answer two questions                   | Both questions                               |
+| 2. Spot the mistake  | Watch a solution play with one wrong step                               | The step, and what went wrong                |
+| 3. Avoid the mistake | Choose moves, some of them wrong. Each shows where it leads             | Finishing. Each wrong choice counts as a try |
+| 4. Shortest path     | Finish in the fewest moves. About one time in three, an option is wrong | The fewest moves                             |
 
-The response can be the student's work instead of an answer. Solving Equations sends the moves, and the checker plays them again to see where they end.
+Inequalities add to these:
+
+- **A graph** in Explore and Avoid the mistake: click where the solutions start or stop, choose an open or filled circle, and shade. It's asked only when that number is whole.
+- **Stories**, the last level: choose the inequality that fits before solving. Spot the mistake shows the story with the solution.
+
+Option titles in Avoid the mistake and Shortest path have the colors Explore uses for each kind of move. A wrong option has the color of the move it looks like, so color never gives it away.
+
+### Another solving activity
+
+Both share their code, so a third (systems, say) needs little of its own:
+
+| Where                           | What                                                                    |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `src/core/solving/`             | The four modes: wrong steps, questions, the checker (`solvingPractice`) |
+| `src/components/solving/`       | The page (`SolverActivity`), for guests and practice                    |
+| `src/visualizations/solving-…/` | Only what differs: puzzles, levels and stories                          |
+
+To add a common mistake: name it in `core/solving/mistakes.ts` and make it happen in `slips.ts`. Every mode then uses it.
+
+The response can be the student's work instead of an answer. The solving activities send the moves, and the checker plays them again to see where they end.
 
 ## What is checked for you
 
@@ -64,6 +83,7 @@ These cover every activity with a `practice.ts`, including new ones.
 
 - The problem maker is part of the page, so a determined student could work out answers with developer tools. That's fine for classwork. **Don't use practice sets for high-stakes tests.**
 - Fractions Explorer does most of the arithmetic, so it mainly shows whether a student chooses the right steps.
-- In Solving Equations, Explore always reaches the right answer, so only its questions show understanding. Three choices can be guessed, so look at several problems before deciding.
+- In both solving activities, Explore always reaches the right answer, so only its questions show understanding. Three choices can be guessed, so look at several problems before deciding.
 - Avoid the mistake shows where every option leads. It tests whether students notice a wrong step, not whether they can work one out on paper.
+- Solving Inequalities doesn't cover compound inequalities, such as −2 < x ≤ 5, or absolute value.
 - Flip Quest questions have three choices, so some right answers are guesses.

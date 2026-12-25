@@ -55,12 +55,17 @@ export function MoveOptions({
             With <Tex>{sideTex([selectedItem])}</Tex> you can:
           </>
         ) : (
-          "Click a term, or work on the whole equation:"
+          `Click a term, or work on the whole ${eq.rel ? "inequality" : "equation"}:`
         )}
       </div>
       <div className="eqv-option-list">
         {options.map((o) => (
-          <button key={o.key} className={`eqv-option t-${o.tag}`} disabled={busy} onClick={() => onPlay(o.run(), codeOf(eq, o.key, selectedItem?.id ?? null))}>
+          <button
+            key={o.key}
+            className={`eqv-option t-${o.tag}`}
+            disabled={busy}
+            onClick={() => onPlay(o.run(), codeOf(eq, o.key, selectedItem?.id ?? null))}
+          >
             <span className="eqv-tag">{TAG_LABEL[o.tag]}</span>
             <TexText>{o.label}</TexText>
           </button>
@@ -109,7 +114,9 @@ export function FreeMove({
     if (isZero(t.coef)) {
       return setMsg(
         op === "*"
-          ? "Multiplying both sides by $0$ turns every equation into $0 = 0$. That's true, but all the information about $x$ is destroyed, so it's not allowed!"
+          ? eq.rel
+            ? "Multiplying both sides by $0$ makes both of them $0$, so all the information about $x$ is destroyed. It's not allowed!"
+            : "Multiplying both sides by $0$ turns every equation into $0 = 0$. That's true, but all the information about $x$ is destroyed, so it's not allowed!"
           : "Dividing by $0$ isn't defined.",
       );
     }

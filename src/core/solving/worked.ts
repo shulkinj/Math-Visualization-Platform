@@ -8,7 +8,7 @@ import {
   status,
   type Equation,
   type MoveCode,
-} from "../../core/algebra";
+} from "../algebra";
 import { slipsAt, type Slip } from "./slips";
 
 /** One step of a worked solution: a real move, or a wrong one. */

@@ -10,6 +10,8 @@ export interface SolutionSummaryProps {
   status: Status;
   /** The original equation, used to check the answer. */
   start: Equation;
+  /** For inequalities, which have a graph; see components/solving. */
+  showGraph?: boolean;
   /** Shown next to the headline (e.g. a score). */
   aside?: React.ReactNode;
   /** Shown below (e.g. buttons). */

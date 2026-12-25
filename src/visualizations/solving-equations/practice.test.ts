@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { equationTex, parseEquation, shortestPath, status } from "../../core/algebra";
 import examples from "./practice.examples";
-import practice, { replay, type EquationProblem } from "./practice";
+import type { SolvingProblem } from "../../core/solving";
+import practice, { replay } from "./practice";
 
 it("only gives equations the activity's own steps can finish, within a few moves", () => {
   for (const { id: level } of practice.levels)
@@ -19,7 +20,7 @@ it("mixes the three kinds of ending", () => {
   for (let seed = 0; seed < 50; seed++) {
     const ends = practice
       .generate({ seed, level: 6, count: 6 })
-      .map((p: EquationProblem) => practice.check(p, examples.solve(p)).detail!.split(",")[0]);
+      .map((p: SolvingProblem) => practice.check(p, examples.solve(p)).detail!.split(",")[0]);
     for (const end of ["No solution", "Every number works"]) expect(ends.filter((e) => e === end)).toHaveLength(2);
   }
 });
@@ -36,7 +37,7 @@ it("plays saved steps again, and stops at one that can't be played", () => {
 });
 
 it("finds the answer from the moves, however long the path", () => {
-  const p: EquationProblem = { mode: "avoid", equation: "4x = 2", skill: "eq.one-step" };
+  const p: SolvingProblem = { mode: "avoid", equation: "4x = 2", skill: "eq.one-step" };
   const divide = { do: "item", side: "left", at: 0, key: "iso" } as const;
   const swap = { do: "whole", key: "swap" } as const;
   expect(practice.check(p, { moves: [divide] })).toMatchObject({ correct: true, detail: "x = 1/2, in 1 move" });
@@ -48,7 +49,7 @@ it("finds the answer from the moves, however long the path", () => {
 });
 
 it("accepts moves that do nothing, because the activity allows them", () => {
-  const p: EquationProblem = { mode: "avoid", equation: "x + 1 = 3", skill: "eq.one-step" };
+  const p: SolvingProblem = { mode: "avoid", equation: "x + 1 = 3", skill: "eq.one-step" };
   const moves = [
     { do: "scale", op: "mul", n: 1, d: 1 },
     { do: "item", side: "left", at: 1, key: "both" },

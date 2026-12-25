@@ -199,5 +199,6 @@ describe("shortest path", () => {
   it("finds the fewest moves", () => {
     expect(shortestPath(parse("x + 3 = 5"))).toBe(2); // move the 3 across, then combine 5 - 3
     expect(shortestPath(parse("x = 4"))).toBe(0);
+    expect(shortestPath(parse("3(x + 1) = 3x + 5"))).toBe(2); // subtracting 3x clears both sides at once
   });
 });

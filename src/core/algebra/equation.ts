@@ -1,8 +1,8 @@
-import { abs, add, div, fromDecimal, isOne, isZero, mul, rat, ratTex, sign, ZERO, type Rat } from "./rational";
+import { abs, add, div, fromDecimal, isOne, isZero, mul, rat, ratTex, sign, sub, ZERO, type Rat } from "./rational";
 
 // ---------- Data model ----------
 //
-// An equation is two lists of items. An item is a term (3x, -5) or a group,
+// An equation (or inequality) is two lists of items. An item is a term (3x, -5) or a group,
 // one level deep: factor · (terms…). Ids are stable across moves, so the view
 // can animate each piece to its new place.
 
@@ -21,9 +21,31 @@ export interface Group {
 }
 export type Item = Term | Group;
 export type Side = "left" | "right";
+/** The sign between the two sides. */
+export type Rel = "=" | "<" | ">" | "<=" | ">=";
+export type Order = Exclude<Rel, "=">;
+/** An equation, or an inequality when it has a sign other than "=". The same moves work on both. */
 export interface Equation {
   left: Item[];
   right: Item[];
+  /** Left out for an equation. */
+  rel?: Order;
+}
+
+export const relOf = (eq: Equation): Rel => eq.rel ?? "=";
+const REVERSED: Record<Order, Order> = { "<": ">", ">": "<", "<=": ">=", ">=": "<=" };
+/** The sign after the sides swap, or after multiplying both by a negative. */
+export const reverse = (r: Order): Order => REVERSED[r];
+export const isStrict = (r: Order) => r === "<" || r === ">";
+const REL_TEX: Record<Rel, string> = { "=": "=", "<": "<", ">": ">", "<=": "\\le", ">=": "\\ge" };
+export const relTex = (r: Rel) => REL_TEX[r];
+/** New sides with the same sign, or with it reversed. */
+export const withSides = (eq: Equation, left: Item[], right: Item[], reversed = false): Equation =>
+  eq.rel ? { left, right, rel: reversed ? reverse(eq.rel) : eq.rel } : { left, right };
+/** Whether a and b really are in this order. */
+export function compares(a: Rat, rel: Rel, b: Rat): boolean {
+  const s = sign(sub(a, b));
+  return rel === "=" ? s === 0 : rel === "<" ? s < 0 : rel === ">" ? s > 0 : rel === "<=" ? s <= 0 : s >= 0;
 }
 
 let counter = 0;
@@ -60,7 +82,7 @@ function sideTexWith(items: Item[], unit: (t: Term) => string): string {
 }
 
 export const sideTex = (items: Item[]) => sideTexWith(items, (t) => bodyTex(t.kind, abs(t.coef)));
-export const equationTex = (eq: Equation) => `${sideTex(eq.left)} = ${sideTex(eq.right)}`;
+export const equationTex = (eq: Equation) => `${sideTex(eq.left)} ${relTex(relOf(eq))} ${sideTex(eq.right)}`;
 
 /** The item with a leading sign, for captions: +5, -2x, +2\left(x+3\right). */
 export const signedTex = (i: Item) => {
@@ -79,7 +101,7 @@ export function substitutedTex(eq: Equation, value: Rat, color: string): string 
     const a = abs(t.coef);
     return isOne(a) ? v : `${ratTex(a)} \\cdot ${v}`;
   };
-  return `${sideTexWith(eq.left, unit)} = ${sideTexWith(eq.right, unit)}`;
+  return `${sideTexWith(eq.left, unit)} ${relTex(relOf(eq))} ${sideTexWith(eq.right, unit)}`;
 }
 
 export function evalSide(items: Item[], x: Rat): Rat {
@@ -96,13 +118,16 @@ export function evalSide(items: Item[], x: Rat): Rat {
   }, ZERO);
 }
 
+/** Whether x makes it true. */
+export const holdsAt = (eq: Equation, x: Rat) => compares(evalSide(eq.left, x), relOf(eq), evalSide(eq.right, x));
+
 // ---------- Status ----------
 
 export type Status =
   | { kind: "solving" }
-  | { kind: "solved"; value: Rat; xId: string }
-  | { kind: "none"; left: Rat; right: Rat } // e.g. 3 = 5: no solution
-  | { kind: "all"; value: Rat }; // e.g. 2 = 2: every x works
+  | { kind: "solved"; value: Rat; xId: string; rel?: Order } // rel reads from x: "4 > x" is x < 4
+  | { kind: "none"; left: Rat; right: Rat; rel?: Order } // e.g. 3 = 5: no solution
+  | { kind: "all"; value: Rat; right?: Rat; rel?: Order }; // e.g. 2 = 2, or 2 < 5: every x works
 
 const constOnly = (s: Item[]) => s.every((i) => i.type === "term" && i.kind === "c");
 
@@ -113,13 +138,17 @@ export function status(eq: Equation): Status {
   ]) {
     const x = a[0];
     if (a.length === 1 && x.type === "term" && x.kind === "x" && isOne(x.coef) && constOnly(b) && b.length <= 1) {
-      return { kind: "solved", value: b.length ? (b[0] as Term).coef : ZERO, xId: x.id };
+      const value = b.length ? (b[0] as Term).coef : ZERO;
+      if (!eq.rel) return { kind: "solved", value, xId: x.id };
+      return { kind: "solved", value, xId: x.id, rel: a === eq.left ? eq.rel : reverse(eq.rel) };
     }
   }
   if (constOnly(eq.left) && constOnly(eq.right) && eq.left.length <= 1 && eq.right.length <= 1) {
     const l = evalSide(eq.left, ZERO);
     const r = evalSide(eq.right, ZERO);
-    return l.n === r.n && l.d === r.d ? { kind: "all", value: l } : { kind: "none", left: l, right: r };
+    const ends = eq.rel && { rel: eq.rel };
+    if (!compares(l, relOf(eq), r)) return { kind: "none", left: l, right: r, ...ends };
+    return { kind: "all", value: l, ...(ends && { ...ends, right: r }) };
   }
   return { kind: "solving" };
 }
@@ -131,9 +160,20 @@ export function status(eq: Equation): Status {
 
 class ParseError extends Error {}
 
-type Tok = { t: "num"; v: Rat } | { t: "x" } | { t: "op"; v: string };
+type Tok = { t: "num"; v: Rat } | { t: "x" } | { t: "op"; v: string } | { t: "rel"; v: Order };
 
-function tokenize(src: string): Tok[] {
+const ORDERS: Record<string, Order> = {
+  "<": "<",
+  ">": ">",
+  "<=": "<=",
+  ">=": ">=",
+  "=<": "<=",
+  "=>": ">=",
+  "≤": "<=",
+  "≥": ">=",
+};
+
+function tokenize(src: string, inequality = false): Tok[] {
   const s = src.replace(/[−–—]/g, "-").replace(/[×·⋅]/g, "*").replace(/÷/g, "/").replace(/X/g, "x");
   const out: Tok[] = [];
   let i = 0;
@@ -147,6 +187,12 @@ function tokenize(src: string): Tok[] {
     if (m) {
       out.push({ t: "num", v: fromDecimal(m[1]) });
       i += m[1].length;
+      continue;
+    }
+    const order = inequality && /^(<=|>=|=<|=>|[<>≤≥])/.exec(s.slice(i))?.[0];
+    if (order) {
+      out.push({ t: "rel", v: ORDERS[order] });
+      i += order.length;
       continue;
     }
     if (ch === "x") out.push({ t: "x" });
@@ -270,6 +316,35 @@ const hasX = (items: Item[]) =>
 
 export type ParseResult = { ok: true; eq: Equation } | { ok: false; error: string };
 
+/** Reads an inequality, such as 3x + 5 < 2x - 7 or 2(x + 3) >= 14. "≤" and "≥" work too. */
+export function parseInequality(src: string): ParseResult {
+  try {
+    const toks = tokenize(src, true);
+    if (toks.length === 0) throw new ParseError("Type an inequality, like 2x + 3 < 11.");
+    const signs = toks.flatMap((t) => (t.t === "rel" ? [t.v] : []));
+    if (signs.length !== 1 || toks.some((t) => t.t === "op" && t.v === "="))
+      throw new ParseError(signs.length > 1 ? "Use just one sign." : "An inequality needs one sign: <, >, <= or >=.");
+    const at = toks.findIndex((t) => t.t === "rel");
+    const [left, right] = [toks.slice(0, at), toks.slice(at + 1)].map((side) => {
+      const p = new Parser(side);
+      const items = clean(p.side(true));
+      if (p.i < side.length) throw new ParseError(`Unexpected ${describe(p.peek())}.`);
+      return items;
+    });
+    return checked({ left, right, rel: signs[0] });
+  } catch (e) {
+    if (e instanceof ParseError || e instanceof RangeError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+function checked(eq: Equation): ParseResult {
+  if (!hasX(eq.left) && !hasX(eq.right)) throw new ParseError("There's no x to solve for.");
+  if (countItems(eq.left) + countItems(eq.right) > 14)
+    throw new ParseError(`That's a lot of terms! Try a shorter ${eq.rel ? "inequality" : "equation"}.`);
+  return { ok: true, eq };
+}
+
 export function parseEquation(src: string): ParseResult {
   try {
     const toks = tokenize(src);
@@ -282,10 +357,7 @@ export function parseEquation(src: string): ParseResult {
     p.i++;
     const right = clean(p.side(true));
     if (p.i < toks.length) throw new ParseError(`Unexpected ${describe(p.peek())}.`);
-    if (!hasX(left) && !hasX(right)) throw new ParseError("There's no x to solve for.");
-    if (countItems(left) + countItems(right) > 14)
-      throw new ParseError("That's a lot of terms! Try a shorter equation.");
-    return { ok: true, eq: { left, right } };
+    return checked({ left, right });
   } catch (e) {
     if (e instanceof ParseError || e instanceof RangeError) return { ok: false, error: e.message };
     throw e;

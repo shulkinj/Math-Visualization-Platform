@@ -8,7 +8,7 @@ export interface Skill {
   needs: readonly string[];
   /**
    * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-   * only part of a standard. Confirmed by the teacher on 2026-12-25.
+   * only part of a standard. Confirmed by the teacher on 2026-12-25, except where noted.
    */
   standards: readonly string[];
 }
@@ -18,6 +18,33 @@ export const SKILLS = {
     name: "Know when an inequality reverses",
     needs: [],
     standards: ["A-REI.3"],
+  },
+  // The codes for the next six were proposed on 2026-12-25 and aren't confirmed yet.
+  "ineq.one-step": { name: "Solve one-step inequalities", needs: ["eq.one-step"], standards: ["6.EE.5", "A-REI.3"] },
+  "ineq.multi-step": {
+    name: "Solve inequalities with several steps",
+    needs: ["ineq.one-step", "ineq.flip-when-negative"],
+    standards: ["7.EE.4b", "A-REI.3"],
+  },
+  "ineq.special-cases": {
+    name: "Spot inequalities that are never true, or always true",
+    needs: ["ineq.multi-step"],
+    standards: ["A-REI.3"],
+  },
+  "ineq.graph": {
+    name: "Graph the solutions of an inequality",
+    needs: [],
+    standards: ["6.EE.8", "7.EE.4b"],
+  },
+  "ineq.stories": {
+    name: "Write and use an inequality for a story",
+    needs: ["ineq.multi-step"],
+    standards: ["7.EE.4b", "A-CED.1", "A-CED.3"],
+  },
+  "ineq.explain-steps": {
+    name: "Say which numbers are solutions, and find mistakes in solving",
+    needs: ["ineq.one-step"],
+    standards: ["6.EE.5", "6.EE.8"],
   },
   "frac.simplify": { name: "Simplify fractions", needs: [], standards: ["4.NF.1"] },
   "frac.add-same-size": {

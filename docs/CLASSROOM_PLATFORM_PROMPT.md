@@ -167,6 +167,7 @@ What each activity needs:
 |---|---|---|
 | `flip-quest` | `makePredictItems`, `answerFor` in `core/numberline`: already seeded | Smallest job. **Do this first** |
 | `fractions-explorer` | `parseProblem`, `applyMove`, `isDone`, `answer`, `fewestMoves` in its `logic.ts` | Generator by topic and difficulty; replay moves |
+| `solving-inequalities` | As `solving-equations`, with a graph and stories | Built 2026-12-25 |
 | `solving-equations` | `core/algebra`: moves, `status`, `shortestPath` | Generator; a JSON form of moves that can be replayed |
 | `tile-rectangles` | `findRectangles`, `checkLevel` in `core/tiles` | Generator, including impossible sets; check the final board or "can't be done" |
 | `visual-patterns` | `core/patterns`: `analyzeGrouping` and polynomials | A real pattern generator; only three patterns are built in |

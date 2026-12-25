@@ -1,4 +1,4 @@
-/* Solving Equations page layout. The equation, options, history and result styles live in components/equation/equation.css. */
+/* The solving page layout, for equations and inequalities. The equation, options, history and result styles live in components/equation/equation.css. */
 
 .eqv-root {
   position: absolute;
@@ -95,21 +95,24 @@
   grid-row: 1 / span 3;
 }
 
-/* ---- practice sets on a phone: the equation needs the width more than the list of steps does ---- */
+/* ---- practice sets and number lines on a phone: the equation needs the width more than the list of steps does ---- */
 @media (max-width: 600px) {
-  .eqv-root.practice {
+  .eqv-root.roomy {
     grid-template-columns: minmax(0, 1fr);
   }
-  .eqv-root.practice > .eqv-history {
+  .eqv-root.roomy > .eqv-history {
     display: none;
   }
 }
 
 /* ---- practice modes ---- */
 /* Questions and options with results need more room, so the equation keeps its height and the rest scrolls. */
-.eqv-root.practice {
+.eqv-root.roomy {
   grid-template-rows: auto minmax(min-content, 1fr) auto;
   overflow-y: auto;
+}
+.roomy .eqv-main > * {
+  flex: none;
 }
 .practice .eqv-option.ghost {
   align-self: center;
@@ -305,4 +308,164 @@
 }
 .eqv-review p {
   margin: 0.4em 0 0;
+}
+
+/* ---- option titles, colored by kind as Explore's tags are ---- */
+.t-shortcut .eqv-offer-title {
+  color: var(--blue);
+}
+.t-both .eqv-offer-title {
+  color: var(--green);
+}
+.t-structure .eqv-offer-title {
+  color: var(--gold);
+}
+
+/* ---- stories ---- */
+/* Plain text, because a dollar sign would start math. */
+.eqv-story {
+  margin: 0;
+  max-width: 40em;
+  text-align: center;
+  line-height: 1.5;
+  color: var(--fg-dim);
+}
+.eqv-story.first {
+  color: var(--fg);
+  font-size: 1.25em;
+}
+
+/* ---- the graph of an inequality ---- */
+.ineq-line {
+  position: relative;
+  height: 3.4em;
+  max-width: 44em;
+  margin: 0.3em 0;
+}
+.ineq-axis,
+.ineq-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.ineq-axis {
+  top: 1.1em;
+  height: 2px;
+  background: var(--fg-dim);
+}
+.ineq-shade {
+  top: calc(1.1em - 3px);
+  height: 8px;
+  background: var(--teal, #5cd0b3);
+}
+/* Arrowheads: the solutions go on past the edge. */
+.ineq-shade::before,
+.ineq-shade::after {
+  position: absolute;
+  top: -5px;
+  border: 9px solid transparent;
+}
+.ineq-shade.left::before,
+.ineq-shade.all::before {
+  content: "";
+  left: -9px;
+  border-left-width: 0;
+  border-right-color: var(--teal, #5cd0b3);
+}
+.ineq-shade.right::after,
+.ineq-shade.all::after {
+  content: "";
+  right: -9px;
+  border-right-width: 0;
+  border-left-color: var(--teal, #5cd0b3);
+}
+.ineq-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+  text-align: center;
+}
+.ineq-tick::before {
+  content: "";
+  position: absolute;
+  top: 0.65em;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 0.95em;
+  background: var(--fg-dim);
+}
+.ineq-tick span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.1em;
+}
+button.ineq-tick:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.ineq-tick.works span,
+.ineq-test.works b {
+  color: var(--green);
+}
+.ineq-tick.fails span,
+.ineq-test.fails b {
+  color: var(--red);
+}
+.ineq-end {
+  position: absolute;
+  top: 1.1em;
+  width: 1em;
+  height: 1em;
+  margin: -0.42em 0 0 -0.5em;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+  background: var(--bg);
+  pointer-events: none;
+}
+.ineq-end.closed {
+  background: var(--yellow);
+}
+.ineq-end.undecided {
+  border-style: dotted;
+}
+.ineq-end-label {
+  position: absolute;
+  bottom: 1.1em;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--yellow);
+  font-size: 0.75em;
+}
+.ineq-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1.2em;
+}
+.ineq-choices > div {
+  display: flex;
+  gap: 0.4em;
+}
+.ineq-choices button.chosen {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.ineq-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.ineq-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.8em;
+  min-height: 1.6em;
+  margin: 0.2em 0 0.5em;
 }

@@ -6,14 +6,18 @@ import {
   type Side,
   type Term,
   bodyTex,
+  equationTex,
   itemSign,
   newId,
   otherSide,
+  relOf,
+  relTex,
   sideTex,
   signedTex,
   status,
   term,
   unsignedTex,
+  withSides,
 } from "./equation";
 import {
   abs,
@@ -50,6 +54,8 @@ export interface Frame {
   /** Like terms about to be added into one. */
   merge?: string[];
   fresh?: string[];
+  /** An inequality's sign is turning around. */
+  flip?: boolean;
   /**
    * Id of a group to draw with its number, sign and parentheses invisible but still taking up
    * space, and its terms signed as if they stood alone. Lets parentheses fade before (or after)
@@ -73,13 +79,13 @@ export interface MoveOption {
   label: string;
   tag: Tag;
   run: () => MoveResult;
-  /** Same result as another option: skipped by the solver. */
+  /** Leads to the same place as another option: skipped by the solver. */
   duplicate?: boolean;
 }
 
 const $ = (tex: string) => `$${tex}$`;
 const withSide = (eq: Equation, s: Side, items: Item[]): Equation =>
-  s === "left" ? { left: items, right: eq.right } : { left: eq.left, right: items };
+  s === "left" ? withSides(eq, items, eq.right) : withSides(eq, eq.left, items);
 const negItem = (it: Item): Item =>
   it.type === "term" ? { ...it, coef: neg(it.coef) } : { ...it, factor: neg(it.factor) };
 const unwrapIfOne = (g: Group): Item[] => (isOne(g.factor) ? g.terms : [g]);
@@ -87,6 +93,9 @@ const scaleItem = (it: Item, f: Rat): Item[] =>
   it.type === "term" ? [{ ...it, coef: mul(it.coef, f) }] : unwrapIfOne({ ...it, factor: mul(it.factor, f) });
 
 // ---------- Moves ----------
+
+/** Why doing one thing to both sides is allowed. */
+const keeps = (eq: Equation) => (eq.rel ? "keeps the inequality true for the same numbers" : "keeps them equal");
 
 /** The shortcut: a term jumps over the "=" and flips its sign. */
 export function moveAcross(eq: Equation, s: Side, id: string): MoveResult {
@@ -115,7 +124,7 @@ export function moveAcross(eq: Equation, s: Side, id: string): MoveResult {
 export function addToBoth(eq: Equation, kind: Kind, coef: Rat): MoveResult {
   const idL = newId();
   const idR = newId();
-  const added: Equation = { left: [...eq.left, term(kind, coef, idL)], right: [...eq.right, term(kind, coef, idR)] };
+  const added = withSides(eq, [...eq.left, term(kind, coef, idL)], [...eq.right, term(kind, coef, idR)]);
   const cancel: string[] = [];
   const where: string[] = [];
   for (const [s, fid] of [
@@ -129,10 +138,11 @@ export function addToBoth(eq: Equation, kind: Kind, coef: Rat): MoveResult {
     }
   }
   const result = cancel.length
-    ? {
-        left: added.left.filter((i) => !cancel.includes(i.id)),
-        right: added.right.filter((i) => !cancel.includes(i.id)),
-      }
+    ? withSides(
+        eq,
+        added.left.filter((i) => !cancel.includes(i.id)),
+        added.right.filter((i) => !cancel.includes(i.id)),
+      )
     : added;
   const frames: Frame[] = [{ eq: added, fresh: [idL, idR] }];
   if (cancel.length) frames.push({ eq: added, cancel }, { eq: result });
@@ -142,8 +152,8 @@ export function addToBoth(eq: Equation, kind: Kind, coef: Rat): MoveResult {
     result,
     label: coef.n > 0 ? `Added ${body} to both sides.` : `Subtracted ${body} from both sides.`,
     why: where.length
-      ? `On the ${where.join(" and the ")}, a term and its opposite cancel to zero. Doing the same thing to both sides keeps them equal.`
-      : "Doing the same thing to both sides keeps them equal, even when it doesn't help (yet).",
+      ? `On the ${where.join(" and the ")}, a term and its opposite cancel to zero. Doing the same thing to both sides ${keeps(eq)}.`
+      : `Doing the same thing to both sides ${keeps(eq)}, even when it doesn't help (yet).`,
   };
 }
 
@@ -218,8 +228,8 @@ export function combineAll(eq: Equation): MoveResult | null {
   const L = combinePlan(eq.left);
   const R = combinePlan(eq.right);
   if (!L.changed && !R.changed) return null;
-  const reordered = { left: L.reordered, right: R.reordered };
-  const result = { left: L.merged, right: R.merged };
+  const reordered = withSides(eq, L.reordered, R.reordered);
+  const result = withSides(eq, L.merged, R.merged);
   const zeroIds = [...L.zeroIds, ...R.zeroIds];
   const mergeIds = [...L.mergeIds, ...R.mergeIds];
   const merge = mergeIds.length ? mergeIds : undefined;
@@ -234,17 +244,46 @@ export function combineAll(eq: Equation): MoveResult | null {
   };
 }
 
-/** Multiply or divide both sides by k. */
+/** Multiply or divide both sides by k. An inequality's sign reverses when k is negative. */
 export function scaleBoth(eq: Equation, op: "mul" | "div", k: Rat): MoveResult {
   const f = op === "mul" ? k : div(rat(1), k);
   const all = [...eq.left, ...eq.right];
-  const result = { left: eq.left.flatMap((i) => scaleItem(i, f)), right: eq.right.flatMap((i) => scaleItem(i, f)) };
+  const flips = eq.rel !== undefined && f.n < 0;
+  const result = withSides(
+    eq,
+    eq.left.flatMap((i) => scaleItem(i, f)),
+    eq.right.flatMap((i) => scaleItem(i, f)),
+    flips,
+  );
   const unwrapped = all.some((i) => i.type === "group" && isOne(mul(i.factor, f)));
   const kTex = $(ratTexParen(k));
+  const pending: Pending = { ids: all.map((i) => i.id), op, k, tone: "both" };
+  const did = `${op === "mul" ? "Multiplied" : "Divided"} both sides by ${kTex}`;
+  if (flips) {
+    const turned = $(relTex(relOf(result)));
+    return {
+      // The sign turns around while the negative is still on show, so students see what caused it.
+      frames: [
+        { eq, pending },
+        { eq: withSides(eq, eq.left, eq.right, true), pending, flip: true, slow: true },
+        { eq: result },
+      ],
+      result,
+      label: `${did}, so ${$(relTex(relOf(eq)))} turned into ${turned}.`,
+      why: "A negative puts numbers in the opposite order: $2 < 5$, but $-2 > -5$. So the sign has to turn around.",
+    };
+  }
+  if (eq.rel)
+    return {
+      frames: [{ eq, pending }, { eq: result }],
+      result,
+      label: `${did}.`,
+      why: `${kTex} is positive, so the two sides stay in the same order and the sign doesn't change.`,
+    };
   return {
-    frames: [{ eq, pending: { ids: all.map((i) => i.id), op, k, tone: "both" } }, { eq: result }],
+    frames: [{ eq, pending }, { eq: result }],
     result,
-    label: op === "mul" ? `Multiplied both sides by ${kTex}.` : `Divided both sides by ${kTex}.`,
+    label: `${did}.`,
     why:
       (op === "div"
         ? "Dividing a side divides every term on it, and equal amounts split the same way stay equal."
@@ -329,7 +368,14 @@ export function factorOut(eq: Equation, s: Side, k: Rat): MoveResult {
 }
 
 export function swapSides(eq: Equation): MoveResult {
-  const result = { left: eq.right, right: eq.left };
+  const result = withSides(eq, eq.right, eq.left, true);
+  if (eq.rel)
+    return {
+      frames: [{ eq: result, flip: true, slow: true }],
+      result,
+      label: `Swapped the sides, so ${$(relTex(relOf(eq)))} turned into ${$(relTex(relOf(result)))}.`,
+      why: `${$(equationTex(eq))} and ${$(equationTex(result))} say the same thing, read from opposite ends.`,
+    };
   return { frames: [{ eq: result }], result, label: "Swapped the sides.", why: "If a = b, then b = a." };
 }
 
@@ -370,7 +416,10 @@ export function itemOptions(eq: Equation, s: Side, id: string): MoveOption[] {
     opts.push({
       key: "both",
       tag: "both",
-      duplicate: true,
+      // Not the same as moving it across when the other side has it too: then it clears both at once.
+      duplicate: !eq[s === "left" ? "right" : "left"].some(
+        (i) => i.type === "term" && i.kind === item.kind && eqR(i.coef, item.coef),
+      ),
       label: item.coef.n > 0 ? `Subtract ${body} from both sides` : `Add ${body} to both sides`,
       run: () => addToBoth(eq, item.kind, neg(item.coef)),
     });
@@ -444,7 +493,7 @@ export function canonKey(eq: Equation): string {
       ? `${i.kind}${i.coef.n}/${i.coef.d}`
       : `g${i.factor.n}/${i.factor.d}[${i.terms.map(key).sort().join(",")}]`;
   const side = (items: Item[]) => items.map(key).sort().join("+");
-  return `${side(eq.left)}=${side(eq.right)}`;
+  return `${side(eq.left)}${relOf(eq)}${side(eq.right)}`;
 }
 
 /**

@@ -262,8 +262,8 @@ Guide: `docs/PRACTICE.md`.
 - **The checker decides correctness, from the student's response.** The page never sends a score. `SetPlayer` is given the checker, so class mode can use the server's.
 - `src/core/practice/` holds the types, the skill catalogue and a set's progress. `src/classroom/practice/` holds the player.
 - `server/practiceList.ts` is written by `npm run practice:list`, because the Worker's bundle can't find files by itself.
-- An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations has four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
-- Its wrong steps live in `solving-equations/slips.ts`, apart from `core/algebra`, which only ever makes correct moves. Every wrong step is checked to change the answer, so none is accidentally right.
+- An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations and Solving Inequalities have four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
+- Both share `core/solving/` and `components/solving/`. The wrong steps live in `core/solving/slips.ts`, apart from `core/algebra`, which only ever makes correct moves. Every wrong step is checked to change the answer, so none is accidentally right.
 - `skills.ts` links each skill to Michigan standards (`standardsFor`). The teacher confirms every code.
 
 ### Security

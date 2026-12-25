@@ -3,10 +3,12 @@ import type { AnyPractice } from "../src/core/practice";
 import flipQuest from "../src/visualizations/flip-quest/practice";
 import fractionsExplorer from "../src/visualizations/fractions-explorer/practice";
 import solvingEquations from "../src/visualizations/solving-equations/practice";
+import solvingInequalities from "../src/visualizations/solving-inequalities/practice";
 
 /** Every activity that can be given as a checked set, by id. */
 export const PRACTICE: Readonly<Record<string, AnyPractice>> = {
   "flip-quest": flipQuest,
   "fractions-explorer": fractionsExplorer,
   "solving-equations": solvingEquations,
+  "solving-inequalities": solvingInequalities,
 };

@@ -62,6 +62,8 @@ Asked for by the teacher:
 | Skills are rechecked a few weeks to a month after they're mastered | The rule is in the plan, for Phase 3. It needs saved results |
 | Algebra 1 first, then Geometry and Algebra 2 | Order for new activities |
 | Standards codes confirmed | Below |
+| Solving Inequalities has the same form and modes as Solving Equations | Second activity with modes |
+| Option titles are colored by kind of move in Avoid the mistake and Shortest path | As the tags are in Explore |
 
 Made while building:
 
@@ -73,7 +75,14 @@ Made while building:
 | Explore marks each answer as it's given, with an animation. A wrong one is sent at once and asked again | Asked for by the teacher. Reloading the page can't hide a wrong answer |
 | Shortest path marks a move green when it's correct, and shows which moves were extra only at the end | Shown sooner, students could undo until they found the shortest path |
 | Spot the mistake asks what went wrong as well as where | With only 1 to 7 steps to choose from, a guess is too easy |
+| Wrong options are colored like the move they imitate | Otherwise the color gives them away |
+| Solving Equations' code moved to `core/solving` and `components/solving` | Both activities use it. Guests see the same page |
+| Inequalities are graphed by clicking: a number, a circle, a direction | Nothing to type, and each mistake is recognized separately |
+| Stories start by choosing the inequality | Clicking can show A-CED.1 and A-CED.3 only this far |
+| Fewest moves now counts taking the same term from both sides as one move | It said 3 for 3(x + 1) = 3x + 5, which takes 2 |
 | Two-step equations include like terms, such as 3x + 2x = 20 | "Multiplied instead of adding" can't happen without them |
+
+**Waiting for the teacher:** the codes for the six inequality skills added after that date (`ineq.*` in `skills.ts`, except `ineq.flip-when-negative`).
 
 **Standards codes: confirmed by the teacher on 2026-12-25,** written as Michigan writes them, with no cluster letter.
 

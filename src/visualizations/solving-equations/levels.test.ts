@@ -10,7 +10,7 @@ const parse = (s: string): Equation => {
 
 describe("built-in levels", () => {
   it("have the expected fewest-move counts", () => {
-    expect(LEVELS.map((l) => shortestPath(parse(l.eq)))).toEqual([2, 1, 3, 3, 4, 3, 4, 5, 3, 3]);
+    expect(LEVELS.map((l) => shortestPath(parse(l.eq)))).toEqual([2, 1, 3, 3, 4, 3, 4, 5, 2, 3]);
   });
 
   it("all parse and are unsolved at the start", () => {

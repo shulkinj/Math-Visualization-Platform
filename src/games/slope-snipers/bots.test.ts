@@ -58,5 +58,5 @@ describe("bots for playing alone", () => {
     const config = { ...FLEET, ruleset, equationBonus: false };
     const [one, ...rest] = average([better, worse, worse, worse], config, 40);
     expect(one).toBeGreaterThan(rest.reduce((a, b) => a + b, 0) / rest.length + 0.5);
-  });
+  }, 20_000); // takes about 4 seconds by itself, and longer beside the other tests
 });

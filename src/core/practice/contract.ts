@@ -5,7 +5,7 @@ import type { AnyPractice, PracticeExamples } from ".";
  * What every practice file must do, for contract*.test.ts. The long check is split into parts, each in its own file,
  * because Vitest runs files side by side.
  */
-export const PARTS = 4;
+export const PARTS = 8;
 const SEEDS = 1000;
 const COUNT = 6;
 

@@ -8,6 +8,8 @@ import {
   itemSign,
   ratTex,
   ratTexParen,
+  relOf,
+  relTex,
   sideTex,
   type Frame,
   type Item,
@@ -115,7 +117,7 @@ function buildTokens(frame: Frame): Token[] {
     });
   };
   pushSide("left", frame.eq.left);
-  tokens.push({ key: "eq", itemId: null, side: null, tex: "=", role: "eq" });
+  tokens.push({ key: "eq", itemId: null, side: null, tex: relTex(relOf(frame.eq)), role: "eq" });
   pushSide("right", frame.eq.right);
   return tokens;
 }
@@ -223,6 +225,7 @@ export function EquationView({
               structure && tok.itemId && tok.role !== "sign" && `struct struct-${tok.inner ? "g" : (tok.kind ?? "g")}`,
               (cancel.has(ownerId) || (tok.itemId && cancel.has(tok.itemId) && !tok.inner)) && "cancel",
               merge.has(ownerId) && "merge",
+              frame.flip && tok.role === "eq" && "flip",
               (fresh.has(ownerId) || (tok.itemId && fresh.has(tok.itemId))) && "fresh",
             ]
               .filter(Boolean)
