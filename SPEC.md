@@ -11,7 +11,7 @@ _Status: v0.1 draft · 2026-12-20_
 
 ### Non-goals (v1)
 - Student accounts, gradebook or LMS integration.
-- A server or database. v1 is a fully static site.
+- A server or database for visualizations. They are a fully static site. Classroom games (section 11) are the one part that uses a server, a small message relay.
 - Video rendering. Use Manim for that; this project is for live, interactive work.
 
 ## 2. Constraints from school networks
@@ -24,7 +24,7 @@ _Status: v0.1 draft · 2026-12-20_
 | Some machines have weak GPUs or WebGL disabled | 2D visualizations render as SVG, with no WebGL needed. 3D modules check for WebGL and show a fallback message. |
 | Whole site might be blocked | **Standalone export:** any visualization builds to one self-contained `.html` file that can be posted to Google Classroom/Drive, Canvas or email and opened offline (works over `file://`). |
 
-**Hosting recommendation:** GitHub Pages or Cloudflare Pages on a custom domain. Ask school IT to allowlist that one domain once. Hash-based routing (`/#/v/...`) means no server rewrite rules are needed and the same build works from `file://`.
+**Hosting recommendation:** Cloudflare Workers with static assets on a custom domain, which serves visualizations and games from one address. GitHub Pages also works, for visualizations only. Ask school IT to allowlist that one domain once. Hash-based routing (`/#/v/...`) means no server rewrite rules are needed and the same build works from `file://`.
 
 ## 3. Tech stack
 
@@ -183,7 +183,7 @@ type SharePayload = {
 - **v0.1 (this scaffold):** core contract, registry, auto Controls, share links with lock/hide, Manim theme, 2 sample modules, standalone export.
 - **v0.2:** unlock-code UI, `npm run new`, QR code in the Share panel (for projecting), presenter mode (full-screen, keyboard stepping through "scenes").
 - **v0.3:** 3D module support with a WebGL fallback, a scene/step timeline for narrated walk-throughs, and teacher "presets" saved to `localStorage`.
-- **Later (optional server):** short links (`/s/abc123`) and real access control, if ever needed.
+- **Later (optional server, for visualizations):** short links (`/s/abc123`) and real access control, if ever needed.
 
 ## 10. Acceptance criteria for v0.1
 - `npm run build` succeeds with no type errors.
@@ -191,3 +191,39 @@ type SharePayload = {
 - A share link reproduces the exact params, and locked params can't be changed in student mode.
 - An exported `.html` opens from the desktop with no network connection.
 - No network requests to any origin other than the site's own.
+
+## 11. Multiplayer games
+
+A teacher hosts a game from their browser and students join with a room code. Guide: `docs/MULTIPLAYER.md`. Design rules: `docs/GAME_DESIGN.md`. For families and IT: `docs/PRIVACY.md`.
+
+**The constraints above still hold for visualizations:** static, no server, exportable to one file. Games need the relay, so they are not part of `npm run export`, and a test checks that an export contains no multiplayer code.
+
+### Decisions
+- **The game runs in the teacher's browser.** Students send intents; the host checks them, advances the state and sends each student only their own view.
+- **The relay is dumb.** It forwards messages by room code over WebSocket (wss, port 443), stamps each with the sender's id, and tracks who is connected. One implementation (`src/multiplayer/relayRoom.ts`) runs in three shells: a Cloudflare Worker with one Durable Object per room, a Node server for the school network, and a hub in the host's tab for `?transport=local`.
+- **One address.** The Worker and the Node server both serve the built site too, so IT allows a single domain.
+- **Transport is an interface**, so games and screens never know which is in use.
+- **Games are pure and deterministic**: seeded random numbers, injected time, state that survives JSON.
+- **Pods:** a class is split into boards of up to `maxPlayersPerPod`, each its own copy of the game.
+
+### Privacy model
+- Nicknames only, made-up by default. No accounts, analytics, chat or third-party requests.
+- The relay stores hashes of the host key and seat tokens, seat ids and connection times. It never stores or logs names or messages. Rooms are deleted when closed, 10 minutes after the host leaves, or after 4 hours.
+- Hidden information is never sent to the wrong player, and the host never sends its full state through the relay.
+- Text written by students is filtered, then held until the teacher approves it.
+
+### Routes
+| Route | Purpose |
+|---|---|
+| `#/host`, `#/host/:gameId` | Teacher: pick a game, lobby, projector |
+| `#/play`, `#/play/:code` | Student |
+
+### Folder boundaries (checked by `npm test`)
+| Folder | May import |
+|---|---|
+| `core/`, `components/`, `theme/` | each other |
+| `visualizations/<id>/` | `core/`, `components/`, `theme/` |
+| `games/<id>/` | `core/`, `components/`, `theme/`, `multiplayer/` |
+| `multiplayer/`, `relay/` | anything except `visualizations/` and `games/` |
+
+If a game needs something inside a visualization, move it to `core/` or `components/` and have both use it. Exact fractions, polynomials, lines and seeded random numbers live in `core/math/`; the coordinate board is `components/board/`.

@@ -1,0 +1,991 @@
+.ss {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ss-panel {
+  width: 400px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 0.8rem 1rem;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+}
+.ss-panel h2 {
+  font-weight: normal;
+  font-size: 1rem;
+  color: var(--fg-dim);
+  margin: 0.8rem 0 0.2rem;
+}
+.ss-panel button {
+  min-height: 48px;
+}
+.ss-big {
+  font-size: 1.4rem;
+  margin: 0.5rem 0 1rem;
+}
+.ss-big p {
+  margin: 0.2rem 0;
+}
+.ss-main {
+  width: 100%;
+  font-size: 1.25rem;
+  margin: 0.4rem 0;
+}
+.ss-badge {
+  width: 1.3em;
+  height: 1.3em;
+  flex-shrink: 0;
+}
+
+/* ---- Aiming ---- */
+.ss-aim {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+.ss-aim .hint {
+  margin: 0;
+}
+.ss-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.3rem;
+}
+.ss-stepper span {
+  width: 3em;
+}
+.ss-stepper output {
+  width: 2.2em;
+  text-align: center;
+  font-size: 1.9rem;
+  color: var(--yellow);
+  font-variant-numeric: tabular-nums;
+}
+.ss-stepper button {
+  flex: 1;
+  min-height: 60px;
+  font-size: 1.8rem;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.ss-words {
+  margin: 0;
+  text-align: center;
+  font-size: 1.2rem;
+}
+/* Mafs styles every path and text in its scene, so these need to be a little more specific. */
+.MafsView .ss-two {
+  fill: #000;
+  stroke: none;
+  font-weight: bold;
+}
+.MafsView .ss-step text {
+  fill: var(--yellow);
+  stroke: #000;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.MafsView .ss-marker {
+  stroke: #000;
+}
+.MafsView .ss-cross {
+  stroke: var(--red);
+}
+
+/* ---- Fleet ---- */
+.MafsView .ss-label,
+.MafsView .ss-count text {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.MafsView .ss-count text {
+  stroke: none;
+  font-weight: bold;
+}
+.MafsView .ss-count .ss-two {
+  fill: #000;
+}
+.MafsView .ss-vault path,
+.MafsView .ss-vault circle {
+  stroke: #000;
+  stroke-width: 0.12;
+}
+.MafsView .ss-hint {
+  stroke: var(--yellow);
+}
+.MafsView .ss-kill > line {
+  stroke: var(--red);
+  stroke-dasharray: 1;
+  animation: ss-grow 1s calc(var(--reveal, 0s) + 0.3s) cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.ss-add {
+  display: flex;
+  gap: 0.5rem;
+}
+.ss-add button {
+  flex: 1;
+  font-size: 1.1rem;
+}
+.ss-plan,
+.ss-clues,
+.ss-ticker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ss-plan li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.ss-plan button {
+  min-width: 48px;
+}
+.ss-clues li,
+.ss-ticker li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.ss-hit {
+  border: 2px solid var(--red);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.6rem;
+}
+.ss-refused {
+  margin: 0;
+  color: var(--red);
+}
+.ss-refused:empty {
+  display: none;
+}
+.ss-check {
+  min-height: 44px;
+}
+.ss-through {
+  text-align: left;
+  padding-bottom: 0.35rem;
+}
+
+/* ---- Writing the equation ---- */
+.ss-write {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.ss-write input {
+  min-height: 52px;
+  font-size: 1.4rem;
+}
+.ss-right {
+  color: var(--green, #83c167);
+}
+
+/* ---- From rise and run to the equation ---- */
+.ss-story {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.ss-story h2 {
+  margin: 0;
+}
+.ss-story p {
+  margin: 0;
+}
+.ss-chips {
+  display: flex;
+  gap: 0.8rem;
+}
+.ss-chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ss-chip strong {
+  font-size: 2.2rem;
+  font-weight: normal;
+}
+.ss-fly {
+  display: inline-block;
+  color: var(--yellow);
+}
+.ss-ghost {
+  opacity: 0.35;
+}
+.ss-math {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.7rem;
+  min-height: 4.4rem;
+}
+.ss-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.15;
+}
+.ss-frac > span {
+  position: relative;
+}
+.ss-bar {
+  align-self: stretch;
+  min-width: 1.1em;
+  height: 2px;
+  background: currentcolor;
+}
+.ss-value {
+  display: inline-flex;
+  align-items: center;
+}
+.ss-divide {
+  margin-left: 0.35rem;
+  font-size: 0.6em;
+  color: var(--blue, #58c4dd);
+  white-space: nowrap;
+}
+.ss-blank {
+  display: inline-block;
+  min-width: 1.6em;
+  text-align: center;
+  border: 2px dashed var(--fg-dim);
+  border-radius: 6px;
+}
+.ss-working {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  font-size: 1.1rem;
+}
+.ss-working .ss-pop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ss-final {
+  font-size: 1.9rem;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--yellow);
+  border-radius: 8px;
+  text-align: center;
+}
+.ss-final + p {
+  margin-top: 0.5rem;
+  font-size: 1.15rem;
+}
+.MafsView .ss-trace line {
+  stroke: var(--yellow);
+  stroke-dasharray: 1;
+  animation: ss-grow 1.6s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.ss-pulse,
+.MafsView .ss-pulse {
+  stroke: var(--yellow);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ss-pulse 1.2s 1.6s ease-out 3 both;
+}
+@keyframes ss-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* ---- The captain's briefing ---- */
+.ss-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+.ss-help {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  min-height: 44px;
+}
+.ss-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  overflow: auto;
+  background: var(--bg, #000);
+}
+.ss-tutorial {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  padding: 1rem 2rem;
+  overflow: auto;
+}
+.ss-scene {
+  width: min(48vw, 66vh);
+  flex-shrink: 0;
+}
+.ss-bay {
+  display: block;
+  width: min(100%, 56vh);
+  margin: 0 auto;
+  border-radius: 14px;
+}
+.ss-waiting .ss-bay {
+  width: min(40vw, 50vh);
+}
+.ss-brief {
+  max-width: 460px;
+  flex: 1;
+  font-size: 1.25rem;
+}
+.ss-brief h1 {
+  margin: 0.2rem 0 0.6rem;
+}
+.ss-brief button {
+  min-height: 48px;
+}
+.ss-skip {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.ss-practice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.5rem;
+}
+.ss-practice .ss-stepper {
+  flex: 1;
+  gap: 0.3rem;
+  font-size: 1.1rem;
+}
+.ss-practice .ss-stepper button {
+  min-width: 44px;
+  min-height: 48px;
+}
+.ss-practice p {
+  flex-basis: 100%;
+}
+.ss-hostbrief {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1rem;
+}
+.ss-hostbrief > button {
+  align-self: center;
+  min-height: 48px;
+}
+.ss-hostbrief .ss-brief {
+  max-width: 560px;
+  font-size: 1.6rem;
+}
+.ss-bob {
+  animation: ss-bob 3s ease-in-out infinite alternate;
+}
+@keyframes ss-bob {
+  from {
+    transform: translateY(-0.08px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(0.08px) rotate(3deg);
+  }
+}
+
+/* ---- Lists ---- */
+.ss-roster,
+.ss-replay {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ss-roster li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.ss-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.ss-status {
+  color: var(--fg-dim);
+  font-size: 0.9rem;
+}
+.ss-points {
+  min-width: 2em;
+  text-align: right;
+  color: var(--yellow);
+  font-variant-numeric: tabular-nums;
+}
+.ss-replay li {
+  margin-bottom: 0.35rem;
+}
+.ss-replay button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 0.6rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--fg);
+}
+.ss-eq {
+  grid-column: 2;
+  text-align: left;
+  font-size: 1.1rem;
+}
+.ss-how {
+  grid-column: 3;
+  text-align: right;
+  color: var(--fg-dim);
+  font-size: 0.85rem;
+}
+.ss-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- The reveal: lines grow out of the bases, then the targets react. ---- */
+.ss-shot {
+  transition: opacity 0.2s;
+}
+.ss-shot line {
+  stroke-dasharray: 1;
+  animation: ss-grow 1.6s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.ss-late {
+  animation: ss-appear 0.4s var(--at, var(--reveal, 1.6s)) both;
+}
+.ss-destroyed {
+  animation: ss-fade 0.4s var(--at, var(--reveal, 1.6s)) both;
+}
+/* ---- The battle. Passing effects are invisible except while they animate. ---- */
+.ss .stage {
+  background: radial-gradient(circle at 50% 45%, #0d3a4f, #072230 60%, #04141d);
+}
+.ss .MafsView {
+  background: transparent;
+}
+.ss-fx {
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ss-flash {
+  animation: ss-flash 0.45s var(--at, var(--reveal, 0s)) ease-out;
+}
+.ss-ring {
+  animation: ss-ring 0.9s calc(var(--at, var(--reveal, 0s)) + var(--extra, 0s)) ease-out;
+}
+.ss-shell {
+  animation: ss-shell 1s var(--at, 0s) linear;
+}
+.ss-spark {
+  animation: ss-spark 0.8s var(--at, var(--reveal, 0s)) cubic-bezier(0.1, 0.7, 0.4, 1);
+}
+.ss-coin {
+  animation: ss-shell 0.9s calc(var(--reveal, 0s) + var(--extra, 0s)) cubic-bezier(0.5, 0, 0.3, 1);
+}
+.ss-walk {
+  animation: ss-walk 1.8s 0.2s ease-in-out;
+}
+.ss-shout {
+  animation: ss-shout 1.1s var(--at, var(--reveal, 0s)) ease-out;
+}
+.ss-score {
+  animation: ss-score 1.3s var(--at, 0s) ease-out;
+}
+.ss-trail {
+  stroke-dasharray: 1;
+  animation: ss-grow 1s var(--at, 0s) linear both;
+}
+.ss-load line {
+  stroke-dasharray: 1;
+  animation: ss-grow 0.45s ease-out both;
+}
+.ss-popin,
+.ss-drop,
+.ss-reticle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ss-popin 0.45s var(--at, 0s) cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+.ss-drop {
+  animation: ss-drop 0.4s cubic-bezier(0.5, 0, 0.8, 0.6) both;
+}
+.ss-reticle {
+  animation: ss-reticle 0.5s 0.25s ease-out both;
+}
+.ss-gun {
+  transition: transform 0.25s;
+}
+.MafsView .ss-hull {
+  fill: #8fa3b0;
+  stroke: #000;
+  stroke-width: 0.06;
+}
+.MafsView .ss-banner {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 8px;
+  paint-order: stroke;
+  font-weight: bold;
+}
+.MafsView .ss-score {
+  fill: var(--yellow);
+  stroke: #000;
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-weight: bold;
+}
+.MafsView .ss-peg-hit {
+  fill: #fff;
+  stroke: none;
+  font-weight: bold;
+}
+@keyframes ss-flash {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes ss-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes ss-shell {
+  from {
+    opacity: 1;
+  }
+  95% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes ss-spark {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+  }
+}
+@keyframes ss-walk {
+  from {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate(var(--dx), 0);
+  }
+  90% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(2.5);
+  }
+}
+@keyframes ss-shout {
+  from {
+    opacity: 0;
+    transform: scale(2);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes ss-score {
+  from {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-1.2em);
+  }
+}
+@keyframes ss-popin {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes ss-drop {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes ss-reticle {
+  from {
+    opacity: 0;
+    transform: scale(2.6) rotate(-90deg);
+  }
+}
+/* Once a reveal has played, turning lines on and off must not play it again. */
+.ss-settled * {
+  animation: none !important;
+}
+
+/* ---- Storms ---- */
+.ss-bend {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ss-bend-mirror 1.6s var(--at, 0s) ease-in-out;
+}
+.ss-bend-swap {
+  animation-name: ss-bend-swap;
+}
+.ss-bend-drift {
+  animation-name: ss-bend-drift;
+}
+.ss-slide {
+  animation: ss-slide 1.4s var(--at, 0s) ease-in-out both;
+}
+.ss-axis {
+  stroke-dasharray: 14 10;
+  opacity: 0.8;
+}
+.MafsView .ss-stopped > line {
+  stroke: #76ddc0;
+}
+@keyframes ss-bend-mirror {
+  from {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scaleX(-1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(-1);
+  }
+}
+/* A flip across y = x. */
+@keyframes ss-bend-swap {
+  from {
+    opacity: 1;
+    transform: rotate(-45deg) scaleY(1) rotate(45deg);
+  }
+  80% {
+    opacity: 1;
+    transform: rotate(-45deg) scaleY(-1) rotate(45deg);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(-45deg) scaleY(-1) rotate(45deg);
+  }
+}
+@keyframes ss-bend-drift {
+  from {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes ss-slide {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+.ss-flight {
+  display: block;
+  color: #caa3e8;
+}
+.ss-storm {
+  margin: 0 0 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #caa3e8;
+  border-radius: 8px;
+}
+.ss-storm p {
+  margin: 0.2rem 0 0;
+}
+
+/* ---- Planning tools ---- */
+.ss-tool {
+  margin: 0.5rem 0;
+}
+.ss-tool summary {
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+}
+.ss-tool > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.6rem;
+}
+.ss-tool p {
+  margin: 0;
+}
+.ss-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.ss-pick button {
+  flex: 1;
+}
+.ss-pick .ss-badge {
+  margin-right: 0.4em;
+  vertical-align: -0.3em;
+}
+.ss-xy {
+  display: flex;
+  gap: 0.6rem;
+}
+.ss-practice .ss-words {
+  width: 100%;
+  text-align: center;
+}
+.ss-xy label {
+  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ss-xy input {
+  min-width: 0;
+  min-height: 48px;
+  font-size: 1.2rem;
+}
+.ss-tool select {
+  min-height: 48px;
+}
+button.ss-shield {
+  border-color: #76ddc0;
+}
+button.ss-move {
+  border-color: #f9b775;
+}
+.ss-energy .ss-shield {
+  background: #76ddc0;
+}
+.ss-energy .ss-move {
+  background: #f9b775;
+}
+.ss-order {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.ss-guarded {
+  border-color: #76ddc0;
+}
+
+/* ---- Choosing and waiting ---- */
+.ss-icon {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+  margin-right: 0.4em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+button.ss-fire {
+  border-color: var(--red);
+}
+button.ss-scan {
+  border-color: #9cdceb;
+}
+.ss-energy {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.ss-energy span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--fg-dim);
+  border-radius: 50%;
+}
+.ss-energy .ss-fire {
+  background: var(--red);
+}
+.ss-energy .ss-scan {
+  background: #9cdceb;
+}
+.ss-radar {
+  display: block;
+  width: min(240px, 70%);
+  margin: 0.6rem auto;
+}
+.ss-sweep {
+  animation: ss-sweep 4s linear infinite;
+}
+@keyframes ss-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ss-again {
+  width: 100%;
+  margin-bottom: 0.4rem;
+}
+
+@keyframes ss-grow {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ss-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ss-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-shot line,
+  .MafsView .ss-kill > line,
+  .MafsView .ss-trace line,
+  .ss-late,
+  .ss-destroyed {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+  .ss-shot {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-fx,
+  .ss-trail,
+  .ss-load line,
+  .ss-popin,
+  .ss-drop,
+  .ss-reticle,
+  .ss-sweep,
+  .ss-slide,
+  .ss-bob {
+    animation: none;
+  }
+  .ss-gun {
+    transition: none;
+  }
+  .ss-again {
+    display: none;
+  }
+  .ss-pulse,
+  .MafsView .ss-pulse {
+    animation: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .ss-wrap {
+    flex-direction: column;
+  }
+  .ss-help {
+    position: static;
+    align-self: flex-start;
+    margin: 0.3rem;
+  }
+  .ss-tutorial {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .ss-scene {
+    width: min(92vw, 44vh);
+  }
+  .ss-brief {
+    flex: none;
+  }
+  .ss {
+    flex-direction: column;
+  }
+  .ss-panel {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    max-height: 55%;
+  }
+}

@@ -1,8 +1,15 @@
-import { Component, type ReactNode } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { NotFound, STANDALONE_ID } from "./common";
 import { Gallery } from "./Gallery";
 import { Viewer } from "./Viewer";
+
+// Classroom games need a server, so standalone exports leave them out. The build replaces the variable with
+// the id, which removes these imports and everything behind them (scripts/standalone.test.ts checks).
+const HostApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./host/HostApp"));
+const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayApp"));
+
+const loading = <div className="center-message hint">Loading…</div>;
 
 export function App() {
   return (
@@ -11,6 +18,26 @@ export function App() {
         <Routes>
           <Route path="/" element={STANDALONE_ID ? <Navigate to={`/v/${STANDALONE_ID}`} replace /> : <Gallery />} />
           <Route path="/v/:id" element={<Viewer />} />
+          {HostApp && (
+            <Route
+              path="/host/:gameId?"
+              element={
+                <Suspense fallback={loading}>
+                  <HostApp />
+                </Suspense>
+              }
+            />
+          )}
+          {PlayApp && (
+            <Route
+              path="/play/:code?"
+              element={
+                <Suspense fallback={loading}>
+                  <PlayApp />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RoutedErrorBoundary>
@@ -33,7 +60,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     if (this.state.error) {
       return (
         <div className="center-message">
-          <p>Something went wrong showing this visualization.</p>
+          <p>Something went wrong showing this page.</p>
           <pre className="hint">{this.state.error.message}</pre>
           <button onClick={() => location.reload()}>Reload</button>
         </div>

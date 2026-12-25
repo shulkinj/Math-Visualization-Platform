@@ -24,9 +24,13 @@ npm run dev        # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `npm run dev` | Live-reloading dev server |
-| `npm run build` | Static site in `dist/`. Upload it to GitHub Pages, Cloudflare Pages or any web host |
+| `npm run build` | The site in `dist/`. Visualizations work from any web host, including GitHub Pages |
+| `npm run deploy` | Publish everything, games included, to Cloudflare ([first-time setup](docs/MULTIPLAYER.md#put-it-online-with-cloudflare)) |
+| `npm run relay:local` | Host games on your school network without the internet (run `npm run build` first) |
+| `npm run sim -- slope-snipers --players 30` | Play a whole game with bots |
 | `npm run export -- linear-transformation` | One self-contained `exports/linear-transformation.html` for Google Classroom, Drive or email. Works offline |
-| `npm test` | Unit tests |
+| `npm test` | Unit tests and folder boundaries |
+| `npm run test:worker` | Relay tests on the Cloudflare version, on your computer |
 | `npm run lint` | Lint |
 
 ## Adding a visualization
@@ -48,3 +52,13 @@ Open a visualization, set it up, and use **Share with students** in the side pan
 - require an unlock code. This is a classroom convenience, not real security.
 
 Links open in student mode, with no login.
+
+## Classroom games
+
+Open `#/host` to run a live game: students join with a 4-letter code, with no accounts. **Slope Snipers** is the first one.
+
+Games need a small server to connect everyone. Visualizations don't, and stay fully static.
+
+- [Run, host and troubleshoot games, and add new ones](docs/MULTIPLAYER.md)
+- [Game design rules](docs/GAME_DESIGN.md)
+- [Privacy](docs/PRIVACY.md)

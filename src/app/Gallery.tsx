@@ -18,6 +18,10 @@ export function Gallery() {
       <p className="hint" style={{ fontSize: "1rem" }}>
         Open one to explore it, then use <em>Share with students</em> to make a link. <Tex>{"e^{i\\pi} + 1 = 0"}</Tex>
       </p>
+      <p className="row" style={{ fontSize: "1rem", gap: "1.5rem" }}>
+        <Link to="/host">Host a classroom game</Link>
+        <Link to="/play">Join a game</Link>
+      </p>
       {[...byTopic].map(([topic, metas]) => (
         <section key={topic}>
           <h2>{topic}</h2>

@@ -26,3 +26,7 @@ dist-ssr
 # Standalone HTML exports (regenerate with npm run export)
 exports/*.html
 exports/.build-*
+
+# Cloudflare's local state
+.wrangler
+.dev.vars

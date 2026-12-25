@@ -15,9 +15,18 @@ export const useStageSize = () => useContext(StageContext);
 
 /**
  * A letterboxed 16:9 frame, like a Manim scene. Fills the space it's given.
+ * `aspect` changes the shape, e.g. 1 for a square board.
  * `overlay` is HTML laid over the scene, for TeX labels, buttons and so on.
  */
-export function Stage({ children, overlay }: { children: ReactNode; overlay?: ReactNode }) {
+export function Stage({
+  children,
+  overlay,
+  aspect = ASPECT,
+}: {
+  children: ReactNode;
+  overlay?: ReactNode;
+  aspect?: number;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<StageSize>({ width: 0, height: 0 });
 
@@ -26,12 +35,12 @@ export function Stage({ children, overlay }: { children: ReactNode; overlay?: Re
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width: w, height: h } = entry.contentRect;
-      const width = Math.floor(Math.min(w, h * ASPECT));
-      setSize({ width, height: Math.floor(width / ASPECT) });
+      const width = Math.floor(Math.min(w, h * aspect));
+      setSize({ width, height: Math.floor(width / aspect) });
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [aspect]);
 
   return (
     <div className="stage-wrap" ref={wrapRef}>

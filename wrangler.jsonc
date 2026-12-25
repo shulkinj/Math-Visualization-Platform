@@ -1,0 +1,19 @@
+{
+  // The whole site on Cloudflare: the built pages plus the relay for classroom games, on one address.
+  // See docs/MULTIPLAYER.md for how to deploy.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "math-visualizations",
+  "main": "relay/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/relay/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // No request logs: we don't need them, and they would record when students connect.
+  "observability": { "enabled": false },
+}

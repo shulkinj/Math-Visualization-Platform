@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   // mathjs (~650 kB) is lazy-loaded with the modules that use it, so the warning is expected.
   build: { chunkSizeWarningLimit: 800 },
+  // In development, games use the relay from `npm run relay:local`.
+  server: { proxy: { "/relay": { target: "ws://localhost:8787", ws: true } } },
   test: {
     environment: "node",
   },

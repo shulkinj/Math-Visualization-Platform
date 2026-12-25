@@ -1,0 +1,76 @@
+/* Host and player screens for classroom games. Sized for a 1366×768 Chromebook and for a projector. */
+
+.mp-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+.mp-page h1, .mp-side h1, .center-message h1 { font-weight: normal; margin: 0 0 0.5rem; }
+.mp-page h2, .mp-side h2 { font-weight: normal; font-size: 1.15rem; color: var(--blue); margin: 0.6rem 0; }
+.mp-lead { font-size: 1.2rem; }
+.mp-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin: 0.6rem 0; }
+.mp-panel h2 { margin-top: 0; }
+.mp-big { font-size: 1.25rem; padding: 0.6em 1.6em; min-height: 52px; }
+.mp-actions { margin: 1.2rem 0; flex-wrap: wrap; }
+button.danger { border-color: var(--red); color: var(--red); }
+button:disabled { opacity: 0.45; cursor: default; }
+button[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); }
+.mp-page button, .mp-side button, .mp-bar button, .mp-bar select, .mp-touch button, .mp-touch input { min-height: 44px; }
+:is(.mp-page, .mp-lobby, .mp-play, .mp-touch) :is(button, input, select, a, summary):focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+/* ---- Room code ---- */
+.mp-code, .mp-code-small, .mp-code-input { font-family: ui-monospace, "Roboto Mono", Menlo, monospace; letter-spacing: 0.12em; }
+.mp-code { font-size: clamp(5rem, 15vw, 14rem); line-height: 1; font-weight: bold; color: var(--yellow); margin-right: -0.12em; }
+.mp-code-small { color: var(--yellow); }
+.mp-touch .mp-code-input { font-size: 2.6rem; width: 6.5em; text-align: center; }
+
+/* ---- Lobby ---- */
+.mp-lobby { display: flex; min-height: 100%; }
+.mp-join { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 1rem; text-align: center; min-width: 0; }
+.mp-join .mp-lead { font-size: 1.6rem; margin: 0; overflow-wrap: anywhere; }
+.mp-side { width: 360px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--border); padding: 1rem; overflow-y: auto; }
+.mp-side summary { padding: 0.7rem 0; cursor: pointer; }
+.mp-check { min-height: 44px; }
+.mp-check input { width: 20px; height: 20px; }
+.mp-chips { list-style: none; margin: 0.4rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mp-chip.away { opacity: 0.6; border-style: dashed; }
+
+/* ---- During a game ---- */
+.mp-play { display: flex; flex-direction: column; height: 100%; }
+.mp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); min-height: 54px; }
+.mp-bar .spacer { flex: 1; }
+.mp-phase { color: var(--blue); }
+.mp-timer { font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: 6px; padding: 0.1em 0.5em; }
+.mp-pods { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); }
+.mp-pods button { min-height: 40px; }
+.mp-play-body { flex: 1; min-height: 0; display: flex; }
+main.mp-play-body { flex-direction: column; }
+.mp-game { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mp-banner { margin: 0.4rem 0.8rem; padding: 0.6rem 1rem; border: 1px solid var(--gold); border-radius: 8px; background: var(--panel); }
+.mp-banner.bad { border-color: var(--red); }
+.mp-debrief { margin: 0; padding: 0.6rem 1rem; text-align: center; font-size: 1.5rem; color: var(--yellow); border-bottom: 1px solid var(--border); }
+.mp-note { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); margin: 0; padding: 0.6rem 1.2rem; background: var(--panel-2); border: 1px solid var(--blue); border-radius: 99px; z-index: 5; }
+.mp-names { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 0.6rem; }
+.mp-names button { min-height: 56px; font-size: 1.1rem; }
+
+/* ---- Results ---- */
+.mp-table { width: 100%; border-collapse: collapse; }
+.mp-table th { text-align: left; font-weight: normal; color: var(--fg-dim); font-size: 0.85rem; }
+.mp-table td, .mp-table th { padding: 0.25rem 0.5rem 0.25rem 0; border-bottom: 1px solid var(--border); }
+.mp-table td:last-child, .mp-table th:last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+.mp-podium { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; }
+.mp-podium li { min-width: 170px; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.9rem 1.2rem; border: 2px solid var(--border); border-radius: 10px; background: var(--panel); font-size: 1.2rem; }
+.mp-podium .place-1 { border-color: var(--yellow); }
+.mp-podium .place-2 { border-color: #bbbbbb; }
+.mp-podium .place-3 { border-color: var(--gold); }
+.mp-place { color: var(--fg-dim); }
+
+@media (max-width: 900px) {
+  .mp-lobby { flex-direction: column; }
+  .mp-side { width: auto; border-left: 0; border-top: 1px solid var(--border); }
+  .mp-names { grid-template-columns: 1fr 1fr; }
+}
+
+.mp-final {
+  display: flex;
+  height: 78vh;
+}
