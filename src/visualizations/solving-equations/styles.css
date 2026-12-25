@@ -94,3 +94,215 @@
   grid-column: 2;
   grid-row: 1 / span 3;
 }
+
+/* ---- practice sets on a phone: the equation needs the width more than the list of steps does ---- */
+@media (max-width: 600px) {
+  .eqv-root.practice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eqv-root.practice > .eqv-history {
+    display: none;
+  }
+}
+
+/* ---- practice modes ---- */
+/* Questions and options with results need more room, so the equation keeps its height and the rest scrolls. */
+.eqv-root.practice {
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  overflow-y: auto;
+}
+.practice .eqv-option.ghost {
+  align-self: center;
+}
+.eqv-ask-text {
+  margin: 0 0 0.6em;
+  line-height: 1.5;
+}
+.eqv-ask-n {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 0.85em;
+}
+.eqv-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4em;
+  max-width: 44em;
+}
+.eqv-choices button {
+  text-align: left;
+  padding: 0.45em 0.8em;
+  line-height: 1.5;
+}
+.eqv-ask .eqv-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+.practice button.right {
+  border-color: var(--green);
+  background: rgba(131, 193, 103, 0.18);
+}
+.practice button.wrong {
+  border-color: var(--red);
+  background: rgba(252, 98, 85, 0.14);
+}
+.eqv-mark {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.right > .eqv-mark {
+  stroke: var(--green);
+}
+.wrong > .eqv-mark {
+  stroke: var(--red);
+}
+.eqv-mark circle {
+  fill: var(--yellow);
+  stroke: none;
+}
+/* Keeps its height when empty, so nothing jumps. */
+.eqv-ask-said {
+  min-height: 1.5em;
+  margin: 0.5em 0 0;
+  color: var(--fg-dim);
+  line-height: 1.5;
+}
+.eqv-choices button:disabled,
+.eqv-offer:disabled {
+  text-decoration: line-through;
+}
+.eqv-options.busy .eqv-offer {
+  text-decoration: none;
+}
+.eqv-offer {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15em;
+  border-radius: 10px;
+  text-align: left;
+}
+.eqv-leads {
+  color: var(--fg-dim);
+  font-size: 0.95em;
+}
+
+/* ---- spot the mistake ---- */
+.eqv-root.eqv-spot {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.eqv-spot > .eqv-main {
+  grid-row: 1;
+  padding-top: 1em;
+}
+.eqv-root.eqv-spot {
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
+}
+/* Once a step is chosen, the list and the reasons matter more than the last equation. */
+.eqv-root.eqv-spot.choosing {
+  grid-template-rows: auto auto;
+}
+.eqv-spot-steps,
+.eqv-spot > .eqv-ask {
+  width: min(100%, 46em);
+  margin: 0 auto;
+  padding: 0.5em 0.9em;
+}
+.eqv-spot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-bottom: 0.4em;
+}
+.eqv-spot ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.eqv-spot-start,
+.eqv-spot li button {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.1em 1em;
+  text-align: left;
+  padding: 0.3em 0.8em;
+}
+.eqv-spot-start {
+  color: var(--fg-dim);
+  border: 1px solid transparent;
+}
+.eqv-spot li button:disabled {
+  opacity: 1;
+  color: var(--fg);
+}
+.eqv-spot li button.picked:not(.right, .wrong) {
+  border-color: var(--blue);
+}
+
+/* ---- marks on the edge, where there's no room inside ---- */
+.eqv-offer,
+.eqv-spot li button {
+  position: relative;
+}
+.eqv-offer > .eqv-mark,
+.eqv-spot li .eqv-mark {
+  position: absolute;
+  top: -0.6em;
+  right: -0.6em;
+  padding: 0.15em;
+  border-radius: 50%;
+  background: var(--panel-2);
+}
+.eqv-spot li .eqv-mark {
+  top: calc(50% - 0.65em);
+}
+.eqv-options.busy .eqv-offer.wrong {
+  text-decoration: line-through;
+}
+
+/* ---- shortest path: how each move helped ---- */
+.eqv-review ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+.eqv-review li {
+  padding: 0.2em 0.7em;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  background: rgba(131, 193, 103, 0.18);
+}
+.eqv-review li.extra {
+  border-color: var(--yellow);
+  background: rgba(255, 255, 0, 0.1);
+}
+.eqv-review-note {
+  margin-left: 0.6em;
+  color: var(--green);
+  font-size: 0.85em;
+}
+.extra > .eqv-review-note {
+  color: var(--yellow);
+}
+.eqv-review p {
+  margin: 0.4em 0 0;
+}

@@ -6,3 +6,4 @@
 export * from "./rational";
 export * from "./equation";
 export * from "./moves";
+export * from "./moveCodes";

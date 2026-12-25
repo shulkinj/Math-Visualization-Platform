@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { PaletteColor } from "../theme/colors";
+import type { PracticeProps } from "./practice/types";
 
 // ---------- Parameter schema ----------
 
@@ -105,6 +106,8 @@ export interface VisualizationProps<S extends ParamSchema> {
   /** True when a student link has locked this param. */
   isLocked: (key: keyof S) => boolean;
   mode: ViewMode;
+  /** Set only while showing a problem from a practice set (class mode). Without it, nothing about the activity changes. */
+  practice?: PracticeProps;
 }
 
 export interface VisualizationModule<S extends ParamSchema = ParamSchema> {

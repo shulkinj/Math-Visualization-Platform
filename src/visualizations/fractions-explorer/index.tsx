@@ -37,6 +37,7 @@ import {
 } from "./logic";
 import { Intro } from "./Intro";
 import meta from "./meta";
+import type { FractionProblem } from "./practice";
 import "./styles.css";
 
 const params = {
@@ -72,7 +73,9 @@ const BUSY_MS: Record<Move["kind"], number> = {
 const topicOf = (p: Problem): Topic => (p.op === "sub" ? "add" : p.op);
 
 function FractionsExplorer(given: VisualizationProps<typeof params>) {
-  const parsed = useMemo(() => parseProblem(given.params.problem), [given.params.problem]);
+  const { practice } = given;
+  const problem: string = practice ? (practice.problem as FractionProblem).problem : given.params.problem;
+  const parsed = useMemo(() => parseProblem(problem), [problem]);
   const [intro, setIntro] = useState(given.params.showIntro && !introShown);
   const props: Props = { ...given, onIntro: () => setIntro(true) };
   return (
@@ -81,7 +84,7 @@ function FractionsExplorer(given: VisualizationProps<typeof params>) {
         <div inert={intro}>
           {parsed.ok ? (
             // Keyed by the problem, so changing it starts fresh.
-            <Puzzle key={props.params.problem} problem={parsed.problem} {...props} />
+            <Puzzle key={problem} problem={parsed.problem} {...props} />
           ) : (
             <Shell {...props} topic={null}>
               <div className="fx-main">
@@ -109,6 +112,7 @@ function Shell({
   setParam,
   isLocked,
   onIntro,
+  practice,
   topic,
   children,
   right,
@@ -117,9 +121,9 @@ function Shell({
   const { height } = useStageSize();
   const shown = topic ?? "add";
   return (
-    <div className="fx-root" style={{ fontSize: Math.max(11, height / 33) }}>
+    <div className={`fx-root${practice ? " practice" : ""}`} style={{ fontSize: Math.max(11, height / 33) }}>
       <div className="fx-top">
-        {!isLocked("problem") && (
+        {!isLocked("problem") && !practice && (
           <>
             <div className="fx-tabs" role="tablist" aria-label="Topics">
               {TOPICS.map((t) => (
@@ -168,7 +172,7 @@ interface Entry {
 }
 
 function Puzzle(props: Props & { problem: Problem }) {
-  const { problem, params: p, setParam, isLocked } = props;
+  const { problem, params: p, setParam, isLocked, practice } = props;
   const start = useMemo(() => startState(problem), [problem]);
   const [history, setHistory] = useState<Entry[]>([{ state: start, move: null, caption: null }]);
   const [index, setIndex] = useState(0);
@@ -204,9 +208,18 @@ function Puzzle(props: Props & { problem: Problem }) {
   const par = useMemo(() => fewestMoves(problem), [problem]);
   const topic = topicOf(problem);
   const levels = LEVELS[topic];
-  const levelIndex = levels.findIndex((l) => l.problem === p.problem);
+  const levelIndex = practice ? -1 : levels.findIndex((l) => l.problem === p.problem);
   const next = levelIndex >= 0 && levelIndex < levels.length - 1 ? levels[levelIndex + 1] : null;
   const moves = index;
+
+  // Practice: a finished path is sent at once, but the result waits until the bars have shown it.
+  const showResult = practice?.showResult;
+  const finished = !busy && (done || !!practice?.over);
+  useEffect(() => {
+    if (finished) showResult?.();
+  }, [finished, showResult]);
+  const send = (m: Move, hold: boolean) =>
+    practice?.submit({ moves: [...history.slice(1, index + 1).map((h) => h.move!), m] }, { hold });
 
   const play = (m: Move) => {
     if (busy) return;
@@ -214,10 +227,12 @@ function Puzzle(props: Props & { problem: Problem }) {
     setMisfit(null);
     const r = applyMove(problem, s, m);
     if (!r.ok) {
+      send(m, false);
       if (m.kind === "group") setMisfit({ which: m.which, k: m.k });
       setFeedback(r.feedback);
       return;
     }
+    if (isDone(problem, r.state)) send(m, true);
     setFeedback(null);
     setHistory((h) => [...h.slice(0, index + 1), { state: r.state, move: m, caption: r.caption }]);
     setIndex(index + 1);
@@ -264,6 +279,12 @@ function Puzzle(props: Props & { problem: Problem }) {
     setHistory((h) => h.slice(0, 1));
   };
   const showHint = () => {
+    if (practice) {
+      practice.useHint();
+      // The last refusal would cover the hint, and this one is being counted.
+      setFeedback(null);
+      setMisfit(null);
+    }
     const left = fewestMoves(problem, s);
     if (left === null) return setHint("Try grouping or splitting the pieces.");
     const best = candidateMoves(problem, s).find((m) => {
@@ -367,8 +388,8 @@ function Puzzle(props: Props & { problem: Problem }) {
         ) : done ? (
           <Summary problem={problem} state={s} moves={moves} par={p.showPar ? par : null}>
             {measured && replay}
-            <button onClick={restart}>Try another path</button>
-            {next && !isLocked("problem") && (
+            {!practice && <button onClick={restart}>Try another path</button>}
+            {next && !practice && !isLocked("problem") && (
               <button className="primary" onClick={() => setParam("problem", next.problem)}>
                 Next puzzle →
               </button>

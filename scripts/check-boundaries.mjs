@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks which folders may import from which, so visualizations and games stay swappable and the
 // standalone exports stay free of multiplayer code. Runs as part of `npm test`.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -72,8 +72,47 @@ export function importsIn(code) {
   return patterns.flatMap((re) => [...text.matchAll(re)].map((m) => m[1]));
 }
 
+/** The file an import means, or null if there isn't one. */
+function resolveFile(root, from, spec) {
+  const base = resolve(root, dirname(from), spec);
+  const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+    .map((end) => base + end)
+    .find((f) => {
+      const stat = statSync(f, { throwIfNoEntry: false });
+      return stat?.isFile();
+    });
+  return found ? slashes(relative(root, found)) : null;
+}
+
+/**
+ * The server runs practice files, so nothing they reach may need a page: no components, styles or packages.
+ * Follows every import, because the trouble is usually two files away.
+ */
+export function practiceProblems(root, start) {
+  const problems = [];
+  const seen = new Set([start]);
+  const queue = [start];
+  for (const file of queue) {
+    for (const spec of importsIn(readFileSync(join(root, file), "utf8"))) {
+      const to = spec.startsWith(".") ? resolveFile(root, file, spec) : null;
+      const pure = to?.endsWith(".ts") && [layerOf(start).layer, "core"].includes(layerOf(to).layer);
+      if (!pure) problems.push(`${start} reaches "${spec}" through ${file}: practice files may use only plain code`);
+      else if (!seen.has(to)) {
+        seen.add(to);
+        queue.push(to);
+      }
+    }
+  }
+  return problems;
+}
+
 export function checkBoundaries(root) {
   const problems = [];
+  const visualizations = join(root, "src/visualizations");
+  for (const id of readdirSync(visualizations)) {
+    const file = `src/visualizations/${id}/practice.ts`;
+    if (existsSync(join(root, file))) problems.push(...practiceProblems(root, file));
+  }
   for (const dir of ["src", "relay", "server"]) {
     for (const entry of readdirSync(join(root, dir), { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || !/\.(tsx?|mjs|css)$/.test(entry.name)) continue;

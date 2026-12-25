@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fmtMoney, identityK, RelationOverlay, useAnimatedK } from "../../components/numberline";
 import { answerFor, makePredictItems, type Answer, type PredictKind, type Setting } from "../../core/numberline";
+import type { PracticeProps } from "../../core/practice";
+import type { FlipProblem, FlipResponse } from "./practice";
 import { S } from "./strings";
 import { Line, offEdge, Status, whyText, type Common } from "./ui";
 
@@ -11,6 +13,7 @@ function PredictRound({
   setting,
   answer,
   common,
+  onPick,
   onResult,
   resultText,
   after,
@@ -20,6 +23,8 @@ function PredictRound({
   setting: Setting;
   answer: Answer;
   common: Common;
+  /** Called as soon as they choose, before anything moves. */
+  onPick?: (choice: Answer) => void;
   /** Called once, when the animation has shown what happens. */
   onResult?: (correct: boolean) => void;
   /** Extra words after "Correct." or "Not this time." */
@@ -91,7 +96,10 @@ function PredictRound({
             className={`fq-big${settled && c === answer ? " right" : ""}${settled && c === choice && !correct ? " wrong" : ""}${c === choice ? " chosen" : ""}`}
             disabled={choice !== null}
             aria-pressed={c === choice}
-            onClick={() => setPicked({ sig, answer: c })}
+            onClick={() => {
+              setPicked({ sig, answer: c });
+              onPick?.(c);
+            }}
           >
             {S.predict.choices[c]}
           </button>
@@ -206,5 +214,26 @@ export function PuzzleGame({
         />
       )}
     </>
+  );
+}
+
+/** One question from a practice set. The answer is sent before the line moves, so watching can't change it. */
+export function PracticeGame({
+  practice,
+  common,
+}: {
+  practice: PracticeProps<FlipProblem, FlipResponse>;
+  common: Common;
+}) {
+  const { problem } = practice;
+  return (
+    <PredictRound
+      setting={problem}
+      answer={answerFor(problem)!}
+      common={common}
+      onPick={(answer) => practice.submit({ answer }, { hold: true })}
+      onResult={practice.showResult}
+      after={() => null}
+    />
   );
 }

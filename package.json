@@ -12,6 +12,7 @@
     "relay:local": "node scripts/run-ts.mjs relay/local.ts",
     "test:worker": "node scripts/test-worker.mjs",
     "test:e2e": "npm run build && playwright test",
+    "practice:list": "node scripts/practice-list.mjs",
     "class:dev": "node scripts/class-dev.mjs",
     "deploy:staging": "npm run build && wrangler d1 migrations apply class-staging --remote --env staging && wrangler deploy --env staging",
     "deploy": "npm run build && wrangler deploy",

@@ -6,7 +6,7 @@ import type { VisualizationProps } from "../../core/types";
 import { ClaimsGame } from "./ClaimsGame";
 import meta from "./meta";
 import { MysteryGame } from "./MysteryGame";
-import { PuzzleGame, StreakGame } from "./PredictGame";
+import { PracticeGame, PuzzleGame, StreakGame } from "./PredictGame";
 import { Quest } from "./Quest";
 import { RayGame } from "./RayGame";
 import { S } from "./strings";
@@ -50,7 +50,7 @@ function FlipQuest(props: Props) {
   );
 }
 
-function Activity({ params: p, setParam, isLocked, mode: view }: Props) {
+function Activity({ params: p, setParam, isLocked, mode: view, practice }: Props) {
   const { height } = useStageSize();
   const teacher = view === "teacher";
   // Shared links can hold values between the steps, so round them.
@@ -59,6 +59,7 @@ function Activity({ params: p, setParam, isLocked, mode: view }: Props) {
   const common: Common = { seed, money: p.moneyView, showWhy: p.showWhy };
 
   const scene = () => {
+    if (practice) return <PracticeGame practice={practice} common={common} />;
     switch (p.mode) {
       case "predict":
         return <StreakGame key={seed} kind="mixed" goal={goal} common={common} />;

@@ -7,6 +7,7 @@ import {
   type Equation,
   type Frame,
   type Item,
+  type MoveCode,
   type MoveOption,
   type MoveResult,
   type Side,
@@ -17,6 +18,8 @@ export interface SolverStep {
   eq: Equation;
   label: string;
   why?: string;
+  /** The move that led here, as plain data. */
+  code?: MoveCode | null;
 }
 
 export interface EquationSolver {
@@ -44,7 +47,7 @@ export interface EquationSolver {
   hint: string | null;
   /** Moves for the selected item, or whole-equation moves when nothing is selected. */
   options: MoveOption[];
-  play: (move: MoveResult) => void;
+  play: (move: MoveResult, code?: MoveCode | null) => void;
   pick: (side: Side, id: string, inner: boolean) => void;
   clearSelection: () => void;
   /** Go back to history[index], dropping later steps. */
@@ -104,7 +107,7 @@ export function useEquationSolver(
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const play = (m: MoveResult) => {
+  const play = (m: MoveResult, code: MoveCode | null = null) => {
     clearTimers();
     clearSelection();
     setActive(m);
@@ -117,7 +120,7 @@ export function useEquationSolver(
       window.setTimeout(() => {
         setFrame(null);
         setActive(null);
-        setHistory((h) => [...h, { eq: m.result, label: m.label, why: m.why }]);
+        setHistory((h) => [...h, { eq: m.result, label: m.label, why: m.why, code }]);
       }, at),
     );
   };

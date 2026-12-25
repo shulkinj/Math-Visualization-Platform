@@ -1,0 +1,69 @@
+# Practice sets
+
+A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher will assign. Guests never see one.
+
+- [Try them](#try-them)
+- [Adding an activity](#adding-an-activity)
+- [Make an activity assignable](#make-an-activity-assignable)
+- [What is checked for you](#what-is-checked-for-you)
+- [Limits](#limits)
+
+## Try them
+
+Run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no account, saves nothing, and isn't part of the published site. "What the teacher would see" lists each answer and any mistake it recognized.
+
+## Adding an activity
+
+**Nothing extra is needed.** A new activity is open to guests, can be shared by link and can be exported, all without practice sets. The guest tests find it by themselves.
+
+Add practice only if the activity has answers that can be right or wrong.
+
+## Make an activity assignable
+
+1. **`practice.ts`**, in the activity's folder: makes the problems and checks the answers. `src/core/practice/types.ts` explains each part. It can't use React, the page, the clock or `Math.random()`, because the server runs it too. `src/visualizations/flip-quest/practice.ts` is the shortest example.
+2. **`practice.examples.ts`**, beside it: right answers, known wrong answers, and what makes a problem fit its level. Work these out a different way from `practice.ts`, or they'll share its bugs. Only tests load it.
+3. **Skills:** add any new ones to `src/core/practice/skills.ts`, with the Michigan standards they show. The teacher confirms the codes. Never rename one, because ids are stored with students' work.
+4. **The activity itself** gets an optional `practice` prop. When it's there, show `practice.problem`, hide the level picker, and call:
+   - `submit(response)` as soon as the student answers, with `{ hold: true }` if something moves before the result should show, then `showResult()`
+   - `useHint()` when they take a hint
+
+   When it isn't there, change nothing.
+
+5. Run `npm run practice:list`, which tells the server about it, then `npm test`.
+6. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
+
+### Modes
+
+An activity can offer several ways to work on the same levels, so students can be given different ones. List them in `modes`, easiest first, and `generate` gets the chosen `mode`. Leave `modes` out if there's only one way. Every mode must work at every level.
+
+| Solving Equations mode | What students do                                                        | What counts as right                         |
+| ---------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| 1. Explore             | Click freely, as guests do, then answer two questions                   | Both questions                               |
+| 2. Spot the mistake    | Watch a solution play with one wrong step                               | The step, and what went wrong                |
+| 3. Avoid the mistake   | Choose moves, some of them wrong. Each shows where it leads             | Finishing. Each wrong choice counts as a try |
+| 4. Shortest path       | Finish in the fewest moves. About one time in three, an option is wrong | The fewest moves                             |
+
+To add a common mistake: name it in `solving-equations/mistakes.ts` and make it happen in `slips.ts`. Every mode then uses it.
+
+The response can be the student's work instead of an answer. Solving Equations sends the moves, and the checker plays them again to see where they end.
+
+## What is checked for you
+
+These cover every activity with a `practice.ts`, including new ones.
+
+| Test                                  | Checks                                                                                                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/practice/contract*.test.ts` | 1,000 seeds per level, in every mode: no repeats in a set, solvable, right difficulty, wrong answers recognized, junk refused, same result every time |
+| `scripts/check-boundaries.mjs`        | Nothing it imports, however far away, needs a page or a package                                                                                       |
+| `scripts/practice-list.test.ts`       | The server's list is up to date                                                                                                                       |
+| `e2e/practice.spec.ts`                | Every mode and level opens at Chromebook and phone size without errors                                                                                |
+
+`e2e/guest.spec.ts` covers every activity, with practice or without.
+
+## Limits
+
+- The problem maker is part of the page, so a determined student could work out answers with developer tools. That's fine for classwork. **Don't use practice sets for high-stakes tests.**
+- Fractions Explorer does most of the arithmetic, so it mainly shows whether a student chooses the right steps.
+- In Solving Equations, Explore always reaches the right answer, so only its questions show understanding. Three choices can be guessed, so look at several problems before deciding.
+- Avoid the mistake shows where every option leads. It tests whether students notice a wrong step, not whether they can work one out on paper.
+- Flip Quest questions have three choices, so some right answers are guesses.

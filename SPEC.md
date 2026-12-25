@@ -126,6 +126,8 @@ Rules:
 - Modules are **lazy-loaded**, so a heavy 3D module doesn't slow down a 2D one.
 - `id` is a stable URL contract. Don't rename a module after sharing it.
 
+- **Practice is optional.** A module may add `practice.ts` and accept a `practice` prop, so it can be given as a checked set (section 12). Without that prop it must behave exactly as it does for guests.
+
 ### Param types (v1)
 `number` (slider) · `boolean` (toggle) · `select` · `color` (limited to the theme palette) · `point` ([x, y], draggable) · `expression` (mathjs string, validated, with a fallback on parse error) · `text`.
 
@@ -233,13 +235,14 @@ If a game needs something inside a visualization, move it to `core/` or `compone
 
 ## 12. Class mode
 
-Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** the server, its database and teacher sign-in.
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** the server, its database, teacher sign-in, and practice sets that aren't connected to accounts yet.
 
 ### Guest use is protected
 Tests check that:
 - links made on 2026-12-25 open with the same settings (`src/core/frozenLinks.test.ts`);
 - guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
-- standalone files contain none of it, and open offline.
+- standalone files contain none of it, and open offline;
+- activities added later open for guests too: the tests find them by themselves.
 
 ### Parts
 | Part | Role |
@@ -253,6 +256,16 @@ Tests check that:
 | `relay/worker.ts` | Runs it on Cloudflare, with a D1 database |
 | `scripts/pretend-access.mjs` | Stands in for Cloudflare's sign-in on this computer |
 
+### Practice sets
+Guide: `docs/PRACTICE.md`.
+- An activity's `practice.ts` makes problems from a seed and checks answers. It is plain code, so the browser and the server run the same file.
+- **The checker decides correctness, from the student's response.** The page never sends a score. `SetPlayer` is given the checker, so class mode can use the server's.
+- `src/core/practice/` holds the types, the skill catalogue and a set's progress. `src/classroom/practice/` holds the player.
+- `server/practiceList.ts` is written by `npm run practice:list`, because the Worker's bundle can't find files by itself.
+- An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations has four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
+- Its wrong steps live in `solving-equations/slips.ts`, apart from `core/algebra`, which only ever makes correct moves. Every wrong step is checked to change the answer, so none is accidentally right.
+- `skills.ts` links each skill to Michigan standards (`standardsFor`). The teacher confirms every code.
+
 ### Security
 - Teachers sign in through Cloudflare Access. The server checks its signed token and its own list of teachers.
 - Sessions are random 256-bit tokens in a `__Host-` cookie, stored hashed. Teachers' end after 30 minutes idle or 8 hours.
@@ -264,5 +277,6 @@ Tests check that:
 |---|---|
 | `#/teach` | Teacher |
 | `#/class` | Student. Not built yet |
+| `#/dev/practice` | Trying practice sets. Development only |
 | `/auth/teacher` | Where Cloudflare Access hands over to us |
 | `/api/health`, `/api/session`, `/api/sign-out`, `/api/teach/*` | The server |

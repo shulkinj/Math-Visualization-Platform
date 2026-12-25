@@ -10,6 +10,14 @@ interface StageSize {
 
 const StageContext = createContext<StageSize>({ width: 0, height: 0 });
 
+/**
+ * True inside a practice set, where a widescreen stage may grow taller on an upright phone. Everywhere else a stage
+ * keeps its shape.
+ */
+export const TallStage = createContext(false);
+/** The tallest it gets: width over height. */
+const TALLEST = 0.68;
+
 /** Size in pixels of the current Stage, for renderers that need explicit dimensions. */
 export const useStageSize = () => useContext(StageContext);
 
@@ -29,18 +37,20 @@ export function Stage({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<StageSize>({ width: 0, height: 0 });
+  const tall = useContext(TallStage) && aspect === ASPECT;
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width: w, height: h } = entry.contentRect;
-      const width = Math.floor(Math.min(w, h * aspect));
-      setSize({ width, height: Math.floor(width / aspect) });
+      const shape = tall ? Math.min(aspect, Math.max(TALLEST, w / h)) : aspect;
+      const width = Math.floor(Math.min(w, h * shape));
+      setSize({ width, height: Math.floor(width / shape) });
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [aspect]);
+  }, [aspect, tall]);
 
   return (
     <div className="stage-wrap" ref={wrapRef}>

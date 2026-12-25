@@ -31,6 +31,66 @@ Answers and choices made while building [class mode](CLASSROOM_PLATFORM_PROMPT.m
 | Sign-in is tested with a pretend Access in front of the server | The server has no test mode that could be left on |
 | New packages: `jose` (checks sign-in tokens) and, for tests only, `@playwright/test`, which uses the Chrome already installed | Approved by the teacher |
 
+## Choices made in Phase 1 (2026-12-25)
+
+Approved by the teacher:
+
+| Choice | Why |
+|---|---|
+| New activities stay open to guests with nothing extra to do, and get the same practice checks if they add `practice.ts` | The teacher will keep adding activities |
+| Solving Equations is solved by clicking terms and choosing moves, as guests do. The finished path is the answer, and nothing is typed in to be checked | A box for the answer invites students to paste the equation into an AI tool. This replaced a typed answer the teacher tried first |
+| A move Fractions Explorer refuses counts as a wrong try. Extra correct moves never do | The refused moves are the common misunderstandings |
+| One try in Flip Quest, any number in the other two | Flip Quest shows the answer as soon as you choose |
+
+Made while building:
+
+| Choice | Why |
+|---|---|
+| Sets share out the kinds of answer evenly | Tapping one answer throughout can't score well |
+| The checker plays a student's moves again to find the answer | The page can't just claim the equation was solved |
+| An answer is sent before the animation plays | Watching it, or reloading, can't change the answer |
+| On a phone, the picture grows taller in practice sets only | A widescreen picture was too small to use, and guest pages mustn't change |
+
+## Choices made after Phase 1 (2026-12-25)
+
+Asked for by the teacher:
+
+| Choice | Notes |
+|---|---|
+| Solving Equations has four modes, each assignable separately at every level: Explore, Spot the mistake, Avoid the mistake, Shortest path | For giving students different work |
+| Shortest path marks a longer correct solution "not yet" | An exception to "fewest moves is never graded". Finding a short path is what this mode teaches |
+| Skills are rechecked a few weeks to a month after they're mastered | The rule is in the plan, for Phase 3. It needs saved results |
+| Algebra 1 first, then Geometry and Algebra 2 | Order for new activities |
+| Standards codes confirmed | Below |
+
+Made while building:
+
+| Choice | Why |
+|---|---|
+| Every option in Avoid and Shortest path shows the equation it leads to, with no labels such as "shortcut" | Otherwise the wording gives the wrong ones away |
+| A wrong option is marked and the equation stays put | Students can go on from a correct equation |
+| Typing any move ("Or try anything") is left out of Avoid and Shortest path | It would sidestep the choices |
+| Explore marks each answer as it's given, with an animation. A wrong one is sent at once and asked again | Asked for by the teacher. Reloading the page can't hide a wrong answer |
+| Shortest path marks a move green when it's correct, and shows which moves were extra only at the end | Shown sooner, students could undo until they found the shortest path |
+| Spot the mistake asks what went wrong as well as where | With only 1 to 7 steps to choose from, a guess is too easy |
+| Two-step equations include like terms, such as 3x + 2x = 20 | "Multiplied instead of adding" can't happen without them |
+
+**Standards codes: confirmed by the teacher on 2026-12-25,** written as Michigan writes them, with no cluster letter.
+
+| Skill | Codes |
+|---|---|
+| When an inequality reverses | A-REI.3 |
+| Simplify fractions | 4.NF.1 |
+| Add and subtract, matching pieces | 4.NF.3 |
+| Add and subtract, different pieces | 5.NF.1 |
+| Multiply fractions | 5.NF.4 |
+| Divide fractions | 6.NS.1 |
+| One-step equations | 6.EE.7, 7.EE.4a, A-REI.3 |
+| Two-step equations | 7.EE.4a, A-REI.3 |
+| x on both sides, parentheses, fractions | 8.EE.7b, A-REI.3 |
+| No solution, or every number | 8.EE.7a, A-REI.3 |
+| Explain steps and find mistakes | A-REI.1 |
+
 ## Added to the plan for Phase 2 (2026-12-25)
 
 - The browser remembers the roster file and reads it again at sign-in, where it can.

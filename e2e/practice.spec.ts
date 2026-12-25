@@ -1,0 +1,216 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PRACTICE_SITE } from "../playwright.config";
+import { practiceIds } from "../scripts/practice-list.mjs";
+import equations, { type EquationProblem, type Mode } from "../src/visualizations/solving-equations/practice";
+import { WRONG_STEPS } from "../src/visualizations/solving-equations/mistakes";
+import { watch } from "./watch";
+
+/** Practice sets, on the development-only page. Every activity with a practice.ts is opened by itself. */
+const open = async (page: Page, id: string, level: number, count = 6, more = "seed=1") => {
+  await page.goto(`${PRACTICE_SITE}/#/dev/practice/${id}?level=${level}&count=${count}&${more}`);
+  // The first visit can be slow while the development server gets ready.
+  await expect(page.locator(".set-player")).toBeVisible({ timeout: 20_000 });
+};
+const verdict = (page: Page) => page.locator(".set-verdict");
+
+for (const id of practiceIds())
+  for (const [name, viewport] of [
+    ["a Chromebook", { width: 1366, height: 768 }],
+    ["a phone", { width: 390, height: 844 }],
+  ] as const)
+    test(`${id} shows a problem from every level on ${name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const seen = watch(page);
+      await open(page, id, 1);
+      const choices = async (name: string) => {
+        const list = page.getByLabel(name, { exact: true });
+        if (!(await list.count())) return [];
+        const all = await list.locator("option").evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
+        return all.map((value) => ({ name: `${name} ${value}`, choose: () => list.selectOption(value) }));
+      };
+      const modes = await choices("Mode");
+      for (const mode of modes.length ? modes : [null]) {
+        await mode?.choose();
+        for (const level of await choices("Level")) {
+          await level.choose();
+          await expect(page.getByText("Problem 1 of 6")).toBeVisible();
+          const box = (await page.locator(".set-body").boundingBox())!;
+          expect(box.height).toBeGreaterThan(250);
+          const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          expect(spill, `${mode?.name ?? ""} ${level.name} is too wide`).toBeLessThanOrEqual(0);
+        }
+      }
+      expect(seen.errors).toEqual([]);
+      expect(seen.requests.filter((r) => /\/(api|auth)\//.test(r))).toEqual([]);
+    });
+
+test("Flip Quest takes one answer, and keeps the result back until the line has moved", async ({ page }) => {
+  await open(page, "flip-quest", 1, 2);
+  for (const button of ["Next problem", "Finish"]) {
+    await page.getByRole("button", { name: "Becomes =" }).click(); // never right on level 1
+    await expect(verdict(page)).toBeEmpty();
+    await expect(verdict(page)).toHaveText("Not this time.");
+    await expect(page.getByRole("button", { name: "Reverses" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: button })).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByText("0 of 2 right first time.")).toBeVisible();
+  await page.getByRole("button", { name: "New practice set" }).click();
+  await expect(page.getByText("Problem 1 of 2")).toBeVisible();
+});
+
+test("Fractions Explorer counts a refused move as a try, and a finished path as right", async ({ page }) => {
+  await open(page, "fractions-explorer", 5, 1); // different-size pieces
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("button", { name: /^(Take away|Add the pieces)$/ }).click();
+  await expect(verdict(page)).toHaveText(/^Not yet/);
+  // Follow the hints to the end.
+  const finish = page.getByRole("button", { name: "Finish" });
+  while (!(await finish.isVisible())) {
+    const hint = page.getByRole("button", { name: "Hint" });
+    await expect(hint.or(finish)).toBeEnabled({ timeout: 10_000 });
+    if (await finish.isVisible()) break;
+    if (!(await hint.isVisible())) continue;
+    await hint.click();
+    const text = (await page.locator(".fx-hint").textContent())!;
+    const rows = page.locator(".fx-move-row");
+    if (/match now|are all/.test(text))
+      await page.getByRole("button", { name: /^(Take away|Add the pieces)$/ }).click();
+    else {
+      const amount = /(?:into|in) (\d+)s?[.:]/.exec(text)![1];
+      const fraction = await page.locator(".fx-hint .katex").first().textContent();
+      const row = rows.filter({ has: page.locator(".fx-move-frac", { hasText: fraction! }) }).first();
+      await row.getByRole("button", { name: /split/.test(text) ? amount : `${amount}s`, exact: true }).click();
+    }
+    await expect(hint.or(finish)).toBeEnabled({ timeout: 10_000 });
+  }
+  await expect(verdict(page)).toHaveText("Correct!");
+  await finish.click();
+  await expect(page.getByText("0 of 1 right first time, 1 more with another try or a hint.")).toBeVisible();
+});
+
+/** Opens one equation like 4x = 12 (or any that fits), and says what the problem is. */
+async function openEquation(
+  page: Page,
+  mode: Mode,
+  level = 1,
+  fits = (p: EquationProblem) => /^[2-9]x = /.test(p.equation),
+) {
+  for (let seed = 1; ; seed++) {
+    const [problem] = equations.generate({ seed, mode, level, count: 1 });
+    if (!fits(problem)) continue;
+    await open(page, "solving-equations", level, 1, `mode=${mode}&seed=${seed}`);
+    return problem;
+  }
+}
+const option = (page: Page, name: RegExp) => page.locator(".eqv-option").filter({ hasText: name });
+const teacherSees = async (page: Page, ...rows: RegExp[]) => {
+  await page.getByText(/What the teacher would see/).click();
+  await expect(page.locator(".lab-log tbody tr")).toHaveText(rows);
+};
+
+test("Explore solves by clicking, then asks questions until they're right", async ({ page }) => {
+  const { questions } = await openEquation(page, "explore");
+  await page.locator(".eqv-main [role=button]").first().click();
+  await option(page, /Divide both sides by/).click();
+  const ask = page.locator(".eqv-ask");
+  await expect(ask).toContainText("Question 1 of 2", { timeout: 10_000 });
+  await expect(verdict(page)).toBeEmpty();
+  const [first, second] = questions!.map((q) => ({
+    right: q.choices.findIndex((c) => !c.mistake),
+    wrong: q.choices.findIndex((c) => c.mistake),
+  }));
+  const choices = ask.getByRole("button");
+  // A wrong answer is marked, and asked again. A right one is marked, then the next question comes.
+  await choices.nth(first.wrong).click();
+  await expect(choices.nth(first.wrong)).toHaveClass("wrong");
+  await expect(ask.getByRole("status")).toHaveText(/^Not quite\./);
+  await expect(choices.nth(first.wrong)).toBeDisabled();
+  await expect(ask).toContainText("Question 1 of 2");
+  await choices.nth(first.right).click();
+  await expect(choices.nth(first.right)).toHaveClass("right");
+  await expect(ask.getByRole("status")).toHaveText("Right!");
+  await expect(ask).toContainText("Question 2 of 2");
+  await expect(ask.getByRole("status")).toBeEmpty();
+  await choices.nth(second.wrong).click();
+  await expect(ask).toContainText("Question 2 of 2");
+  await expect(choices.nth(second.wrong)).toBeDisabled();
+  await choices.nth(second.right).click();
+  await expect(choices.nth(second.right)).toHaveClass("right");
+  await expect(verdict(page)).toBeEmpty(); // not until the last one has been celebrated
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(
+    page,
+    /Wrong.*in 1 move\. 0 of 2 questions right/,
+    /Wrong.*in 1 move\. 1 of 2 questions right/,
+    /Right.*2 of 2 questions right/,
+  );
+});
+
+test("Spot the mistake plays by itself, then wants the right step and the right reason", async ({ page }) => {
+  const problem = await openEquation(page, "spot", 2, () => true);
+  const at = problem.steps!.findIndex((s) => s.do === "slip");
+  const reason = (problem.steps![at] as { key: string }).key.split(":")[0] as keyof typeof WRONG_STEPS;
+  const steps = page.locator(".eqv-spot li button");
+  await expect(steps.first()).toBeVisible({ timeout: 5_000 }); // nobody clicked
+  await expect(steps.first()).toBeDisabled();
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  await expect(steps).toHaveCount(problem.steps!.length);
+  const say = (r: keyof typeof WRONG_STEPS) =>
+    page.getByRole("button", { name: WRONG_STEPS[r].name, exact: true }).click();
+  const other = at === 0 ? 1 : 0;
+  await steps.nth(other).click();
+  await say(reason);
+  await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
+  await expect(steps.nth(other)).toHaveClass(/wrong/);
+  await expect(page.locator(".eqv-ask")).toHaveCount(0); // once it's been marked
+  await expect(steps.nth(other)).toBeDisabled();
+  await steps.nth(at).click();
+  await say(problem.reasons!.find((r) => r !== reason)!);
+  await expect(verdict(page)).toHaveText(/^Not yet\. You found the right step/);
+  await expect(steps.nth(at)).toHaveClass(/right/);
+  await expect(page.getByText(`You found it: step ${at + 1}.`)).toBeVisible();
+  await expect(page.locator(".eqv-choices .wrong")).toBeDisabled(); // ready for another try
+  await say(reason);
+  await expect(page.locator(".eqv-choices .right")).toBeVisible();
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Picked a correct step/, /Found the wrong step, but not/, /Right/);
+});
+
+test("Avoid the mistake counts a wrong option, then lets you go on", async ({ page }) => {
+  await openEquation(page, "avoid");
+  await page.locator(".eqv-main [role=button]").first().click();
+  const wrong = option(page, /Divide the (left|right) side by/);
+  await wrong.click();
+  await expect(verdict(page)).toHaveText("Not yet. Did the same thing happen to both sides?");
+  await expect(wrong).toHaveClass(/wrong/);
+  await expect(wrong).toBeDisabled();
+  await option(page, /Divide both sides by/).click();
+  await expect(option(page, /Divide both sides by/)).toHaveClass(/right/);
+  await expect(verdict(page)).toHaveText("Correct!", { timeout: 10_000 });
+  await teacherSees(page, /Wrong.*Did an operation to only one side/, /Right.*in 1 move/);
+});
+
+test("Shortest path isn't right until it's the shortest", async ({ page }) => {
+  await openEquation(page, "shortest");
+  await expect(page.getByText("Goal: solve it in 1 move, the fewest possible")).toBeVisible();
+  const divide = async () => {
+    await page
+      .locator(".eqv-main .eqv-token[role=button], .eqv-main [role=button]")
+      .filter({ hasText: "x" })
+      .first()
+      .click();
+    await option(page, /Divide both sides by/).click();
+  };
+  await option(page, /Swap the two sides/).click();
+  await expect(page.locator(".eqv-step")).toHaveCount(2, { timeout: 10_000 });
+  await divide();
+  await expect(verdict(page)).toHaveText(/^Not yet\. You solved it, but there's a shorter way/, { timeout: 10_000 });
+  // Afterwards, not before, each move is marked as helping or extra.
+  await expect(page.locator(".eqv-review li")).toHaveClass(["extra", "right"]);
+  await page.getByRole("button", { name: "Restart" }).click();
+  await divide();
+  await expect(verdict(page)).toHaveText("Correct!", { timeout: 10_000 });
+  await expect(page.locator(".eqv-review li")).toHaveClass(["right"]);
+  await teacherSees(page, /in 2 moves\. The fewest is 1/, /in 1 move\. The fewest is 1/);
+});

@@ -1,0 +1,127 @@
+/* A practice set: progress on top, the activity in the middle, the verdict and the way on below. */
+.set-player {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.set-player .app-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.set-count {
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+.set-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.set-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  /* Room for the button, so nothing moves when it appears. */
+  min-height: 64px;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.set-footer button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.set-verdict.good {
+  color: var(--green);
+}
+.set-verdict.bad {
+  color: var(--gold);
+}
+.set-dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.set-dots i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--fg-dim);
+  border-radius: 50%;
+}
+.set-dots i.now {
+  border-color: var(--blue);
+}
+.set-dots i.first {
+  background: var(--green);
+  border-color: var(--green);
+}
+.set-dots i.later {
+  border-color: var(--green);
+}
+.set-dots i.missed {
+  border-color: var(--gold);
+  background: linear-gradient(var(--gold), var(--gold)) center / 100% 2px no-repeat;
+}
+.set-done h1 {
+  font-weight: normal;
+}
+.set-done p {
+  margin: 0;
+}
+.set-done ul {
+  margin: 0.4rem 0 0;
+  text-align: left;
+}
+
+/* ---- the page for trying sets out ---- */
+.lab {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.lab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.4rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.lab-bar label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lab-bar select {
+  width: auto;
+  max-width: 17rem;
+}
+.lab-bar input {
+  width: 5rem;
+}
+.lab-set {
+  flex: 1;
+  min-height: 0;
+}
+.lab-log {
+  max-height: 40%;
+  overflow: auto;
+  padding: 0.4rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.lab-log table {
+  border-collapse: collapse;
+}
+.lab-log :is(th, td) {
+  padding: 0.15rem 0.8rem 0.15rem 0;
+  text-align: left;
+  font-weight: normal;
+  vertical-align: top;
+}
+.lab-log th {
+  color: var(--fg-dim);
+}

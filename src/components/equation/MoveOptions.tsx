@@ -1,13 +1,17 @@
 import { useState } from "react";
 import {
+  addCode,
   addToBoth,
+  codeOf,
   isZero,
   parseTerm,
   rat,
   scaleBoth,
+  scaleCode,
   sideTex,
   type Equation,
   type Item,
+  type MoveCode,
   type MoveOption,
   type MoveResult,
   type Tag,
@@ -26,7 +30,8 @@ export interface MoveOptionsProps {
   busy?: boolean;
   /** Show the "Or try anything" form for free both-sides moves. */
   freeMoves?: boolean;
-  onPlay: (move: MoveResult) => void;
+  /** `code` is the same move as plain data, for saving a student's steps. */
+  onPlay: (move: MoveResult, code: MoveCode | null) => void;
   onCancel: () => void;
 }
 
@@ -55,7 +60,7 @@ export function MoveOptions({
       </div>
       <div className="eqv-option-list">
         {options.map((o) => (
-          <button key={o.key} className={`eqv-option t-${o.tag}`} disabled={busy} onClick={() => onPlay(o.run())}>
+          <button key={o.key} className={`eqv-option t-${o.tag}`} disabled={busy} onClick={() => onPlay(o.run(), codeOf(eq, o.key, selectedItem?.id ?? null))}>
             <span className="eqv-tag">{TAG_LABEL[o.tag]}</span>
             <TexText>{o.label}</TexText>
           </button>
@@ -79,7 +84,7 @@ export function FreeMove({
 }: {
   eq: Equation;
   disabled: boolean;
-  onPlay: (m: MoveResult) => void;
+  onPlay: (m: MoveResult, code: MoveCode) => void;
 }) {
   const [op, setOp] = useState<"+" | "-" | "*" | "/">("+");
   const [text, setText] = useState("");
@@ -93,7 +98,8 @@ export function FreeMove({
     if (op === "+" || op === "-") {
       setMsg(null);
       setText("");
-      return onPlay(addToBoth(eq, t.kind, op === "+" ? t.coef : rat(-t.coef.n, t.coef.d)));
+      const k = op === "+" ? t.coef : rat(-t.coef.n, t.coef.d);
+      return onPlay(addToBoth(eq, t.kind, k), addCode(t.kind, k));
     }
     if (t.kind === "x") {
       return setMsg(
@@ -109,7 +115,8 @@ export function FreeMove({
     }
     setMsg(null);
     setText("");
-    onPlay(scaleBoth(eq, op === "*" ? "mul" : "div", t.coef));
+    const scale = op === "*" ? "mul" : "div";
+    onPlay(scaleBoth(eq, scale, t.coef), scaleCode(scale, t.coef));
   };
 
   return (

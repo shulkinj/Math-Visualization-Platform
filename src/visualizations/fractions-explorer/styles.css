@@ -279,3 +279,24 @@
   font-size: 0.8em;
   padding: 0.25em 0.7em;
 }
+
+/* ---- practice sets on a phone: the bars matter more than the list of steps ---- */
+@media (max-width: 600px) {
+  .fx-root.practice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fx-root.practice > .fx-history {
+    display: none;
+  }
+  .fx-root.practice .fx-expr {
+    height: 2em;
+    font-size: 1.6em;
+  }
+  .fx-root.practice .fx-moves,
+  .fx-root.practice .fx-move-row {
+    gap: 0.25em 0.6em;
+  }
+  .fx-root.practice .fx-chip-label {
+    font-size: 0.9em;
+  }
+}

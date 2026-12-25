@@ -146,7 +146,8 @@ Today activities check answers inside React components and report to nobody. Add
 export default definePractice({
   skills: ["ineq.flip-when-negative"],           // ids from the skill catalogue
   levels: [{ id: 1, label: "Whole numbers" }],
-  generate({ seed, level, count, params }) {},   // → Problem[]; same input, same output
+  modes: [{ id: "spot", label: "Spot the mistake", about: "…" }],  // optional: other ways to work on the same levels
+  generate({ seed, mode, level, count, params }) {},   // → Problem[]; same input, same output
   parseResponse(raw) {},                         // untrusted JSON → Response | null
   check(problem, response) {},                   // → { correct, skills, mistake?, detail? }
 });
@@ -172,11 +173,12 @@ What each activity needs:
 | `opposites-reciprocals` | `addJump`, `applyStretch`, `same` in its `logic.ts` | Generator for starting numbers; replay moves |
 | `sign-flip`, `function-explorer`, `linear-transformation` | None: these are for exploring | Assignable for **completion only**. Never feed mastery |
 
-"Fewest moves" is feedback, never part of a grade. A long correct path is correct.
+"Fewest moves" is feedback, never part of a grade. A long correct path is correct. **One exception, chosen by the teacher:** Solving Equations' "Shortest path" mode, where finding a short path is the point.
 
 ### Assignments and extra credit
 
-- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved by the existing `resolveParams` and `isLocked`), a level, number of problems, classes, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
+- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved by the existing `resolveParams` and `isLocked`), a mode if the activity has modes, a level, number of problems, classes, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
+- **Different work for different students:** one assignment can give chosen students another mode or level. Students see only their own, and nothing on their page says it is easier or harder.
 - Each student gets their own seed, so neighbours see different numbers. The teacher can choose one shared set instead.
 - Progress saves after every problem and resumes on another device. Submissions carry an idempotency key, survive a dropped connection, and are never counted twice.
 - **Extra credit:** once the required set is finished, "New practice set" makes a fresh one from a new seed. The teacher sets whether it's on, points per set, the accuracy needed, and a cap. Extra credit is stored and exported separately, and never lowers a grade.
@@ -184,9 +186,14 @@ What each activity needs:
 
 ### Mastery and reports
 
-- Keep every attempt: problem, response, correct or not, first try or not, hints used, mistake id, and time. Mastery is calculated from attempts, so the rule can change later without losing history.
-- A small skill catalogue in code: id, student-friendly name, prerequisites, and a standards code. Propose the codes, and have the teacher confirm them before they appear in reports.
+- Keep every attempt: problem, response, correct or not, first try or not, hints used, mistake id, mode, and time. Mastery is calculated from attempts, so the rule can change later without losing history.
+- A small skill catalogue in code: id, student-friendly name, prerequisites, and a standards code. The teacher confirmed the first codes on 2026-12-25. Propose codes for new skills, and have the teacher confirm them.
 - **Starting rule**, kept in one pure, tested function: look at the last 8 problems for a skill. First try with no hint counts 1; correct later or with a hint counts 0.5; otherwise 0. "Mastered" needs an average of at least 0.85 over at least 6 problems on at least 2 different days. "Getting there" is 0.6 or more, and anything lower is "Still learning". Fewer than 4 problems shows "Not enough yet", never a low score. Two-choice questions need twice as many problems, because of guessing.
+- **Rechecking**, asked for by the teacher, also one pure, tested function. Once a skill is Mastered, it comes due again 3 weeks after its last recheck (or after it was mastered), and should be done by 5 weeks.
+  - 2 or 3 fresh problems on the skill are mixed into the student's next assignment, at most 3 skills at a time, longest wait first. A holiday only delays a recheck; it never counts against anyone.
+  - All right first time with no hint: still Mastered, and due again in 3 weeks. Any miss: 2 more problems on another day. If those go well it stays Mastered; otherwise it becomes "Getting there" and a practice set is suggested.
+  - A recheck is shown as review, not as a test. The teacher can turn it off for a class, or ask for one now.
+  - The dates and problem counts are starting values, in one place, to adjust after real use.
 - Always show the evidence behind a level. Never display a bare percentage as if it were certain.
 - Record time on a problem only to help a teacher notice someone stuck. Never grade it, reward it, or show it to students.
 - **Teacher views:** class by assignment (done, in progress, not started); class by skill; one student's history with their actual work; and most common mistakes this week with who made them.
@@ -304,14 +311,14 @@ Phases 0 to 5 are the whole main version. **Phases 6 and 7 are optional** and do
 **Phase 0: Foundations.** _Finished 2026-12-25. Staging is online behind Cloudflare Access._ Ask the questions below. Add tests for "What must not change". Add `server/`, the data layer, migrations, local and staging environments, security headers, boundary rules, teacher sign-in and `GET /api/health`. Update `SPEC.md` (its non-goals and "no logins" sections now describe guest mode) and draft the privacy page.
 _Done when:_ guest tests pass, a test proves guest routes never call the server, and staging has an empty database and a teacher page only the teacher can open.
 
-**Phase 1: Practice engine, no accounts.** `definePractice`, the skill catalogue, the `practice` prop, a set player, and practice files for `flip-quest`, `fractions-explorer` and `solving-equations`. Try them through a development-only page.
+**Phase 1: Practice engine, no accounts.** _Built 2026-12-25. Guide: `docs/PRACTICE.md`._ `definePractice`, the skill catalogue, the `practice` prop, a set player, and practice files for `flip-quest`, `fractions-explorer` and `solving-equations`. Try them through a development-only page.
 _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of the right difficulty; known wrong answers are marked wrong with the right mistake id; and the activities look unchanged to guests.
 
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
-**Phase 3: Mastery and reports.** Mastery function, teacher views, student home, and the Skills and Common mistakes tabs.
-_Done when:_ mastery tests cover too little evidence, guessing, hints and recovery after early mistakes; and each number on screen can be traced to attempts.
+**Phase 3: Mastery and reports.** Mastery function, rechecking, teacher views, student home, and the Skills and Common mistakes tabs.
+_Done when:_ mastery tests cover too little evidence, guessing, hints, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
 
 **Phase 4: Collectibles.** Ledger, shop, character, at least 20 items, teacher switch.
 _Done when:_ simultaneous earning and buying can't double-pay or overdraw, and everything works by keyboard and with reduced motion.

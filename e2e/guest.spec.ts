@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { CLASS_SITE, LOCAL_SITE } from "../playwright.config";
@@ -10,6 +10,12 @@ const links = JSON.parse(readFileSync(join(import.meta.dirname, "../src/core/fro
   plain: string;
   changed: string;
 }[];
+
+/** Activities added since those links were made. They're found by themselves, so guests can always open every one. */
+const folder = join(import.meta.dirname, "../src/visualizations");
+const newer = readdirSync(folder).filter(
+  (id) => !id.startsWith("_") && existsSync(join(folder, id, "index.tsx")) && !links.some((l) => l.id === id),
+);
 
 const signIn = async (context: BrowserContext) => {
   const page = await context.newPage();
@@ -34,7 +40,8 @@ for (const { name, site, signedIn } of [
     test("can browse the gallery", async ({ page }) => {
       const seen = watch(page);
       await page.goto(`${site}/#/`);
-      for (const { id } of links) await expect(page.locator(`a[href="#/v/${id}"]`).first()).toBeVisible();
+      for (const id of [...links.map((l) => l.id), ...newer])
+        await expect(page.locator(`a[href="#/v/${id}"]`).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await seen.expectGuest(site);
     });
@@ -51,6 +58,15 @@ for (const { name, site, signedIn } of [
           await expect(page.getByText("Share with students").first()).toBeVisible({ visible: !path.includes("?s=") });
           await page.waitForLoadState("networkidle");
         }
+        await seen.expectGuest(site);
+      });
+
+    for (const id of newer)
+      test(`can open ${id}, a newer activity`, async ({ page }) => {
+        const seen = watch(page);
+        await page.goto(`${site}/#/v/${id}`);
+        await expect(page.locator(".viewer h1")).toBeVisible();
+        await page.waitForLoadState("networkidle");
         await seen.expectGuest(site);
       });
 
@@ -83,6 +99,11 @@ for (const { name, site, signedIn } of [
       await seen.expectGuest(site);
     });
   });
+
+test("the page for trying practice sets isn't on the published site", async ({ page }) => {
+  await page.goto(`${CLASS_SITE}/#/dev/practice`);
+  await expect(page.getByText("That page doesn't exist.")).toBeVisible();
+});
 
 test("these tests would notice a guest page using the class server", async ({ page }) => {
   const seen = watch(page);

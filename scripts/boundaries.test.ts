@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { importsIn, packageProblem, problemWith } from "./check-boundaries.mjs";
+import { importsIn, packageProblem, practiceProblems, problemWith } from "./check-boundaries.mjs";
 
 describe("folder boundaries", () => {
   it.each([
@@ -55,5 +58,28 @@ describe("folder boundaries", () => {
     const code = `import a, {\n  b,\n} from "./one";\nimport "./two.css";\nexport * from "./three";
       const x = lazy(() => import("./four")); // import "./no"\n/* from "./nope" */`;
     expect(importsIn(code).sort()).toEqual(["./four", "./one", "./three", "./two.css"]);
+  });
+
+  it("keeps practice files, and all they import, free of anything that needs a page", () => {
+    const root = mkdtempSync(join(tmpdir(), "practice-"));
+    const write = (path: string, code: string) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), code);
+    };
+    const start = "src/visualizations/a/practice.ts";
+    write(start, `import "./logic";\nimport "../../core/math";`);
+    write("src/core/math/index.ts", "");
+    write("src/visualizations/a/logic.ts", "");
+    write("src/visualizations/a/View.tsx", "");
+    write("src/theme/colors.ts", "");
+    try {
+      expect(practiceProblems(root, start)).toEqual([]);
+      for (const bad of ["react", "./View", "../../theme/colors", "./styles.css"]) {
+        write("src/visualizations/a/logic.ts", `import "${bad}";`);
+        expect(practiceProblems(root, start), bad).toHaveLength(1);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -31,7 +31,7 @@ describe("standalone export of function-explorer", () => {
     expect(html).toContain("Show tangent line");
   });
 
-  it.each(["WebSocket", "BroadcastChannel", "hostKey", "/relay/", "wss:", "Slope Snipers", "/api/", "/auth/", "x-class-mode", "/teach"])("has no %s", (word) => {
+  it.each(["WebSocket", "BroadcastChannel", "hostKey", "/relay/", "wss:", "Slope Snipers", "/api/", "/auth/", "x-class-mode", "/teach", "set-player", "dev/practice"])("has no %s", (word) => {
     expect(html.includes(word)).toBe(false);
   });
 });

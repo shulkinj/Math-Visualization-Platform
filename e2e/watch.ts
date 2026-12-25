@@ -12,6 +12,7 @@ export function watch(page: Page) {
 
   return {
     errors,
+    requests,
     /** What every guest page promises: no class server, nobody else's servers, no cookies, no errors. */
     async expectGuest(site: string) {
       const { host } = new URL(site);

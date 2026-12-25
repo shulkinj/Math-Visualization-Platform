@@ -34,6 +34,7 @@ npm run dev        # http://localhost:5173
 | `npm run test:e2e` | Tests in Google Chrome: guest links, games, sign-in and exports |
 | `npm run class:dev` | [Class mode](docs/CLASS_MODE_SETUP.md) on this computer, with a pretend sign-in |
 | `npm run deploy:staging` | Publish the private test site |
+| `npm run practice:list` | Tell the server about a new [practice file](docs/PRACTICE.md) |
 | `npm run lint` | Lint |
 
 ## Adding a visualization
@@ -42,7 +43,7 @@ npm run dev        # http://localhost:5173
 2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and fill in the title and topic.
 3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
 
-It shows up in the gallery automatically. Every param gets a control and is saved in share links.
+It shows up in the gallery automatically. Every param gets a control and is saved in share links. That's all it needs for guests. If it has right and wrong answers, you can also [make it assignable](docs/PRACTICE.md) in class mode.
 
 **Style helpers:** `C` and `ROLE` in `src/theme/colors.ts` (Manim palette: `ROLE.iHat` is green, `ROLE.jHat` is red), `<Tex>` for LaTeX, and `useTween` + `smooth` in `src/core/animation.ts` for Manim-style animation.
 
@@ -69,6 +70,8 @@ Games need a small server to connect everyone. Visualizations don't, and stay fu
 ## Class mode (unfinished)
 
 Student logins, assignments and mastery tracking are being added in phases. So far a teacher can sign in at `#/teach`, and there is nothing to do there yet. It's off on the published site, and activities, share links and games never need it.
+
+[Practice sets](docs/PRACTICE.md), with checked answers, work for three activities so far on a development-only page. They aren't connected to accounts, and nothing is saved.
 
 - [Try it or set it up](docs/CLASS_MODE_SETUP.md)
 - [The plan](docs/CLASSROOM_PLATFORM_PROMPT.md) and [decisions so far](docs/CLASS_MODE_DECISIONS.md)

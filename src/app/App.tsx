@@ -18,6 +18,9 @@ const labs: Record<string, () => Promise<{ default: ComponentType }>> = import.m
   : {};
 const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("/").at(-2)!, Lab: lazy(load) }));
 
+// For trying practice sets without accounts. Development only, like the labs above.
+const PracticeLab = import.meta.env.DEV ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
+
 const loading = <div className="center-message hint">Loading…</div>;
 
 export function App() {
@@ -80,6 +83,16 @@ export function App() {
               }
             />
           ))}
+          {PracticeLab && (
+            <Route
+              path="/dev/practice/:id?"
+              element={
+                <Suspense fallback={loading}>
+                  <PracticeLab />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RoutedErrorBoundary>
