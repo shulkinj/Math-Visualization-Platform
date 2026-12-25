@@ -1,5 +1,5 @@
 import { Component, createElement, Suspense, use, useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { nameChoices } from "../../multiplayer/names";
 import type { PlayerSession } from "../../multiplayer/playerSession";
 import { NAME_LENGTH, normalizeRoomCode, ROOM_CODE_LENGTH, secureRandom } from "../../multiplayer/protocol";
@@ -69,6 +69,9 @@ function EnterCode({ problem, failed }: { problem: string | null; failed: string
       </button>
       <p className="control-error" role="alert">
         {bad ? "Codes are 4 letters, with no vowels." : problem}
+      </p>
+      <p>
+        No code? <Link to="/solo">Play against bots</Link>
       </p>
     </form>
   );

@@ -1,5 +1,6 @@
 /** Slope Snipers has two rulesets that share bases, slopes and exact lines. Each keeps its own state. */
 import { defineGame, type GameEvent, type GameStep } from "../../multiplayer/game";
+import { playClassic, playFleet } from "./bots";
 import { classic } from "./classic";
 import * as Classic from "./classic";
 import { fleet, FLEET_POD, type Action as FleetAction, type HostView, type PlayerView, type State } from "./fleet/game";
@@ -167,6 +168,7 @@ export default defineGame({
   sharesSecrets: (s, owner, viewer) => s.ruleset === "fleet" && fleet.sameGroup(s, owner, viewer),
   botAction: (v, rng): AnyAction | null =>
     v.ruleset === "fleet" ? fleet.botAction(v, rng) : classic.botAction(v, rng),
+  soloAction: (v, bot): AnyAction | null => (v.ruleset === "fleet" ? playFleet(v, bot) : playClassic(v, bot)),
 });
 
 /** "ready" belongs to both. */

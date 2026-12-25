@@ -8,6 +8,8 @@ export default defineGameMeta({
   minPlayers: 2,
   maxPlayersPerPod: 6,
   estimatedMinutes: 15,
+  // Nobody else is waiting, so there's no need for a timer. Only a teacher can start the "host" storms.
+  solo: { bots: 3, show: ["ruleset"], config: { timer: "off" }, leaveOut: { events: ["host"] } },
   debriefPrompts: [
     "Why were some targets destroyed?",
     "How did you decide which line to risk?",

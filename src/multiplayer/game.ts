@@ -12,9 +12,24 @@ export interface GameMeta {
   /** The platform splits the class into pods of up to this many. Each pod plays its own copy of the game. */
   maxPlayersPerPod: number;
   estimatedMinutes: number;
+  /** Set this to let one person play against bots, with no room or server. Best along with `soloAction`. */
+  solo?: SoloSetup;
   /** Discussion questions the teacher can put on the screen. */
   debriefPrompts: string[];
 }
+
+export interface SoloSetup {
+  /** How many bots to suggest. */
+  bots: number;
+  /** Options to show up front. The others are folded away. */
+  show?: string[];
+  /** Options that start out different from a class game. */
+  config?: Record<string, unknown>;
+  /** Choices of a select option that need a teacher. */
+  leaveOut?: Record<string, string[]>;
+}
+
+export type BotLevel = "easy" | "medium" | "hard";
 
 export interface GamePlayer {
   id: string;
@@ -104,6 +119,11 @@ export interface GameDefinition<
   sharesSecrets?(state: State, owner: string, viewer: string): boolean;
   /** A random legal move for the simulator, or null to wait. It sees only what a student would. */
   botAction(view: PlayerView, rng: () => number): Action | null;
+  /**
+   * How a bot plays against a person, or null to wait. Like `botAction`, but it should play sensibly and fit its
+   * level. It gets a student's view and nothing else, so it can't cheat. Without this, solo bots use `botAction`.
+   */
+  soloAction?(view: PlayerView, bot: { me: string; level: BotLevel; rng: () => number }): Action | null;
   /**
    * For games where students write something: the text in this action, or null. The platform filters it and
    * holds the action until the teacher approves it, so `reduce` never sees unapproved text.

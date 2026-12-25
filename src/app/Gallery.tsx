@@ -21,6 +21,7 @@ export function Gallery() {
       <p className="row" style={{ fontSize: "1rem", gap: "1.5rem" }}>
         <Link to="/host">Host a classroom game</Link>
         <Link to="/play">Join a game</Link>
+        <Link to="/solo">Play against bots</Link>
       </p>
       {[...byTopic].map(([topic, metas]) => (
         <section key={topic}>

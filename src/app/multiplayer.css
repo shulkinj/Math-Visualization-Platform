@@ -52,6 +52,15 @@ main.mp-play-body { flex-direction: column; }
 .mp-names { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 0.6rem; }
 .mp-names button { min-height: 56px; font-size: 1.1rem; }
 
+/* ---- Alone against bots ---- */
+.mp-solo { max-width: 440px; width: 100%; }
+.mp-solo fieldset { border: 0; margin: 0; padding: 0; }
+.mp-solo legend { padding: 0; }
+.mp-solo h2 { display: none; }
+.mp-levels { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
+.mp-levels button { flex: 1; }
+.mp-solo summary { padding: 0.8rem 0; cursor: pointer; }
+
 /* ---- Results ---- */
 .mp-table { width: 100%; border-collapse: collapse; }
 .mp-table th { text-align: left; font-weight: normal; color: var(--fg-dim); font-size: 0.85rem; }

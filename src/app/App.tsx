@@ -8,6 +8,7 @@ import { Viewer } from "./Viewer";
 // the id, which removes these imports and everything behind them (scripts/standalone.test.ts checks).
 const HostApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./host/HostApp"));
 const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayApp"));
+const SoloApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./solo/SoloApp"));
 
 const loading = <div className="center-message hint">Loading…</div>;
 
@@ -34,6 +35,16 @@ export function App() {
               element={
                 <Suspense fallback={loading}>
                   <PlayApp />
+                </Suspense>
+              }
+            />
+          )}
+          {SoloApp && (
+            <Route
+              path="/solo/:gameId?"
+              element={
+                <Suspense fallback={loading}>
+                  <SoloApp />
                 </Suspense>
               }
             />

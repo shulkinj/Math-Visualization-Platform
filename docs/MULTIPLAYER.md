@@ -2,6 +2,7 @@
 
 - [Run a game](#run-a-game)
 - [Slope Snipers: briefing and equations](#slope-snipers-briefing-and-equations)
+- [Play against bots](#play-against-bots)
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
 - [Put it online with Cloudflare](#put-it-online-with-cloudflare)
 - [Play without the internet](#play-without-the-internet)
@@ -17,7 +18,19 @@
 
 While playing, keep the host tab showing: the game runs in it, and browsers slow down hidden tabs. If you refresh by accident, choose **Go back to it** within 10 minutes. Click a student's name to rename or remove them.
 
-To try a game by yourself with no server, open `…/?transport=local#/host` and join from other tabs of the same browser.
+To play alone, see [Play against bots](#play-against-bots). To see both the teacher and student screens with no server, open `…/?transport=local#/host` and join from other tabs of the same browser.
+
+## Play against bots
+
+Anyone can play Slope Snipers alone: open `…/#/solo`, or follow **Play against bots** from the home page or the join page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
+
+| Level  | Classic                                           | Fleet                                                                              |
+| ------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Easy   | Any line that hits something                      | Mostly guesses, and sometimes repeats a line that worked                           |
+| Medium | The line with the most points, usually            | Follows its own clues, shields itself sometimes, and forgets about half the storms |
+| Hard   | The line that pays best against likely rival aims | Uses everyone's public lines, looks where they cross, and defends itself           |
+
+Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
 
 ## Slope Snipers: briefing and equations
 
@@ -142,7 +155,7 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
 3. `reduce(state, event, ctx)` gets every event: `action`, `host` (pause, resume, skip, end), `join`, `leave`, `tick`. Return the same `state` object when nothing changed.
 4. Check everything from students in `parseAction`. Return null for anything odd.
-5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`.
+5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`. To let people play it alone, set `solo` in `meta.ts` and write a `soloAction` that plays sensibly at each level.
 6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid and `core/math` for exact fractions and lines.
 7. Test it: `playThrough` (see the template's test) checks that state survives JSON, views are small, nothing leaks, and the game ends. Then play the real thing with bots:
 

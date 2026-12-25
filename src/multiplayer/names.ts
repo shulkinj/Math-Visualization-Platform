@@ -1,4 +1,4 @@
-import { pick } from "../core/math";
+import { pick, shuffle } from "../core/math";
 import { NAME_LENGTH } from "./protocol";
 import { isClean } from "./wordFilter";
 
@@ -15,6 +15,13 @@ const ANIMALS =
     .filter((w) => w.length <= 7);
 
 export const generateName = (random: () => number): string => `${pick(random, ADJECTIVES)} ${pick(random, ANIMALS)}`;
+
+/** Names for bots, all different, that nobody could take for a person: "Otter Bot". */
+export function botNames(random: () => number, count: number): string[] {
+  return shuffle(random, ANIMALS)
+    .slice(0, count)
+    .map((a) => `${a} Bot`);
+}
 
 /** Different names to choose from. */
 export function nameChoices(random: () => number, count: number): string[] {
