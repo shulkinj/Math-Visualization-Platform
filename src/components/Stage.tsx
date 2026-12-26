@@ -6,23 +6,28 @@ const ASPECT = 16 / 9;
 interface StageSize {
   width: number;
   height: number;
+  /** Upright, as on a phone. The stage also has the CSS class "tall", for rearranging things to fit. */
+  tall: boolean;
 }
 
-const StageContext = createContext<StageSize>({ width: 0, height: 0 });
+const StageContext = createContext<StageSize>({ width: 0, height: 0, tall: false });
 
-/**
- * True inside a practice set, where a widescreen stage may grow taller on an upright phone. Everywhere else a stage
- * keeps its shape.
- */
+/** Room at least this much taller than wide is filled completely, instead of letterboxing a tiny widescreen stage. */
+const UPRIGHT = 0.9;
+
+/** True inside a practice set, where a widescreen stage takes any shape between upright and widescreen too. */
 export const TallStage = createContext(false);
-/** The tallest it gets: width over height. */
-const TALLEST = 0.68;
-
 /** Size in pixels of the current Stage, for renderers that need explicit dimensions. */
 export const useStageSize = () => useContext(StageContext);
 
+/** A font size that grows with the stage: its height over `divisor`. An upright stage is sized by its width instead. */
+export function useStageFont(divisor: number, min: number): number {
+  const { width, height, tall } = useStageSize();
+  return tall ? Math.max(15, Math.min(width / 40, height / divisor)) : Math.max(min, height / divisor);
+}
+
 /**
- * A letterboxed 16:9 frame, like a Manim scene. Fills the space it's given.
+ * A letterboxed 16:9 frame, like a Manim scene. Fills the space it's given, and all of it on an upright phone.
  * `aspect` changes the shape, e.g. 1 for a square board.
  * `overlay` is HTML laid over the scene, for TeX labels, buttons and so on.
  */
@@ -36,26 +41,27 @@ export function Stage({
   aspect?: number;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<StageSize>({ width: 0, height: 0 });
-  const tall = useContext(TallStage) && aspect === ASPECT;
+  const [size, setSize] = useState<StageSize>({ width: 0, height: 0, tall: false });
+  const anyShape = useContext(TallStage);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width: w, height: h } = entry.contentRect;
-      const shape = tall ? Math.min(aspect, Math.max(TALLEST, w / h)) : aspect;
+      const tall = aspect === ASPECT && w / h < UPRIGHT;
+      const shape = tall || (anyShape && aspect === ASPECT) ? Math.min(aspect, w / h) : aspect;
       const width = Math.floor(Math.min(w, h * shape));
-      setSize({ width, height: Math.floor(width / shape) });
+      setSize({ width, height: Math.floor(width / shape), tall });
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [aspect, tall]);
+  }, [aspect, anyShape]);
 
   return (
     <div className="stage-wrap" ref={wrapRef}>
       {size.width > 0 && (
-        <div className="stage" style={{ width: size.width, height: size.height }}>
+        <div className={`stage${size.tall ? " tall" : ""}`} style={{ width: size.width, height: size.height }}>
           <StageContext.Provider value={size}>
             {children}
             {overlay && <div className="stage-overlay">{overlay}</div>}

@@ -300,3 +300,84 @@
     font-size: 0.9em;
   }
 }
+
+/* ---- upright phones: one column, with the steps so far as a strip along the bottom ---- */
+.tall .fx-root {
+  grid-template-columns: minmax(0, 1fr);
+  /* max-content, because auto rows would squash and overlap instead of scrolling. */
+  grid-template-rows: max-content max-content minmax(155px, 1fr) repeat(3, max-content);
+  overflow-y: auto;
+}
+.tall .fx-root:not(.practice) > .fx-history {
+  grid-column: 1;
+  grid-row: 6;
+  flex-direction: row;
+  align-items: center;
+  overflow: auto hidden;
+  border-left: 0;
+  border-top: 1px solid var(--border);
+}
+.tall .fx-history > * {
+  flex: none;
+}
+.tall .fx-history-title {
+  margin: 0;
+}
+.tall .fx-history-tip {
+  display: none;
+}
+.tall .fx-top {
+  padding: 0.6em 0.75em 0;
+}
+.tall .fx-tabs {
+  width: 100%;
+}
+.tall .fx-tabs button {
+  flex: 1;
+  padding: 0.25em;
+}
+.tall .fx-levels {
+  gap: 0.2em;
+}
+.tall .fx-level {
+  width: 31px;
+  height: 31px;
+}
+.tall .fx-expr {
+  height: 2em;
+}
+.tall .fx-root :is(.fx-tabs, .fx-score, .fx-bottom, .fx-history) button,
+.tall .fx-intro-btn {
+  min-height: 40px;
+}
+.tall .fx-chips button {
+  min-width: 40px;
+}
+.tall .fx-chips,
+.tall .fx-question {
+  flex-wrap: wrap;
+}
+.tall .fx-chip-label {
+  flex-basis: 100%;
+}
+.tall .fx-move-row {
+  gap: 0.3em 0.8em;
+}
+.tall .fx-summary {
+  flex-direction: column;
+  align-items: stretch;
+}
+.tall .fx-key {
+  gap: 0;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.tall .fx-intro {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.tall .fx-label-pair {
+  font-size: 46px;
+}
+.tall .fx-label:not(.fx-label-top, .fx-label-pair) {
+  font-size: 42px;
+}

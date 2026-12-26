@@ -22,6 +22,7 @@ import {
 import { AreaModelOverlay } from "./AreaModelOverlay";
 import { BOARD, trayLayout, UNIT } from "./boardLayout";
 import { Braces } from "./Braces";
+import { tallBoard, trayRow, ZOOM_STEP } from "./tallBoard";
 import { TileView } from "./TileView";
 import { Tray } from "./Tray";
 import "./tiles.css";
@@ -50,6 +51,12 @@ export interface TileBoardProps {
   labelFrame?: boolean;
   /** Colours for the width and height braces, from `reveal` or `labelFrame`. */
   sideColors?: { w: string; h: string };
+  /** Lay the board out for an upright phone, with the tray along the bottom and zoom buttons. */
+  tall?: boolean;
+  /** When `tall`: how much room this puzzle needs to be comfortable, in unit squares. */
+  roomFor?: { w: number; h: number };
+  /** Called when tiles are drawn at a new size, so arrows drawn over the board can follow. */
+  onRescale?: (scale: number) => void;
   ariaLabel?: string;
 }
 
@@ -91,14 +98,12 @@ interface Marquee {
 }
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-const VB = { w: BOARD.w * UNIT, h: BOARD.h * UNIT };
-const BUILD = {
-  x: BOARD.build.x * UNIT,
-  y: BOARD.build.y * UNIT,
-  w: BOARD.build.w * UNIT,
-  h: BOARD.build.h * UNIT,
-};
-const TRAY = { x: BOARD.tray.x * UNIT, y: BOARD.tray.y * UNIT, w: BOARD.tray.w * UNIT, h: BOARD.tray.h * UNIT };
+const toUnits = (r: { x: number; y: number; w: number; h: number }) => ({
+  x: r.x * UNIT,
+  y: r.y * UNIT,
+  w: r.w * UNIT,
+  h: r.h * UNIT,
+});
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), v));
 const boxOf = (m: Marquee) => ({
   x: Math.min(m.start.x, m.at.x),
@@ -131,10 +136,14 @@ export function TileBoard({
   reveal = false,
   labelFrame = false,
   sideColors,
+  tall = false,
+  roomFor,
+  onRescale,
   ariaLabel = "Tile board",
 }: TileBoardProps) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [pxPerUser, setPxPerUser] = useState(1);
+  const [seen, setSeen] = useState({ w: 0, h: 0 });
+  const [zoom, setZoom] = useState(1);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -144,7 +153,12 @@ export function TileBoard({
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    const ro = new ResizeObserver(() => setPxPerUser(Math.min(svg.clientWidth / VB.w, svg.clientHeight / VB.h) || 1));
+    const measure = () => {
+      const { width: w, height: h } = svg.getBoundingClientRect();
+      setSeen((b) => (b.w === w && b.h === h ? b : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(svg);
     return () => ro.disconnect();
   }, []);
@@ -167,6 +181,28 @@ export function TileBoard({
     return { w: px(s.w), h: px(s.h), lw: s.w, lh: s.h };
   };
   const analysis = useMemo(() => analyze(tiles, system), [tiles, system]);
+
+  // ---- Where things are ----
+  const inUse = { w: frame ? px(frame.w) / UNIT : 0, h: frame ? px(frame.h) / UNIT : 0 };
+  if (outline) {
+    inUse.w = Math.max(inUse.w, px(outline.w) / UNIT);
+    inUse.h = Math.max(inUse.h, px(outline.h) / UNIT);
+  }
+  for (const t of tiles) {
+    const s = sizePx(t.kind, t.rotated);
+    inUse.w = Math.max(inUse.w, (px(t.pos.x) + s.w) / UNIT);
+    inUse.h = Math.max(inUse.h, (px(t.pos.y) + s.h) / UNIT);
+  }
+  const upright = tall && seen.w > 0 && seen.h > 0 ? tallBoard(seen, inUse, roomFor ?? inUse, zoom) : null;
+  const area = upright?.build ?? BOARD.build;
+  const VB = toUnits({ x: 0, y: 0, ...(upright?.size ?? BOARD) });
+  const BUILD = toUnits(area);
+  const TRAY = toUnits(upright?.tray ?? BOARD.tray);
+  const pxPerUser = Math.min(seen.w / VB.w, seen.h / VB.h) || 1;
+  /** Text at least this many pixels high, in user units. */
+  const readable = (size: number, pixels: number) => (upright ? Math.max(size, pixels / pxPerUser) : size);
+  const countFont = readable(18, 15);
+  useEffect(() => onRescale?.(pxPerUser), [onRescale, pxPerUser]);
   const overlapIds = new Set(analysis.overlaps.flat());
   const glow = new Set(highlight ?? []);
   const left =
@@ -175,7 +211,7 @@ export function TileBoard({
       : pool === "unlimited"
         ? Object.fromEntries(system.kinds.map((k) => [k.id, Infinity]))
         : remaining(pool, tiles);
-  const tray = useMemo(() => trayLayout(system, TRAY), [system]);
+  const tray = upright ? trayRow(system, upright.tray, countFont * 2.6) : trayLayout(system, TRAY);
   const extraAnchors = frame ? { x: [frame.w], y: [frame.h] } : undefined;
   const hitPad = (w: number, h: number) => Math.max(0, (44 / pxPerUser - Math.min(w, h)) / 2);
   // Drop ids of tiles that are gone (undo, clear, a new puzzle).
@@ -212,17 +248,20 @@ export function TileBoard({
       { unitPx: UNIT, extraAnchors },
     );
   };
-  const overTray = (p: { x: number; y: number }) => pool !== undefined && p.x >= TRAY.x - 0.4 * UNIT;
+  const overTray = (p: { x: number; y: number }) =>
+    pool !== undefined && (upright ? p.y >= TRAY.y : p.x >= TRAY.x - 0.4 * UNIT);
 
   const addFree = (kind: string) => {
-    for (const rotated of [false, true]) {
-      const pos = findFreeSpot(tiles, { kind, rotated }, system, { w: BOARD.build.w, h: BOARD.build.h });
-      if (pos) {
-        const t = makeTile(kind, pos, rotated);
-        onChange([...tiles, t]);
-        return;
+    // When an upright board is full, the tile goes past its edge and the board zooms out to show it.
+    for (const { w, h } of upright ? [area, { w: Math.max(area.w, BOARD.build.w), h: area.h * 2 }] : [area])
+      for (const rotated of [false, true]) {
+        const pos = findFreeSpot(tiles, { kind, rotated }, system, { w, h });
+        if (pos) {
+          const t = makeTile(kind, pos, rotated);
+          onChange([...tiles, t]);
+          return;
+        }
       }
-    }
   };
   const update = (id: string, f: (t: Tile) => Tile) => onChange(tiles.map((t) => (t.id === id ? f(t) : t)));
   /** Moves a tile to `pos`, and every tile in `group` by the same amount. */
@@ -495,7 +534,7 @@ export function TileBoard({
   const describe = (t: Tile) =>
     `${kindOf(system, t.kind).label.replace("^2", " squared")} tile${t.rotated ? ", turned" : ""}. Arrows move, R rotates, Delete removes.`;
 
-  return (
+  const drawing = (
     <svg
       ref={svgRef}
       className="tb-svg"
@@ -515,10 +554,9 @@ export function TileBoard({
       />
       {pool !== undefined && (
         <line
-          x1={TRAY.x - 0.6 * UNIT}
-          y1={TRAY.y - 10}
-          x2={TRAY.x - 0.6 * UNIT}
-          y2={VB.h - 20}
+          {...(upright
+            ? { x1: 0, y1: BUILD.y + BUILD.h + 0.4 * UNIT, x2: VB.w, y2: BUILD.y + BUILD.h + 0.4 * UNIT }
+            : { x1: TRAY.x - 0.6 * UNIT, y1: TRAY.y - 10, x2: TRAY.x - 0.6 * UNIT, y2: VB.h - 20 })}
           stroke="#2a2a30"
           strokeWidth={2}
         />
@@ -551,6 +589,7 @@ export function TileBoard({
             dragging={dragging}
             instant={instant}
             hitPad={hitPad(s.w, s.h)}
+            roomyLabel={!!upright}
             tabIndex={readOnly ? undefined : 0}
             ariaLabel={describe(t)}
             onPointerDown={(e) => onTileDown(t, e)}
@@ -602,6 +641,7 @@ export function TileBoard({
           h={(frame ?? rect)!.h}
           x={BUILD.x + (rect && !frame ? px(rect.x) : 0)}
           y={BUILD.y + (rect && !frame ? px(rect.y) : 0)}
+          font={readable(15, 13)}
         />
       )}
       {reveal && rect && (
@@ -614,6 +654,7 @@ export function TileBoard({
           hTex={L.toTex(rect.h, system.basis)}
           wColor={sideColors?.w}
           hColor={sideColors?.h}
+          font={readable(24, 18)}
         />
       )}
       {labelFrame && frame && !(reveal && rect) && (
@@ -626,6 +667,7 @@ export function TileBoard({
           hTex={L.toTex(frame.h, system.basis)}
           wColor={sideColors?.w}
           hColor={sideColors?.h}
+          font={readable(24, 18)}
         />
       )}
 
@@ -633,6 +675,8 @@ export function TileBoard({
         <Tray
           system={system}
           layout={tray}
+          countFont={countFont}
+          minHit={upright ? 44 / pxPerUser : undefined}
           remaining={left}
           highlight={glow}
           readOnly={readOnly}
@@ -661,6 +705,7 @@ export function TileBoard({
           x={Math.max(...selectedTiles.map((t) => rectPx(t).x + rectPx(t).w))}
           y={Math.min(...selectedTiles.map((t) => rectPx(t).y))}
           count={selectedTiles.length}
+          size={readable(17, 20)}
           canRotate={selectedTiles.length === 1 && canRotate(system, selectedTiles[0].kind)}
           onRotate={() => rotate(selectedTiles[0].id)}
           onRemove={() => remove(selectedTiles.map((t) => t.id))}
@@ -668,16 +713,43 @@ export function TileBoard({
       )}
     </svg>
   );
+  if (!upright) return drawing;
+  return (
+    <>
+      {drawing}
+      <div className="tb-zoom" role="group" aria-label="Zoom">
+        <button
+          aria-label="Zoom in"
+          disabled={!upright.canZoomIn}
+          onClick={() => setZoom(Math.min(8, zoom * ZOOM_STEP))}
+        >
+          +
+        </button>
+        <button
+          aria-label="Zoom out"
+          disabled={!upright.canZoomOut}
+          onClick={() => setZoom(Math.max(1 / 8, zoom / ZOOM_STEP))}
+        >
+          −
+        </button>
+      </div>
+    </>
+  );
 }
 
 function SelectionActions(props: {
   x: number;
   y: number;
   count: number;
+  /** Radius of each button. */
+  size: number;
   canRotate: boolean;
   onRotate: () => void;
   onRemove: () => void;
 }) {
+  const k = props.size / 17;
+  // Never past the top of the board, where a big button would be cut off.
+  const y = Math.max(props.y, props.size + 2);
   const btn = (cx: number, label: string, icon: React.ReactNode, on: () => void) => (
     <g
       className="tb-action"
@@ -688,8 +760,8 @@ function SelectionActions(props: {
         on();
       }}
     >
-      <circle cx={cx} cy={props.y} r={17} />
-      <g transform={`translate(${cx} ${props.y})`}>{icon}</g>
+      <circle cx={cx} cy={y} r={props.size} />
+      <g transform={`translate(${cx} ${y}) scale(${k})`}>{icon}</g>
     </g>
   );
   // Drawn as shapes, not font glyphs, so they look the same on every machine.
@@ -708,7 +780,7 @@ function SelectionActions(props: {
         cross,
         props.onRemove,
       )}
-      {props.canRotate && btn(props.x - 42, "Rotate", turn, props.onRotate)}
+      {props.canRotate && btn(props.x - 42 * k, "Rotate", turn, props.onRotate)}
     </g>
   );
 }

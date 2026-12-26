@@ -146,7 +146,7 @@ type SharePayload = {
   v: 1;                        // payload version
   p: Record<string, unknown>;  // param values (only those that differ from defaults)
   lock?: string[];             // param keys students cannot change ("*" = all)
-  hide?: boolean;              // hide the controls panel entirely
+  hide?: boolean;              // students get no Options button
   code?: string;               // salted SHA-256 hash of an unlock code (optional)
   t?: string;                  // custom title / prompt shown to students
 };

@@ -49,7 +49,7 @@ Made while building:
 | Sets share out the kinds of answer evenly | Tapping one answer throughout can't score well |
 | The checker plays a student's moves again to find the answer | The page can't just claim the equation was solved |
 | An answer is sent before the animation plays | Watching it, or reloading, can't change the answer |
-| On a phone, the picture grows taller in practice sets only | A widescreen picture was too small to use, and guest pages mustn't change |
+| On an upright phone, every activity fills the screen, and the options fold away behind a button | Asked for by the teacher. A widescreen picture was too small to use |
 
 ## Choices made after Phase 1 (2026-12-25)
 

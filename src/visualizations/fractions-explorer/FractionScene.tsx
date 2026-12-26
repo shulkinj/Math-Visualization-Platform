@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Tex } from "../../components/Tex";
+import { useStageSize } from "../../components/Stage";
+import { SvgTex } from "../../components/Tex";
 import { smooth } from "../../core/animation";
 import { C } from "../../theme/colors";
 import { Bar, BAR_H } from "./Bar";
@@ -31,7 +32,7 @@ function Label({ y, tex, h = BAR_H }: { y: number; tex: string; h?: number }) {
   return (
     <foreignObject x={0} y={y} width={LABEL_W} height={h}>
       <div className="fx-label">
-        <Tex>{tex}</Tex>
+        <SvgTex>{tex}</SvgTex>
       </div>
     </foreignObject>
   );
@@ -83,6 +84,7 @@ interface CompareProps extends SceneProps {
 
 /** One fraction being split or grouped: its pieces before the move lined up with its pieces after. */
 function Compare({ state, step, prev, trying, anim, which, ...pair }: CompareProps) {
+  const { tall } = useStageSize();
   const pick = (s: FState): Frac => (which === "a" ? s.a : s.result!);
   const now = { id: step, f: pick(state) };
   const trial = trying?.which === which ? trying.k : null;
@@ -103,6 +105,7 @@ function Compare({ state, step, prev, trying, anim, which, ...pair }: ComparePro
       k={last ? last.move.k : trial}
       smaller={last?.move.kind === "split" ? "low" : "top"}
       animate={anim !== null}
+      textSize={tall && pair.width > 500 ? 38 : undefined}
     />
   );
 }
@@ -320,7 +323,7 @@ function AreaScene(props: SceneProps) {
     <>
       <foreignObject x={x0} y={8} width={SQUARE} height={44}>
         <div className="fx-label fx-label-top">
-          <Tex>{`${fracTex(cols, colors.b)}\\text{ of the square}`}</Tex>
+          <SvgTex>{`${fracTex(cols, colors.b)}\\text{ of the square}`}</SvgTex>
         </div>
       </foreignObject>
       <g transform={`translate(${x0},${y0})`}>
@@ -397,7 +400,7 @@ function AreaScene(props: SceneProps) {
           <path d={`M${x0 - 8},${y0 + 2} h-10 v${takenH - 4} h10`} fill="none" stroke={colors.a} strokeWidth={3} />
           <foreignObject x={0} y={y0 + takenH / 2 - 30} width={x0 - 12} height={60}>
             <div className="fx-label">
-              <Tex>{`${fracTex(rows, colors.a)}\\text{ of it}`}</Tex>
+              <SvgTex>{`${fracTex(rows, colors.a)}\\text{ of it}`}</SvgTex>
             </div>
           </foreignObject>
         </motion.g>
@@ -488,7 +491,7 @@ function KeyText({ title, tex }: { title: string; tex: string }) {
     <foreignObject x={MINI + 16} y={0} width={320} height={MINI}>
       <div className="fx-key">
         <span>{title}</span>
-        <Tex>{`\\displaystyle = ${tex}`}</Tex>
+        <SvgTex>{`\\displaystyle = ${tex}`}</SvgTex>
       </div>
     </foreignObject>
   );

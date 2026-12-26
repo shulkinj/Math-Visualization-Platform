@@ -51,7 +51,7 @@ It shows up in the gallery automatically. Every param gets a control and is save
 
 Open a visualization, set it up, and use **Share with students** in the side panel. You can:
 - lock some or all controls,
-- hide the controls panel,
+- give students the options or keep them to yourself (new links leave them out, except where changing them is the activity),
 - add a prompt shown above the visualization,
 - require an unlock code. This is a classroom convenience, not real security.
 
@@ -71,7 +71,7 @@ Games need a small server to connect everyone. Visualizations don't, and stay fu
 
 Student logins, assignments and mastery tracking are being added in phases. So far a teacher can sign in at `#/teach`, and there is nothing to do there yet. It's off on the published site, and activities, share links and games never need it.
 
-[Practice sets](docs/PRACTICE.md), with checked answers, work for three activities so far on a development-only page. They aren't connected to accounts, and nothing is saved.
+[Practice sets](docs/PRACTICE.md), with checked answers, work for four activities so far on a development-only page. They aren't connected to accounts, and nothing is saved.
 
 - [Try it or set it up](docs/CLASS_MODE_SETUP.md)
 - [The plan](docs/CLASSROOM_PLATFORM_PROMPT.md) and [decisions so far](docs/CLASS_MODE_DECISIONS.md)

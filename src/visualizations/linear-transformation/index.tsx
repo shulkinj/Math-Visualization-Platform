@@ -57,13 +57,13 @@ function LinearTransformation({ params: p, setParam, isLocked }: VisualizationPr
 
   const overlay = (
     <>
-      <div style={{ position: "absolute", top: 16, left: 20, background: "rgba(0,0,0,0.75)", padding: "6px 12px", borderRadius: 6 }}>
+      <div className="scene-note">
         <Tex block>{matrixTex}</Tex>
         {p.showDeterminant && (
           <Tex block>{`\\det = \\color{${C.YELLOW}}{${fmt(det)}}`}</Tex>
         )}
       </div>
-      <div className="row" style={{ position: "absolute", bottom: 16, left: 20 }}>
+      <div className="row scene-buttons">
         <button className="primary" onClick={() => (setT(0), animateTo(1))}>
           ▶ Apply transformation
         </button>

@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { smooth } from "../../core/animation";
-import { Tex } from "../Tex";
+import { SvgTex } from "../Tex";
 import "./tiles.css";
 
 const D = 14; // brace depth
@@ -31,30 +31,33 @@ export interface BracesProps {
   /** Colours for the width and height braces and labels (default white). */
   wColor?: string;
   hColor?: string;
+  /** Size of the labels, in user units. */
+  font?: number;
 }
 
 /** Braces that slide in along the top and left of a rectangle, labelled with its side lengths. */
-export function Braces({ x, y, w, h, wTex, hTex, wColor, hColor }: BracesProps) {
+export function Braces({ x, y, w, h, wTex, hTex, wColor, hColor, font = 24 }: BracesProps) {
+  const line = font * 1.5;
   const t = { duration: 1, ease: smooth };
   return (
     <g pointerEvents="none">
       <motion.g initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={t}>
         <path className="tb-brace" d={topPath(x, x + w, y - 6)} style={{ stroke: wColor }} />
-        <foreignObject x={x + w / 2 - 150} y={y - 6 - D - 40} width={300} height={36}>
-          <div className="tb-brace-label" style={{ justifyContent: "center", color: wColor }}>
+        <foreignObject x={x + w / 2 - 150} y={y - 10 - D - line} width={300} height={line}>
+          <div className="tb-brace-label" style={{ justifyContent: "center", color: wColor, fontSize: font }}>
             {/* data-side lets a page point at this label, e.g. with an arrow from a factor */}
             <span data-side="w">
-              <Tex>{wTex}</Tex>
+              <SvgTex>{wTex}</SvgTex>
             </span>
           </div>
         </foreignObject>
       </motion.g>
       <motion.g initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ ...t, delay: 0.25 }}>
         <path className="tb-brace" d={leftPath(x - 6, y, y + h)} style={{ stroke: hColor }} />
-        <foreignObject x={x - 6 - D - 6 - 300} y={y + h / 2 - 18} width={300} height={36}>
-          <div className="tb-brace-label" style={{ justifyContent: "flex-end", color: hColor }}>
+        <foreignObject x={x - 6 - D - 6 - 300} y={y + h / 2 - line / 2} width={300} height={line}>
+          <div className="tb-brace-label" style={{ justifyContent: "flex-end", color: hColor, fontSize: font }}>
             <span data-side="h">
-              <Tex>{hTex}</Tex>
+              <SvgTex>{hTex}</SvgTex>
             </span>
           </div>
         </foreignObject>

@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Stage, useStageSize } from "../../components/Stage";
+import { Stage, useStageFont, useStageSize } from "../../components/Stage";
 import { Tex } from "../../components/Tex";
 import { TileBoard, useTileBoard } from "../../components/tiles";
 import { smooth } from "../../core/animation";
@@ -212,7 +212,10 @@ function Puzzle({
   patterns,
   onPattern,
 }: PuzzleProps) {
-  const { height } = useStageSize();
+  const { tall } = useStageSize();
+  const font = useStageFont(38, 11);
+  /** How big tiles are drawn, which changes when an upright board is zoomed. */
+  const [scale, setScale] = useState(1);
   // Same tiles, drawn with a longer or shorter x. Everything placed is symbolic, so it all moves together.
   const xLength = v.xLength;
   const system = useMemo(() => withDisplay(SYS, { x: xLength }), [xLength]);
@@ -350,6 +353,17 @@ function Puzzle({
   const showHints = pool !== null && !solved && verdict !== "right";
 
   // ---- Layout ----
+  /** For an upright board: the frame or a rectangle of this many tiles, with elbow room. */
+  const roomFor = useMemo(() => {
+    const at = { x: xLength, "1": 1 };
+    if (frame) return { w: L.evaluate(frame.w, at) + 1.5, h: L.evaluate(frame.h, at) + 1.5 };
+    const area = (pool?.x2 ?? 0) * xLength ** 2 + (pool?.x ?? 0) * xLength + (pool?.["1"] ?? 0);
+    const side = Math.max(xLength * 2, Math.sqrt(area) * 1.35);
+    return {
+      w: Math.max(side, best ? L.evaluate(best.w, at) + 1 : 0),
+      h: Math.max(side, best ? L.evaluate(best.h, at) + 1 : 0),
+    };
+  }, [frame, pool, best, xLength]);
   const nextLevel = mode === "challenge" && level < levels.length && !isLocked("level") ? level + 1 : null;
   const poolLocked = isLocked("a") || isLocked("b") || isLocked("c");
   const frameLocked = isLocked("pa") || isLocked("p") || isLocked("qa") || isLocked("q");
@@ -364,29 +378,57 @@ function Puzzle({
   );
   const showWalk = mode === "challenge" && finished && walkSteps.length > 0;
 
+  // ---- On an upright phone, hints, questions and the table slide over the board, and fold away ----
+  const hintShown = showHints && hintText !== null;
+  const showTable = mode === "multiply" && patterns.length > 0;
+  const showProblems = viewMode === "teacher" && problems.length > 0;
+  const sheetName = showWalk
+    ? "questions"
+    : hintShown
+      ? "hint"
+      : showTable
+        ? "table"
+        : showProblems
+          ? "skipped examples"
+          : null;
+  /** Null until it's been opened or folded. The table waits to be asked for, so it doesn't cover a finished frame. */
+  const [sheet, setSheet] = useState<boolean | null>(null);
+  const sheetOpen = !tall || (sheet ?? !showTable);
+  // Folding away a hint shouldn't also fold away the questions that come after solving it.
+  const [wasFinished, setWasFinished] = useState(finished);
+  if (wasFinished !== finished) {
+    setWasFinished(finished);
+    setSheet(null);
+  }
+
   return (
-    <div className="tr-root" ref={rootRef} style={{ fontSize: Math.max(8, height / 38) }}>
-      <TileBoard
-        system={system}
-        tiles={board.tiles}
-        onChange={board.set}
-        pool={pool ?? "unlimited"}
-        frame={frame}
-        outline={hintStep >= 3 && best && !solved ? best : null}
-        showDimensions={v.showDimensions}
-        showAreaModel={v.showAreaModel}
-        highlight={walkGlow ?? (hintStep === 1 ? [(pool?.x2 ?? 0) > 0 ? "x2" : "x"] : undefined)}
-        reveal={solved}
-        labelFrame={mode === "multiply"}
-        sideColors={SIDE}
-        ariaLabel="Algebra tile board"
-      />
+    <div className="tr-root" ref={rootRef} style={{ fontSize: font }}>
+      <div className="tr-board">
+        <TileBoard
+          system={system}
+          tiles={board.tiles}
+          onChange={board.set}
+          pool={pool ?? "unlimited"}
+          frame={frame}
+          outline={hintStep >= 3 && best && !solved ? best : null}
+          showDimensions={v.showDimensions}
+          showAreaModel={v.showAreaModel}
+          highlight={walkGlow ?? (hintStep === 1 ? [(pool?.x2 ?? 0) > 0 ? "x2" : "x"] : undefined)}
+          reveal={solved}
+          labelFrame={mode === "multiply"}
+          sideColors={SIDE}
+          tall={tall}
+          roomFor={roomFor}
+          onRescale={setScale}
+          ariaLabel="Algebra tile board"
+        />
+      </div>
       {solved && bbox && (
         <FactorArrows
           key={`${L.toTex(bbox.w)}|${L.toTex(bbox.h)}`}
           rootRef={rootRef}
           colors={SIDE}
-          layoutKey={xLength}
+          layoutKey={`${xLength}:${scale}`}
         />
       )}
 
@@ -477,59 +519,80 @@ function Puzzle({
         </div>
         <div className="tr-row tr-status">
           <span className="tr-poly">{headline}</span>
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={typeof message === "string" ? message : `${tone}-${solved}-${filled}`}
-              className={`tr-message ${tone}`}
-              aria-live="polite"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: smooth }}
-            >
-              {message}
-            </motion.span>
-          </AnimatePresence>
+          <div className="tr-say">
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={typeof message === "string" ? message : `${tone}-${solved}-${filled}`}
+                className={`tr-message ${tone}`}
+                aria-live="polite"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3, ease: smooth }}
+              >
+                {message}
+              </motion.span>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
       <div className={`tr-side${showWalk ? " wide" : ""}`}>
-        {showHints && (
-          <>
-            {hintText && <p className="tr-hint">{hintText}</p>}
-            <div className="tr-actions">
-              <button disabled={hintStep >= 3} onClick={() => setHintStep((s) => s + 1)}>
+        {/* Hidden rather than removed when folded, so you come back to the same question. */}
+        <div className="tr-sheet" id="tr-sheet" hidden={!sheetName || !sheetOpen}>
+          {hintShown && <p className="tr-hint">{hintText}</p>}
+          {showWalk && (
+            <Walkthrough
+              steps={walkSteps}
+              onHighlight={setWalkGlow}
+              onFinish={nextLevel ? () => setParam("level", nextLevel) : undefined}
+            />
+          )}
+          {showTable && <PatternTable rows={patterns} current={frameKey} />}
+          {showProblems && (
+            <p className="tr-problems">
+              {problems.length === 1 ? "One of your examples was skipped:" : "Some of your examples were skipped:"}
+              {problems.map((pr, i) => (
+                <span key={i}>
+                  <b>{pr.src}</b>: {pr.error}.
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+        <div className="tr-actions">
+          {showHints && (
+            <>
+              <button
+                disabled={hintStep >= 3}
+                onClick={() => {
+                  setHintStep((s) => s + 1);
+                  setSheet(true);
+                }}
+              >
                 {hintStep === 0 ? "Hint" : hintStep < 3 ? "Another hint" : "No more hints"}
               </button>
               <button onClick={() => setVerdict(solutions.length === 0 ? "right" : "wrong")}>
                 I think it's impossible
               </button>
-            </div>
-          </>
-        )}
-        {showWalk && (
-          <Walkthrough
-            steps={walkSteps}
-            onHighlight={setWalkGlow}
-            onFinish={nextLevel ? () => setParam("level", nextLevel) : undefined}
-          />
-        )}
-        {finished && nextLevel && !showWalk && (
-          <button className="primary" onClick={() => setParam("level", nextLevel)}>
-            Next level →
-          </button>
-        )}
-        {mode === "multiply" && patterns.length > 0 && <PatternTable rows={patterns} current={frameKey} />}
-        {viewMode === "teacher" && problems.length > 0 && (
-          <p className="tr-problems">
-            {problems.length === 1 ? "One of your examples was skipped:" : "Some of your examples were skipped:"}
-            {problems.map((pr, i) => (
-              <span key={i}>
-                <b>{pr.src}</b>: {pr.error}.
-              </span>
-            ))}
-          </p>
-        )}
+            </>
+          )}
+          {finished && nextLevel && !showWalk && (
+            <button className="primary" onClick={() => setParam("level", nextLevel)}>
+              Next level →
+            </button>
+          )}
+          {tall && sheetName && (
+            <button
+              className="tr-fold"
+              aria-expanded={sheetOpen}
+              aria-controls="tr-sheet"
+              onClick={() => setSheet(!sheetOpen)}
+            >
+              {sheetOpen ? "Hide" : "Show"} {sheetName} <span aria-hidden="true">{sheetOpen ? "▾" : "▴"}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

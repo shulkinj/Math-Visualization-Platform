@@ -63,6 +63,8 @@ export function FactorArrows({
     const t = window.setTimeout(measure, delay * 1000 + 100);
     const ro = new ResizeObserver(measure);
     ro.observe(root);
+    const board = root.querySelector(".tb-svg");
+    if (board) ro.observe(board);
     return () => {
       window.clearTimeout(t);
       ro.disconnect();

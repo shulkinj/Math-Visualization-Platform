@@ -469,3 +469,51 @@ button.ineq-tick:hover:not(:disabled) {
   min-height: 1.6em;
   margin: 0.2em 0 0.5em;
 }
+
+/* ---- upright phones: one column, with the steps so far as a strip along the bottom ---- */
+.tall .eqv-root {
+  grid-template-columns: minmax(0, 1fr);
+  /* max-content, because auto rows would squash and overlap instead of scrolling. */
+  grid-template-rows: max-content minmax(max-content, 1fr) repeat(2, max-content);
+  overflow-y: auto;
+}
+.tall .eqv-main > * {
+  flex: none;
+}
+.tall .eqv-root:not(.practice) > .eqv-history {
+  grid-column: 1;
+  grid-row: 4;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow: auto hidden;
+  border-left: 0;
+  border-top: 1px solid var(--border);
+}
+.tall .eqv-history > * {
+  flex: none;
+}
+.tall .eqv-history-title {
+  margin: 0;
+}
+.tall .eqv-history-tip {
+  display: none;
+}
+.tall .eqv-caption {
+  max-width: 100%;
+}
+.tall .eqv-levels {
+  gap: 0.25em;
+}
+.tall .eqv-level {
+  width: 32px;
+  height: 32px;
+}
+.tall .eqv-score {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.tall .eqv-root :is(.eqv-score, .eqv-bottom, .eqv-history) button,
+.tall .eqv-root .eqv-bottom :is(input, select) {
+  min-height: 40px;
+}

@@ -8,13 +8,15 @@ interface SharePanelProps {
   id: string;
   schema: ParamSchema;
   values: ParamValues<ParamSchema>;
+  /** Whether students see the options unless the teacher says otherwise. */
+  showOptions: boolean;
 }
 
 /** Teacher-only: build a student link from the current params. */
-export function SharePanel({ id, schema, values }: SharePanelProps) {
+export function SharePanel({ id, schema, values, showOptions }: SharePanelProps) {
   const [lockAll, setLockAll] = useState(false);
   const [locked, setLocked] = useState<string[]>([]);
-  const [hide, setHide] = useState(false);
+  const [hide, setHide] = useState(!showOptions);
   const [prompt, setPrompt] = useState("");
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
@@ -84,9 +86,14 @@ export function SharePanel({ id, schema, values }: SharePanelProps) {
       </div>
       <div className="control">
         <label className="row">
-          <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
-          Hide controls panel
+          <input type="checkbox" checked={!hide && !lockAll} disabled={lockAll} onChange={(e) => setHide(!e.target.checked)} />
+          Give students the options
         </label>
+        <div className="hint">
+          {hide || lockAll
+            ? "Students see only the activity, set up the way it is now."
+            : "Students can open the options and change anything you haven't locked."}
+        </div>
       </div>
       <div className="control">
         <div className="control-label">Prompt for students (optional)</div>

@@ -11,6 +11,10 @@ export interface TrayProps {
   remaining: Readonly<Record<string, number>>;
   highlight?: ReadonlySet<string>;
   readOnly?: boolean;
+  /** Size of the counts, in SVG user units. */
+  countFont: number;
+  /** Make each tile at least this easy to grab, in user units. */
+  minHit?: number;
   onPointerDown: (kind: string, e: PointerEvent<SVGGElement>) => void;
   /** Optional: TileBoard follows the rest of a drag on the window instead. */
   onPointerMove?: (e: PointerEvent<SVGGElement>) => void;
@@ -21,7 +25,7 @@ export interface TrayProps {
 }
 
 /** The pool: one tile per kind with how many are left. Click to add one, or drag it onto the board. */
-export function Tray({ system, layout, remaining, highlight, readOnly, ...h }: TrayProps) {
+export function Tray({ system, layout, remaining, highlight, readOnly, countFont, minHit, ...h }: TrayProps) {
   return (
     <g aria-label="Tile tray">
       {layout.map((it) => {
@@ -57,9 +61,20 @@ export function Tray({ system, layout, remaining, highlight, readOnly, ...h }: T
               h={it.h}
               instant
               highlighted={highlight?.has(it.kind)}
-              hitPad={Math.max(0, (44 - Math.min(it.w, it.h)) / 2) * 0.6}
+              roomyLabel={minHit !== undefined}
+              hitPad={
+                minHit !== undefined
+                  ? Math.max(0, (minHit - Math.min(it.w, it.h)) / 2)
+                  : Math.max(0, (44 - Math.min(it.w, it.h)) / 2) * 0.6
+              }
             />
-            <text className="tb-count" x={it.x + it.w + 10} y={it.y + it.h / 2} dominantBaseline="middle">
+            <text
+              className="tb-count"
+              x={it.x + it.w + countFont * 0.5}
+              y={it.y + it.h / 2}
+              dominantBaseline="middle"
+              fontSize={countFont}
+            >
               {left === Infinity ? "∞" : `× ${left}`}
             </text>
           </g>

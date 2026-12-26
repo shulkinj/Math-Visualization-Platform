@@ -8,6 +8,9 @@ import { decodeShare, hashUnlockCode, isLocked, type SharePayload } from "../cor
 import type { ParamSchema, ParamValues } from "../core/types";
 import { NotFound, STANDALONE_ID } from "./common";
 
+/** The same screens as in theme.css: phones, either way up, and small windows. */
+const SMALL_SCREEN = "(max-width: 800px), (max-height: 500px)";
+
 export function Viewer() {
   const { id = "" } = useParams();
   const [search] = useSearchParams();
@@ -78,31 +81,39 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
     () => (mode === "teacher" ? schema : Object.fromEntries(Object.entries(schema).filter(([, d]) => !d.teacherOnly))),
     [mode, schema],
   );
-  const showPanel = mode === "teacher" || !payload?.hide;
+  // On a small screen the options start folded away, so the activity gets all the room.
+  const [open, setOpen] = useState(() => !window.matchMedia(SMALL_SCREEN).matches);
+  const hasPanel =
+    mode === "teacher" || (!payload?.hide && !payload?.lock?.includes("*") && Object.keys(controls).length > 0);
   const ModuleComponent = mod.Component;
 
   return (
     <div className="viewer">
       <header className="app-header">
-        {mode === "teacher" && !STANDALONE_ID && <Link to="/">← All</Link>}
+        {mode === "teacher" && !STANDALONE_ID && <Link to="/" className="app-back">← All</Link>}
         <h1>{mod.meta.title}</h1>
         <span className="spacer" />
-        {mode === "teacher" && <span className="hint">{mod.meta.topic}</span>}
+        {mode === "teacher" && <span className="hint app-topic">{mod.meta.topic}</span>}
+        {hasPanel && (
+          <button className="options-toggle" aria-expanded={open} aria-controls="options" onClick={() => setOpen(!open)}>
+            {open ? "Hide options" : "Options"}
+          </button>
+        )}
       </header>
       {payload?.t && <div className="viewer-prompt">{payload.t}</div>}
       <div className="viewer-body">
         <ModuleComponent params={values as ParamValues<ParamSchema>} setParam={setParam} isLocked={locked} mode={mode} />
-        {showPanel && (
-          <aside className="side-panel">
+        {hasPanel && (
+          // Hidden rather than removed, so a half-made student link is still there afterwards.
+          <aside className="side-panel" id="options" aria-label="Options" hidden={!open}>
             {mode === "teacher" && <p className="hint" style={{ margin: 0 }}>{mod.meta.description}</p>}
             <Controls
               schema={controls}
               values={values}
               onChange={setParam}
               isLocked={locked}
-              hideLocked={payload?.lock?.includes("*")}
             />
-            {mode === "teacher" && <SharePanel id={id} schema={schema} values={values as ParamValues<ParamSchema>} />}
+            {mode === "teacher" && <SharePanel id={id} showOptions={mod.meta.optionsForStudents ?? false} schema={schema} values={values as ParamValues<ParamSchema>} />}
           </aside>
         )}
       </div>

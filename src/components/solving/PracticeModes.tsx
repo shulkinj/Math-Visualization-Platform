@@ -1,7 +1,7 @@
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { EquationView, type EquationSolver } from "../equation";
-import { Stage, useStageSize } from "../Stage";
+import { Stage, useStageFont, useStageSize } from "../Stage";
 import { Tex, TexText } from "../Tex";
 import {
   codeOf,
@@ -349,7 +349,8 @@ export function SpotMistake(props: SpotProps) {
 
 function Watch({ practice, read }: SpotProps) {
   const { problem, over } = practice;
-  const { height } = useStageSize();
+  const { width, height } = useStageSize();
+  const font = useStageFont(34, 12);
   const { start, lines } = useMemo(() => {
     const parsed = read(problem.equation);
     if (!parsed.ok) throw new Error(parsed.error);
@@ -405,16 +406,13 @@ function Watch({ practice, read }: SpotProps) {
   };
 
   return (
-    <div
-      className={`eqv-root practice roomy eqv-spot${choosing ? " choosing" : ""}`}
-      style={{ fontSize: Math.max(12, height / 34) }}
-    >
+    <div className={`eqv-root practice roomy eqv-spot${choosing ? " choosing" : ""}`} style={{ fontSize: font }}>
       {!choosing && (
         <div className="eqv-main">
           {problem.story && <p className="eqv-story">{problem.story}</p>}
           <EquationView
             frame={{ eq: shown === 0 ? start : lines[shown - 1].result }}
-            baseFont={Math.min(64, height / 9)}
+            baseFont={Math.min(64, width / 6.5, height / 9)}
           />
           <div className="eqv-caption">
             <TexText className={shown === 0 ? "eqv-why" : undefined}>

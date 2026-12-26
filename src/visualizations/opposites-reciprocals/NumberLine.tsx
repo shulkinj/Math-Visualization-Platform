@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
+import { useStageSize } from "../../components/Stage";
 import { useTween } from "../../core/animation";
 import { C } from "../../theme/colors";
 import { numText, type Num } from "./logic";
 
-export const VB_W = 1000;
+const WIDE = 1000;
+/** On an upright phone the drawing covers less, so everything in it is bigger. */
+const UPRIGHT = 620;
+export const useSceneWidth = () => (useStageSize().tall ? UPRIGHT : WIDE);
 export const VB_H = 400;
 /** Height of the line itself in the drawing. */
 export const LINE_Y = 205;
@@ -47,8 +51,9 @@ export function NumberLine({ range, home, d = 1, label, onPick, view = [0, VB_H]
     }
   }, [r0, r1, reduced, loTo, hiTo, loSet, hiSet]);
 
+  const width = useSceneWidth();
   const svg = useRef<SVGSVGElement>(null);
-  const unit = (VB_W - 2 * PAD) / (hi - lo);
+  const unit = (width - 2 * PAD) / (hi - lo);
   const X = (v: number) => PAD + (v - lo) * unit;
 
   const pick = (e: React.PointerEvent) => {
@@ -69,7 +74,7 @@ export function NumberLine({ range, home, d = 1, label, onPick, view = [0, VB_H]
     <svg
       ref={svg}
       className={`wb-scene${onPick ? " wb-pickable" : ""}`}
-      viewBox={`0 ${view[0]} ${VB_W} ${view[1]}`}
+      viewBox={`0 ${view[0]} ${width} ${view[1]}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={label}
@@ -80,8 +85,8 @@ export function NumberLine({ range, home, d = 1, label, onPick, view = [0, VB_H]
       }}
       onPointerMove={(e) => e.buttons === 1 && pick(e)}
     >
-      <line x1={4} x2={VB_W - 4} y1={LINE_Y} y2={LINE_Y} stroke={C.WHITE} strokeWidth={2.5} />
-      {[4, VB_W - 4].map((x, i) => (
+      <line x1={4} x2={width - 4} y1={LINE_Y} y2={LINE_Y} stroke={C.WHITE} strokeWidth={2.5} />
+      {[4, width - 4].map((x, i) => (
         <path
           key={i}
           d={`M ${x + (i ? -11 : 11)} ${LINE_Y - 7} L ${x} ${LINE_Y} l ${i ? -11 : 11} 7`}

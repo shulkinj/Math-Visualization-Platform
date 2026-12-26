@@ -96,6 +96,8 @@ export interface VisualizationMeta {
   topic: string;
   tags?: string[];
   renderer: "2d" | "3d";
+  /** Changing the options is how you use this activity, so new student links show them unless the teacher says not to. */
+  optionsForStudents?: boolean;
 }
 
 export type ViewMode = "teacher" | "student";

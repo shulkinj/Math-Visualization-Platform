@@ -1,6 +1,6 @@
 import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
-import { Stage, useStageSize } from "../../components/Stage";
+import { Stage, useStageFont } from "../../components/Stage";
 import { defineVisualization } from "../../core/defineVisualization";
 import type { VisualizationProps } from "../../core/types";
 import { AddPanel } from "./AddPanel";
@@ -46,7 +46,7 @@ function WaysBack(props: Props) {
 }
 
 function Activity({ params: p, setParam, isLocked }: Props) {
-  const { height } = useStageSize();
+  const font = useStageFont(33, 11);
   const tab: Tab = (TABS as readonly string[]).includes(p.tab) ? p.tab : "add";
   const [homes, setHomes] = useState<{ add: Num[]; multiply: Num[] }>({ add: [], multiply: [] });
   const [found, setFound] = useState<Found>({});
@@ -60,7 +60,7 @@ function Activity({ params: p, setParam, isLocked }: Props) {
   const addHome = (which: "add" | "multiply") => (x: Num) => setHomes((h) => ({ ...h, [which]: [...h[which], x] }));
 
   return (
-    <div className="wb-root" style={{ fontSize: Math.max(11, height / 33) }}>
+    <div className="wb-root" style={{ fontSize: font }}>
       <div className="wb-page">
         {!isLocked("tab") && (
           <div className="wb-tabs" role="tablist" aria-label="Pages">

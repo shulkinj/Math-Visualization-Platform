@@ -7,13 +7,11 @@ interface ControlsProps {
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   isLocked: (key: string) => boolean;
-  /** Hide locked params instead of showing them read-only. */
-  hideLocked?: boolean;
 }
 
 /** A controls panel generated from a visualization's param schema. */
-export function Controls({ schema, values, onChange, isLocked, hideLocked }: ControlsProps) {
-  const entries = Object.entries(schema).filter(([k]) => !(hideLocked && isLocked(k)));
+export function Controls({ schema, values, onChange, isLocked }: ControlsProps) {
+  const entries = Object.entries(schema);
   if (entries.length === 0) return null;
   return (
     <section>

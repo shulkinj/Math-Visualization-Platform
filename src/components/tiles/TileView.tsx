@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import { Tex } from "../Tex";
+import { SvgTex } from "../Tex";
 import { tileColor } from "./boardLayout";
 import "./tiles.css";
 
@@ -24,6 +24,8 @@ export interface TileViewProps {
   dragging?: boolean;
   /** Extra invisible padding (user units) so small tiles are easy to grab. */
   hitPad?: number;
+  /** Bigger lettering, for when tiles are drawn small. */
+  roomyLabel?: boolean;
   /** Turns off the slide transition (while dragging). */
   instant?: boolean;
   ariaLabel?: string;
@@ -53,6 +55,7 @@ export function TileView({
   ghost,
   dragging,
   hitPad = 0,
+  roomyLabel,
   instant,
   ariaLabel,
   tabIndex,
@@ -67,7 +70,7 @@ export function TileView({
   const cls = ["tb-tile", ghost && "ghost", dragging && "dragging", instant && "instant", selected && "selected"]
     .filter(Boolean)
     .join(" ");
-  const font = Math.min(26, small * 0.42);
+  const font = roomyLabel ? Math.min(48, small * 0.62) : Math.min(26, small * 0.42);
   return (
     <g
       className={cls}
@@ -98,10 +101,10 @@ export function TileView({
         strokeWidth={warn ? 4 : 2.5}
         strokeDasharray={ghost || sign < 0 ? "6 5" : undefined}
       />
-      {!ghost && small >= 30 && (
+      {!ghost && small >= (roomyLabel ? 10 : 30) && (
         <foreignObject x={0} y={0} width={w} height={h} pointerEvents="none">
           <div className="tb-label" style={{ fontSize: font }}>
-            <Tex>{sign < 0 ? `-${label}` : label}</Tex>
+            <SvgTex>{sign < 0 ? `-${label}` : label}</SvgTex>
           </div>
         </foreignObject>
       )}

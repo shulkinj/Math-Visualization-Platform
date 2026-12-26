@@ -99,9 +99,12 @@ export function ScalarLine({
   const minus = (s: string) => s.replace("-", "−");
   const show = (v: number) => (moneyView ? fmtMoney(v) : minus(fmt(v)));
 
-  // Label fewer ticks when they'd run into each other. A line that fills the Stage always labels them all.
+  // Label fewer ticks when they'd run into each other.
+  const unit = width / (2 * span);
   const room = moneyView ? 40 : 28;
-  const every = height === undefined && !moneyView ? 1 : ([1, 2, 4].find((n) => (n * width) / (2 * span) >= room) ?? 6);
+  const every = [1, 2, 4].find((n) => n * unit >= room) ?? 6;
+  /** Words keep their size when the line is narrow, as on a phone, so they need more units between them and it. */
+  const off = Math.max(1, 26 / unit);
 
   const frozen = transform(op, shownK, 1) === undefined; // can't divide by 0
   const place = (x: number) => transform(op, shownK, x) ?? x;
@@ -129,14 +132,14 @@ export function ScalarLine({
           <g key={i}>
             <Line.Segment point1={[i, -h]} point2={[i, h]} color={zero ? C.WHITE : C.GREY} weight={zero ? 3 : 1.5} />
             {labelled && (
-              <Text x={i} y={zero ? -0.75 : -0.6} size={zero ? 17 : 13} color={zero ? C.WHITE : C.GREY}>
+              <Text x={i} y={off * (zero ? -0.75 : -0.6)} size={zero ? 17 : 13} color={zero ? C.WHITE : C.GREY}>
                 {moneyView ? fmtMoney(i) : String(i).replace("-", "−")}
               </Text>
             )}
           </g>
         );
       })}
-      <Text x={span - 1.6} y={0.65} size={14} color={C.GREY}>
+      <Text x={span - Math.max(1.6, 34 / unit)} y={off * 0.65} size={14} color={C.GREY}>
         {biggerLabel}
       </Text>
 
@@ -164,10 +167,10 @@ export function ScalarLine({
           {/* Live points */}
           <LinePoint x={pair.liveA} color={C.BLUE} onMove={drag(onMoveA)} />
           <LinePoint x={pair.liveB} color={C.GOLD} onMove={drag(onMoveB)} />
-          <Text x={pair.liveA} y={0.75} size={17} color={C.BLUE}>
+          <Text x={pair.liveA} y={off * 0.75} size={17} color={C.BLUE}>
             {moneyView ? `${names[0]} ${show(pair.liveA)}` : show(pair.liveA)}
           </Text>
-          <Text x={pair.liveB} y={-1.45} size={17} color={C.GOLD}>
+          <Text x={pair.liveB} y={off * -1.45} size={17} color={C.GOLD}>
             {moneyView ? `${names[1]} ${show(pair.liveB)}` : show(pair.liveB)}
           </Text>
         </>
@@ -182,7 +185,7 @@ export function ScalarLine({
             color={testPoint.color ?? C.YELLOW}
             onMove={readOnly ? undefined : testPoint.onMove}
           />
-          <Text x={testPoint.x} y={0.85} size={18} color={testPoint.color ?? C.YELLOW}>
+          <Text x={testPoint.x} y={off * 0.85} size={18} color={testPoint.color ?? C.YELLOW}>
             {testPoint.label ?? show(testPoint.x)}
           </Text>
         </>

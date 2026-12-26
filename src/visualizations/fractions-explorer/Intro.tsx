@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TexText } from "../../components/Tex";
-import { useStageSize } from "../../components/Stage";
+import { useStageFont, useStageSize } from "../../components/Stage";
 import { C } from "../../theme/colors";
 import { PiecePair, type PairBar } from "./PiecePair";
 import "./intro.css";
@@ -34,20 +34,21 @@ const STEPS = [
 
 /** A short tour of splitting and grouping. The student makes each move, then goes on to the puzzles. */
 export function Intro({ onClose }: { onClose: () => void }) {
-  const { height } = useStageSize();
+  const { tall } = useStageSize();
+  const font = useStageFont(30, 12);
   const [step, setStep] = useState(0);
   const mainButton = useRef<HTMLButtonElement>(null);
   useEffect(() => mainButton.current?.focus({ preventScroll: true }), []);
   const { title, text, button } = STEPS[step];
   const last = step === STEPS.length - 1;
-  const pair = { yTop: 75, yLow: 245, color: C.BLUE, textSize: 22 };
+  const pair = { yTop: 75, yLow: 245, color: C.BLUE, textSize: tall ? 38 : 22 };
 
   return (
     <div
       className="fx-intro"
       role="dialog"
       aria-label="How splitting and grouping work"
-      style={{ fontSize: Math.max(12, height / 30) }}
+      style={{ fontSize: font }}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <div className="fx-intro-top">
@@ -60,8 +61,29 @@ export function Intro({ onClose }: { onClose: () => void }) {
         <h2>{title}</h2>
         <TexText>{text}</TexText>
       </div>
-      <svg className="fx-scene" viewBox="0 0 1000 360" role="img" aria-label={title}>
-        {last ? (
+      <svg
+        className="fx-scene"
+        viewBox={tall ? (last ? "0 0 1000 950" : "0 0 1000 380") : "0 0 1000 360"}
+        role="img"
+        aria-label={title}
+      >
+        {last && tall ? (
+          // One above the other, so the words are big enough to read.
+          <>
+            <text x={520} y={34} textAnchor="middle" fill={C.WHITE} fontSize={42}>
+              Split: more, smaller pieces
+            </text>
+            <g transform="translate(0 40)">
+              <PiecePair {...pair} x={150} width={740} top={THIRDS} low={SIXTHS} k={2} smaller="low" />
+            </g>
+            <text x={520} y={474} textAnchor="middle" fill={C.WHITE} fontSize={42}>
+              Group: fewer, bigger pieces
+            </text>
+            <g transform="translate(0 480)">
+              <PiecePair {...pair} x={150} width={740} top={SIXTHS} low={AGAIN} k={2} smaller="top" />
+            </g>
+          </>
+        ) : last ? (
           <>
             <text x={270} y={24} textAnchor="middle" fill={C.WHITE} fontSize={26}>
               Split: more, smaller pieces

@@ -24,12 +24,14 @@ export function StepHistory({
   title = "Your path",
   className,
 }: StepHistoryProps) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Only the list: on a phone it's along the bottom of a page that shouldn't move.
+    const el = list.current;
+    el?.scrollTo({ top: el.scrollHeight, left: el.scrollWidth, behavior: "smooth" });
   }, [history.length]);
   return (
-    <aside className={`eqv-history${className ? ` ${className}` : ""}`} aria-label="Your steps">
+    <aside ref={list} className={`eqv-history${className ? ` ${className}` : ""}`} aria-label="Your steps">
       <div className="eqv-history-title">{title}</div>
       {history.map((s, i) => (
         <motion.button
@@ -46,7 +48,6 @@ export function StepHistory({
           <Tex>{equationTex(s.eq)}</Tex>
         </motion.button>
       ))}
-      <div ref={endRef} />
       {history.length > 1 && <p className="eqv-why eqv-history-tip">Click an earlier step to branch off from there.</p>}
     </aside>
   );

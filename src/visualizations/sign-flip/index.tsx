@@ -111,22 +111,12 @@ function SignFlip({ params: p, setParam, isLocked }: Props) {
 
   const overlay = (
     <>
-      <div
-        style={{
-          position: "absolute",
-          top: 16,
-          left: 20,
-          maxWidth: "46%",
-          background: "rgba(0,0,0,0.75)",
-          padding: "6px 12px",
-          borderRadius: 6,
-        }}
-      >
+      <div className="scene-note" style={{ maxWidth: "46%" }}>
         <RelationOverlay a={a} b={b} op={op} shownK={shownK} showLive={!frozen} />
         {p.showWhy && <p style={{ margin: "0.3em 0 0.2em", lineHeight: 1.4 }}>{caption(op, shownK)}</p>}
       </div>
       {!isLocked("k") && (
-        <div className="row" style={{ position: "absolute", bottom: 16, left: 20, flexWrap: "wrap" }}>
+        <div className="row scene-buttons">
           {PRESETS[op].map((target) => (
             <button
               key={target}

@@ -93,13 +93,14 @@ input[type="checkbox"] { accent-color: var(--blue); }
 .app-header h1 { font-size: 1.3rem; font-weight: normal; margin: 0; }
 .app-header .spacer { flex: 1; }
 
-.viewer { display: flex; flex-direction: column; height: 100%; }
+.viewer { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
 .viewer-body { flex: 1; display: flex; min-height: 0; }
 .viewer-prompt { padding: 0.6rem 1.2rem; color: var(--fg-dim); border-bottom: 1px solid var(--border); }
 
 .stage-wrap {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,7 +194,39 @@ input[type="checkbox"] { accent-color: var(--blue); }
   padding: 2rem;
 }
 
-@media (max-width: 800px) {
-  .viewer-body { flex-direction: column; }
-  .side-panel { width: 100%; border-left: 0; border-top: 1px solid var(--border); max-height: 45%; }
+.side-panel[hidden] { display: none; }
+.app-back { white-space: nowrap; }
+.options-toggle { font-size: 0.85rem; white-space: nowrap; }
+
+/* Exponents and fractions inside an SVG are shifted with margins. See SvgTex. */
+.svg-tex * { position: static !important; }
+foreignObject { overflow: visible; }
+
+/* ---- Phones, either way up, and small windows. Viewer.tsx uses the same sizes. ---- */
+@media (max-width: 800px), (max-height: 500px) {
+  .app-header { align-items: center; gap: 0.7rem; padding: 0.25rem 0.75rem; }
+  .viewer .app-header { min-height: 50px; }
+  .viewer .app-header h1 { flex: 0 1 auto; min-width: 0; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-topic { display: none; }
+  .options-toggle { min-height: 40px; }
+  .viewer-prompt { padding: 0.4rem 0.75rem; max-height: 5.5em; overflow-y: auto; }
+  /* An iPhone zooms the page in when you tap into a box with smaller text than this, and doesn't zoom back. */
+  .viewer :is(input, select, textarea) { font-size: max(16px, 1em) !important; }
+  /* The options slide over the activity, so it keeps its size and you can still see what a change does. */
+  .viewer-body { position: relative; }
+  .side-panel { position: absolute; z-index: 5; inset: 0 0 0 auto; box-shadow: 0 0 24px #000; }
 }
+@media (max-width: 800px) and (min-height: 501px) {
+  .side-panel { inset: auto 0 0; width: 100%; max-height: 55%; border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* ---- Words and buttons laid over a full-stage scene ---- */
+.scene-note { position: absolute; top: 16px; left: 20px; padding: 6px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.75); }
+.scene-buttons { position: absolute; bottom: 16px; left: 20px; right: 20px; flex-wrap: wrap; pointer-events: none; }
+.stage-overlay .scene-buttons > * { pointer-events: auto; }
+.tall .scene-note { top: 8px; left: 8px; max-width: calc(100% - 16px) !important; }
+@media (max-height: 500px) {
+  .scene-note { top: 4px; font-size: 0.75em; }
+}
+.tall .scene-buttons { left: 12px; right: 12px; justify-content: center; }
+.tall .scene-buttons button { min-height: 44px; }

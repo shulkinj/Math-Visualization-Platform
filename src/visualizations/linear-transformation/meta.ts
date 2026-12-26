@@ -7,4 +7,5 @@ export default defineMeta({
   topic: "Linear Algebra",
   tags: ["matrices", "vectors", "determinant"],
   renderer: "2d",
+  optionsForStudents: true,
 });

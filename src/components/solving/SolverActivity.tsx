@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Stage, TallStage, useStageSize } from "../Stage";
+import { Stage, TallStage, useStageFont, useStageSize } from "../Stage";
 import { TexText } from "../Tex";
 import { smooth } from "../../core/animation";
 import type { PracticeProps } from "../../core/practice";
@@ -90,11 +90,11 @@ function Shell({
   children,
   right,
 }: Props & { children: React.ReactNode; right?: React.ReactNode }) {
-  const { height } = useStageSize();
+  const font = useStageFont(31, 11);
   return (
     <div
       className={`eqv-root${practice ? " practice" : ""}${practice || kind.noun === "inequality" ? " roomy" : ""}`}
-      style={{ fontSize: Math.max(11, height / 31) }}
+      style={{ fontSize: font }}
     >
       <div className="eqv-top">
         {!isLocked("equation") && !practice && (
@@ -123,7 +123,7 @@ function Puzzle(props: Props & { start: Equation }) {
   const { kind, start, params: p, setParam, isLocked, practice } = props;
   const LEVELS = kind.levels;
   const Summary = start.rel ? InequalitySummary : SolutionSummary;
-  const { height } = useStageSize();
+  const { width, height } = useStageSize();
   const solver = useEquationSolver(start, { frameMs: FRAME_MS });
   const { history, moves, animating, done, caption } = solver;
   const problem = practice ? (practice.problem as SolvingProblem) : null;
@@ -229,7 +229,7 @@ function Puzzle(props: Props & { start: Equation }) {
           interactive={!animating && !done}
           structure={p.showStructure}
           status={solver.viewStatus}
-          baseFont={height / (start.rel ? 10 : 8.5)}
+          baseFont={Math.min(width / 6.5, height / (start.rel ? 10 : 8.5))}
           onPick={solver.pick}
         />
         <div className="eqv-caption" aria-live="polite">

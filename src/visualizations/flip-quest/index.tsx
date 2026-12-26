@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Stage, useStageSize } from "../../components/Stage";
+import { Stage, useStageFont } from "../../components/Stage";
 import { defineVisualization } from "../../core/defineVisualization";
 import { RAY_PROBLEMS, type ClaimId } from "../../core/numberline";
 import type { VisualizationProps } from "../../core/types";
@@ -51,7 +51,7 @@ function FlipQuest(props: Props) {
 }
 
 function Activity({ params: p, setParam, isLocked, mode: view, practice }: Props) {
-  const { height } = useStageSize();
+  const font = useStageFont(33, 13);
   const teacher = view === "teacher";
   // Shared links can hold values between the steps, so round them.
   const seed = Math.round(p.seed);
@@ -94,7 +94,7 @@ function Activity({ params: p, setParam, isLocked, mode: view, practice }: Props
     }
   };
   return (
-    <div className="fq-root" style={{ fontSize: Math.max(13, height / 33) }}>
+    <div className="fq-root" style={{ fontSize: font }}>
       {scene()}
     </div>
   );

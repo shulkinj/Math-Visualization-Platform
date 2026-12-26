@@ -35,7 +35,7 @@ function FunctionExplorer({ params: p, setParam, isLocked }: VisualizationProps<
   const graphColor = C[p.color];
 
   const overlay = (
-    <div style={{ position: "absolute", top: 16, left: 20, background: "rgba(0,0,0,0.75)", padding: "6px 12px", borderRadius: 6 }}>
+    <div className="scene-note">
       <Tex block>{`f(x) = \\color{${graphColor}}{${tex}}`}</Tex>
       {p.showTangent && <Tex block>{`f'(\\color{${C.YELLOW}}{${fmt(p.x0)}}) = ${fmt(slope)}`}</Tex>}
       {!compiled.ok && <div className="control-error">{compiled.error}</div>}

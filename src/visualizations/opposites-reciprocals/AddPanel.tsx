@@ -17,7 +17,7 @@ import {
   windowFor,
   type Num,
 } from "./logic";
-import { Dot, HOME, Hops, hopper, LINE_Y, NumberLine, signColor, Tag, VB_W } from "./NumberLine";
+import { Dot, HOME, Hops, hopper, LINE_Y, NumberLine, signColor, Tag, useSceneWidth } from "./NumberLine";
 import { step, usePlayhead } from "./playhead";
 import { Page, Starts, Stepper, type PanelProps } from "./shared";
 
@@ -202,7 +202,7 @@ function Chips({ x, units, t }: { x: Num; units: number; t: number }) {
   const pairs = Math.sign(x.n) * Math.sign(units) < 0 ? Math.min(count, others) : 0;
   const gap = 58;
   const cols = Math.max(count, others, 1);
-  const left = VB_W / 2 - ((cols - 1) * gap) / 2;
+  const left = useSceneWidth() / 2 - ((cols - 1) * gap) / 2;
   const meet = step(t, 0.1, 0.8);
   const gone = step(t, 1.1, 0.9);
   const row = (n: number, sign: number, top: boolean) =>

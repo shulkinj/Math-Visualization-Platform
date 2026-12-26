@@ -255,3 +255,160 @@
 .tr-walk-done {
   color: var(--green);
 }
+
+.tr-board {
+  position: absolute;
+  inset: 0;
+}
+
+/* These only matter on an upright phone. Everywhere else they lay out as if they weren't there. */
+.tr-say,
+.tr-sheet:not([hidden]) {
+  display: contents;
+}
+
+/* ---- upright phones: words on top, then the board with its tray along the bottom, then a row of buttons.
+   The words and buttons keep the same room whatever they say, so the tiles never move or change size. Anything
+   longer covers the board instead. ---- */
+.tall .tr-root {
+  padding-bottom: 57px;
+  display: flex;
+  flex-direction: column;
+}
+/* The arrows are drawn over everything. */
+.tall .tr-arrows {
+  z-index: 1;
+}
+.tall .tr-top,
+.tall .tr-board {
+  position: relative;
+  inset: auto;
+}
+.tall .tr-top {
+  order: 0;
+  padding: 0.6em 0.75em 0.3em;
+}
+.tall .tr-board {
+  order: 1;
+  flex: 1;
+  min-height: 0;
+}
+.tall .tr-side {
+  inset: auto 0 0;
+  z-index: 3;
+  gap: 0;
+  max-height: 65%;
+  padding: 0;
+  overflow: visible;
+  background: var(--bg);
+  font-size: 1em;
+}
+.tall .tr-sheet:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.8em 0.75em;
+  background: var(--panel);
+  border-top: 1px solid var(--blue);
+  box-shadow: 0 -10px 24px #000;
+}
+.tall .tr-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  height: 57px;
+  padding: 0 0.75em;
+  border-top: 1px solid var(--border);
+}
+.tall .tr-actions button {
+  padding: 0.2em 0.6em;
+  white-space: nowrap;
+}
+.tall .tr-fold {
+  margin-left: auto;
+}
+.tall .tr-row button,
+.tall .tr-side button,
+.tall .tr-examples {
+  min-height: 40px;
+}
+.tall .tr-examples {
+  flex: 1;
+  min-width: 7em;
+}
+.tall .tr-levels {
+  flex-wrap: wrap;
+}
+.tall .tr-level {
+  width: 40px;
+}
+/* One wrapping row: the mode and example, then the expression with Undo beside it, then the message. */
+.tall .tr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+}
+.tall .tr-row {
+  display: contents;
+}
+.tall .tr-poly {
+  order: 1;
+  flex: 1 1 45%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.3em;
+  /* Two lines of this are as tall as the buttons beside it. */
+  font-size: 1.2em;
+  line-height: 1.1;
+}
+/* Starts a new row. */
+.tall .tr-spacer {
+  order: 1;
+  flex: 0 0 100%;
+}
+.tall .tr-row > button {
+  order: 2;
+  padding: 0.2em 0.4em;
+}
+.tall .tr-tabs button {
+  padding: 0.2em 0.55em;
+}
+.tall .tr-message {
+  display: block;
+  max-width: none;
+  background: var(--bg);
+}
+.tall .tr-say {
+  order: 3;
+  display: block;
+  flex: 0 0 100%;
+  height: 4.05em;
+  /* The arrows pass behind it. */
+  position: relative;
+  z-index: 2;
+}
+.tall .tr-table {
+  align-self: center;
+}
+
+/* ---- a phone on its side ---- */
+@media (max-height: 500px) {
+  .tr-root .tr-row button:not(.tr-level),
+  .tr-root .tr-side button {
+    min-height: 32px;
+  }
+  .tr-root .tr-side {
+    top: 70%;
+    gap: 0.3em;
+  }
+  .tr-root .tr-actions button {
+    padding: 0.2em 0.5em;
+  }
+}

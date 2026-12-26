@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Tex } from "../../components/Tex";
+import { SvgTex } from "../../components/Tex";
 import { smooth } from "../../core/animation";
 import { C } from "../../theme/colors";
 import { Bar, BAR_H } from "./Bar";
@@ -133,7 +133,7 @@ export function PiecePair({ x, width, yTop, yLow, top, low, k, smaller, color, s
             </Note>
             <foreignObject x={x - 90} y={0} width={76} height={BAR_H}>
               <div className="fx-label fx-label-pair">
-                <Tex>{fracTex(f, color)}</Tex>
+                <SvgTex>{fracTex(f, color)}</SvgTex>
               </div>
             </foreignObject>
             <Bar f={f} x={x} y={0} unitW={unitW} color={color} units={units} />

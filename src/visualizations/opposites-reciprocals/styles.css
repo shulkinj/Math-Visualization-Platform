@@ -287,3 +287,31 @@
   display: block;
   color: var(--green);
 }
+
+/* ---- upright phones: the notebook goes under the page, and everything scrolls together ---- */
+.tall .wb-root {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  overflow-y: auto;
+}
+.tall .wb-main {
+  flex: 1 0 190px;
+}
+.tall .wb-book {
+  border-left: 0;
+  border-top: 1px solid var(--border);
+  overflow: visible;
+}
+.tall .wb-tabs button {
+  flex: 1;
+  padding: 0.25em;
+}
+.tall .wb-starts form {
+  margin-left: 0;
+}
+.tall .wb-root button {
+  min-height: 40px;
+}
+.tall .wb-starts > button {
+  min-width: 40px;
+}

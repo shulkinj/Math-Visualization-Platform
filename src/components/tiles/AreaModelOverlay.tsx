@@ -1,5 +1,5 @@
 import { displaySizes, L, type Len, type Sym, type TileSystem } from "../../core/tiles";
-import { Tex } from "../Tex";
+import { SvgTex } from "../Tex";
 import { UNIT } from "./boardLayout";
 import "./tiles.css";
 
@@ -18,13 +18,15 @@ export interface AreaModelOverlayProps {
   y: number;
   /** "model" labels every partial product; "outline" just draws the grid of pieces (for hints). */
   variant?: "model" | "outline";
+  /** Biggest size for the labels, in user units. */
+  font?: number;
 }
 
 /**
  * The area model: the rectangle w × h cut into one cell per pair of pieces,
  * each labelled with its partial product (x·x = x², x·1 = x, 1·1 = 1).
  */
-export function AreaModelOverlay({ system, w, h, x, y, variant = "model" }: AreaModelOverlayProps) {
+export function AreaModelOverlay({ system, w, h, x, y, variant = "model", font = 15 }: AreaModelOverlayProps) {
   const sizes = displaySizes(system);
   const cols = L.pieces(w, system.basis);
   const rows = L.pieces(h, system.basis);
@@ -59,8 +61,8 @@ export function AreaModelOverlay({ system, w, h, x, y, variant = "model" }: Area
             const tex = full ? `${c.s} \\cdot ${r.s} = ${productTex(c.s, r.s)}` : productTex(c.s, r.s);
             return (
               <foreignObject key={`${i}-${j}`} x={c.at} y={r.at} width={c.size} height={r.size}>
-                <div className="tb-area-label" style={{ fontSize: Math.min(15, r.size * 0.45, c.size * 0.45) }}>
-                  <Tex>{tex}</Tex>
+                <div className="tb-area-label" style={{ fontSize: Math.min(font, r.size * 0.45, c.size * 0.45) }}>
+                  <SvgTex>{tex}</SvgTex>
                 </div>
               </foreignObject>
             );

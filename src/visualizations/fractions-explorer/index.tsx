@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Stage, useStageSize } from "../../components/Stage";
+import { Stage, useStageFont } from "../../components/Stage";
 import { Tex, TexText } from "../../components/Tex";
 import { smooth } from "../../core/animation";
 import { defineVisualization } from "../../core/defineVisualization";
@@ -118,10 +118,10 @@ function Shell({
   right,
   aside,
 }: Props & { topic: Topic | null; children: React.ReactNode; right?: React.ReactNode; aside?: React.ReactNode }) {
-  const { height } = useStageSize();
+  const font = useStageFont(33, 11);
   const shown = topic ?? "add";
   return (
-    <div className={`fx-root${practice ? " practice" : ""}`} style={{ fontSize: Math.max(11, height / 33) }}>
+    <div className={`fx-root${practice ? " practice" : ""}`} style={{ fontSize: font }}>
       <div className="fx-top">
         {!isLocked("problem") && !practice && (
           <>
@@ -627,12 +627,14 @@ function History({
   onPick: (i: number) => void;
   disabled: boolean;
 }) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Only the list: on a phone it's along the bottom of a page that shouldn't move.
+    const el = list.current;
+    el?.scrollTo({ top: el.scrollHeight, left: el.scrollWidth, behavior: "smooth" });
   }, [history.length]);
   return (
-    <aside className="fx-history" aria-label="Your steps">
+    <aside ref={list} className="fx-history" aria-label="Your steps">
       <div className="fx-history-title">Your path</div>
       {history.map((h, i) => (
         <motion.button
@@ -649,7 +651,6 @@ function History({
           <Tex>{stateTex(problem, h.state, COLORS)}</Tex>
         </motion.button>
       ))}
-      <div ref={endRef} />
       {history.length > 1 && (
         <p className="fx-why fx-history-tip">Click an earlier step to try a different path from there.</p>
       )}

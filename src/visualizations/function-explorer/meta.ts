@@ -7,4 +7,5 @@ export default defineMeta({
   topic: "Calculus",
   tags: ["derivatives", "graphs", "tangent line"],
   renderer: "2d",
+  optionsForStudents: true,
 });

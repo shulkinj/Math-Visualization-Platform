@@ -1,6 +1,6 @@
 import { MotionConfig } from "motion/react";
 import { useMemo } from "react";
-import { Stage, useStageSize } from "../../components/Stage";
+import { Stage, useStageFont } from "../../components/Stage";
 import { defineVisualization } from "../../core/defineVisualization";
 import {
   decodePattern,
@@ -76,7 +76,7 @@ function VisualPatterns(props: Props) {
 }
 
 function Activity({ params: p, setParam, isLocked, mode: view }: Props) {
-  const { height } = useStageSize();
+  const font = useStageFont(36, 15);
   // Links can carry values between the steps.
   const ask = Math.round(p.figureToAsk);
   const custom = p.pattern === "custom" ? p.custom : "";
@@ -124,7 +124,7 @@ function Activity({ params: p, setParam, isLocked, mode: view }: Props) {
   };
 
   return (
-    <div className="vp-root" style={{ fontSize: Math.max(15, height / 36) }}>
+    <div className="vp-root" style={{ fontSize: font }}>
       {screen()}
     </div>
   );
