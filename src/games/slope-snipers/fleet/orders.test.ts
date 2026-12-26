@@ -213,7 +213,15 @@ const CROSS: Point = [-2, 7]; // on Ana's 3/2 and Ben's −1
 
 function setUp(config: object = {}) {
   let state = game.init({
-    config: { ...defaultsOf(game.config), ruleset: "fleet", timer: "off", tutorial: false, ...config },
+    config: {
+      ...defaultsOf(game.config),
+      ruleset: "fleet",
+      timer: "off",
+      tutorial: false,
+      scanSides: false,
+      treasure: 0,
+      ...config,
+    },
     players: ["ana", "ben", "cam"].map((id) => ({ id, name: id })),
     now: 0,
     rng: mulberry32(3),

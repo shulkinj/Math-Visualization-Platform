@@ -11,3 +11,5 @@ export * from "./line";
 export * from "./random";
 export * from "./equation";
 export * from "./direction";
+export * from "./halfplane";
+export * from "./placement";

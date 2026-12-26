@@ -5,5 +5,5 @@ export { useFx, type Fx } from "./context";
 export { FxStage } from "./FxStage";
 export { LOOKS, lookOfSeat } from "./looks";
 export { flyFrom, useFrameTimes } from "./motion";
-export { play, setSound, soundOn, type SoundName } from "./sound";
+export { play, record, setSound, SOUND_NAMES, soundOn, type SoundName } from "./sound";
 export { SoundButton } from "./SoundButton";

@@ -2,14 +2,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Avatar, flyFrom, play, useFx } from "../../components/fx";
 import { Tex } from "../../components/Tex";
-import { mustParse, render } from "../../core/math/expr";
+import { mustParse, render, renderMarked } from "../../core/math/expr";
+import { nodeAt } from "./disguise";
 import type { Beat, Who } from "./reveal";
+import { ChipsSpot, Crossing } from "./Twists";
 import type { CardView, PlayerView } from "./views";
 
 /** "Ava & Ben, Brave Otter and Calm Fox" */
 export const listNames = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+export const signed = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x)}`;
 export const letterOf = (i: number) => String.fromCharCode(65 + i);
 /** For CSS: when something starts (seconds) and its place in a sequence. */
 export const at = (seconds: number, i = 0) => ({ "--at": `${seconds}s`, "--i": i }) as CSSProperties;
@@ -17,9 +20,23 @@ export const at = (seconds: number, i = 0) => ({ "--at": `${seconds}s`, "--i": i
 const letterIn = (text: string) => /[a-z]/i.exec(text)?.[0] ?? "x";
 export const texOf = (text: string) => render(mustParse(text, letterIn(text))).tex;
 
+/** With one symbol in red: the part at `path` that was tampered with. */
+function markedTex(text: string, path: string) {
+  const e = mustParse(text, letterIn(text));
+  return renderMarked(e, nodeAt(e, path)).tex;
+}
+
 /** An expression in the game's one style. */
-export function Expression({ text, className }: { text: string; className?: string }) {
-  const tex = useMemo(() => texOf(text), [text]);
+export function Expression({
+  text,
+  path = null,
+  className,
+}: {
+  text: string;
+  path?: string | null;
+  className?: string;
+}) {
+  const tex = useMemo(() => (path === null ? texOf(text) : markedTex(text, path)), [text, path]);
   return (
     <span className={className} role="math" aria-label={text}>
       <Tex>{tex}</Tex>
@@ -54,7 +71,7 @@ export function Assembling({ text }: { text: string }) {
         },
       );
     });
-    const ticks = symbols.map((_, i) => setTimeout(() => play("pop"), 700 + i * 110));
+    const ticks = symbols.map((_, i) => setTimeout(() => play("pop", i), 700 + i * 110));
     return () => {
       running.forEach((r) => r.cancel());
       ticks.forEach(clearTimeout);
@@ -130,13 +147,57 @@ export function Dealing({ count }: { count: number }) {
 }
 
 /** Long expressions get smaller type, so every card stays the same size. */
-const sizeFor = (text: string) => (text.length > 26 ? "fe-tiny" : text.length > 15 ? "fe-small" : "");
+const sizeFor = (text: string) =>
+  text.length > 26 ? "fe-tiny" : text.length > 15 ? "fe-small" : text.length > 9 ? "fe-snug" : "";
 
-export function CardFace({ text, index, children }: { text: string; index: number; children?: ReactNode }) {
+/** Shrinks a card's expression until it fits. The class above is a good first guess, but phones differ. */
+function useFit(text: string) {
+  const letter = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const words = letter.current?.nextElementSibling as HTMLElement | null;
+    const card = letter.current?.parentElement;
+    if (!words || !card) return;
+    let width = 0;
+    const fit = () => {
+      width = card.clientWidth;
+      words.style.fontSize = "";
+      const room = width - 16;
+      const wide = words.offsetWidth;
+      if (room > 0 && wide > room)
+        words.style.fontSize = `${(parseFloat(getComputedStyle(words).fontSize) * room) / wide}px`;
+    };
+    fit();
+    let live = true;
+    void document.fonts?.ready.then(() => live && fit());
+    if (typeof ResizeObserver === "undefined") return () => void (live = false);
+    const watch = new ResizeObserver(() => card.clientWidth !== width && fit());
+    watch.observe(card);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [text]);
+  return letter;
+}
+
+export function CardFace({
+  text,
+  index,
+  path,
+  children,
+}: {
+  text: string;
+  index: number;
+  path?: string | null;
+  children?: ReactNode;
+}) {
+  const letter = useFit(text);
   return (
     <>
-      <span className="fe-letter">{letterOf(index)}</span>
-      <Expression text={text} className={`fe-words ${sizeFor(text)}`} />
+      <span ref={letter} className="fe-letter">
+        {letterOf(index)}
+      </span>
+      <Expression text={text} path={path} className={`fe-words ${sizeFor(text)}`} />
       {children}
     </>
   );
@@ -151,18 +212,35 @@ export function Names({ people }: { people: Who[] }) {
 }
 
 const COMBO = ["", "", "DOUBLE FOOL", "TRIPLE FOOL", "QUADRUPLE FOOL"];
-const listNumbers = (xs: number[]) => xs.map((x) => `x = ${x < 0 ? "−" : ""}${Math.abs(x)}`).join(" and ");
+const listNumbers = (xs: number[]) => xs.map((x) => `x = ${signed(x)}`).join(" and ");
+
+type CardBeat = Extract<Beat, { card: number }>;
+const VERDICT = { real: "TRUE", true: "TRUE", fake: "FAKE", lie: "IMPOSTER" } as const;
+/** The card everyone was looking for: the true one, or the lie. */
+const isGoal = (b: CardBeat) => b.k === "real" || b.k === "lie";
 
 /**
  * The show. A strip of all the cards, and one card at a time in the spotlight. Each beat is a finished picture;
  * the animation only decides how it arrives. `me` marks the viewer's own part.
  */
-export function Reveal({ cards, beats, me }: { cards: CardView[]; beats: Beat[]; me?: number }) {
+export function Reveal({
+  cards,
+  beats,
+  prompt,
+  me,
+  truths,
+}: {
+  cards: CardView[];
+  beats: Beat[];
+  prompt: string;
+  me?: number;
+  truths?: true;
+}) {
   const latest = beats.at(-1);
-  const shown = new Map(beats.flatMap((b) => (b.k === "drum" ? [] : [[b.card, b] as const])));
-  const over = latest?.k === "real";
+  const shown = new Map(beats.flatMap((b) => ("card" in b ? [[b.card, b] as const] : [])));
+  const over = [...shown.values()].some((b) => b.k === "real");
   return (
-    <div className="fe-reveal">
+    <div className={`fe-reveal ${truths ? "fe-truths" : ""}`}>
       <ol className={`fe-strip ${over ? "fe-over" : ""}`}>
         {cards.map((c, i) => {
           const b = shown.get(i);
@@ -174,7 +252,7 @@ export function Reveal({ cards, beats, me }: { cards: CardView[]; beats: Beat[];
               <CardFace text={c.text} index={i} />
               {b && (
                 <span className="fe-verdict">
-                  {b.k === "real" ? "TRUE" : "FAKE"} · {b.voters.length} {b.voters.length === 1 ? "vote" : "votes"}
+                  {VERDICT[b.k]} · {b.voters.length} {b.voters.length === 1 ? "vote" : "votes"}
                 </span>
               )}
             </li>
@@ -183,8 +261,9 @@ export function Reveal({ cards, beats, me }: { cards: CardView[]; beats: Beat[];
       </ol>
       <div className="fe-spot">
         {latest?.k === "drum" && <Drumroll />}
-        {latest && latest.k !== "drum" && (
-          <Spotlight key={latest.card} beat={latest} text={cards[latest.card].text} me={me} />
+        {latest?.k === "chips" && <ChipsSpot beat={latest} me={me} />}
+        {latest && "card" in latest && (
+          <Spotlight key={latest.card} beat={latest} text={cards[latest.card].text} prompt={prompt} me={me} />
         )}
       </div>
     </div>
@@ -192,11 +271,8 @@ export function Reveal({ cards, beats, me }: { cards: CardView[]; beats: Beat[];
 }
 
 function Drumroll() {
-  useEffect(() => {
-    let n = 0;
-    const t = setInterval(() => (n++ < 16 ? play("tick") : clearInterval(t)), 130);
-    return () => clearInterval(t);
-  }, []);
+  // Cut short if the teacher moves on before the crash.
+  useEffect(() => play("drumroll"), []);
   return (
     <p className="fe-drum" role="status">
       Who fooled whom?
@@ -207,20 +283,24 @@ function Drumroll() {
 const FIRST_COIN = 1.5;
 const EACH_COIN = 0.22;
 
-function Spotlight({ beat, text, me }: { beat: Exclude<Beat, { k: "drum" }>; text: string; me?: number }) {
+function Spotlight({ beat, text, prompt, me }: { beat: CardBeat; text: string; prompt: string; me?: number }) {
   const card = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
   const coins = useRef<HTMLUListElement>(null);
   const fx = useFx();
-  const real = beat.k === "real";
-  const house = beat.k === "fake" && beat.house;
+  const real = isGoal(beat);
+  const lie = beat.k === "lie";
+  const house = "house" in beat && beat.house;
+  const authors = "authors" in beat ? beat.authors : [];
+  const liars = (beat.k === "fake" && beat.voters.length > 0 && beat.liars) || [];
   const votes = beat.voters.length;
   const landed = FIRST_COIN + votes * EACH_COIN;
   const each = real ? beat.points : votes ? beat.points / votes : 0;
 
-  const start = useRef({ fx, votes, real, house });
+  const verdict = lie ? "glitch" : real ? "fanfare" : house ? "shrug" : beat.k === "true" ? "ding" : "fake";
+  const start = useRef({ fx, votes, real, house, verdict, liars: liars.length } as const);
   useLayoutEffect(() => {
-    const { fx: f, votes: n, real: isReal, house: isHouse } = start.current;
+    const { fx: f, votes: n, real: isReal, house: isHouse, verdict: sound, liars: perfect } = start.current;
     const flights: Animation[] = [];
     const from = tray.current?.getBoundingClientRect();
     if (!f.calm && from)
@@ -229,15 +309,22 @@ function Spotlight({ beat, text, me }: { beat: Exclude<Beat, { k: "drum" }>; tex
     const later = (s: number, what: () => void) => setTimeout(what, s * 1000);
     const timers = [
       later(0.1, () => play("whoosh")),
-      later(0.6, () => play(isHouse ? "tick" : isReal ? "fanfare" : "stamp")),
-      ...Array.from({ length: n }, (_, i) => later(FIRST_COIN + i * EACH_COIN + 0.55, () => play("coin"))),
+      later(0.6, () => play(sound)),
+      ...Array.from({ length: n }, (_, i) => later(FIRST_COIN + i * EACH_COIN + 0.55, () => play("coin", i))),
     ];
     if (isReal) timers.push(later(0.6, () => f.burst(card.current, { count: 40, speed: 460 })));
     else if (n && !isHouse)
       timers.push(
         later(FIRST_COIN + n * EACH_COIN + 0.5, () => {
-          play("thud");
+          play("rimshot");
           f.burst(card.current, { count: Math.min(44, 8 + n * 9), colors: "party", speed: 240 + n * 45 });
+        }),
+      );
+    if (perfect)
+      timers.push(
+        later(FIRST_COIN + n * EACH_COIN + 1.1, () => {
+          play("liar");
+          f.burst(card.current, { count: 30, speed: 380 });
         }),
       );
     return () => {
@@ -247,33 +334,50 @@ function Spotlight({ beat, text, me }: { beat: Exclude<Beat, { k: "drum" }>; tex
   }, []);
 
   return (
-    <div className={`fe-focus ${real ? "fe-true" : house ? "fe-house" : "fe-fake"}`}>
+    <div
+      className={`fe-focus ${lie ? "fe-lie" : beat.k === "true" ? "fe-honest" : real ? "fe-true" : house ? "fe-house" : "fe-fake"}`}
+    >
       <div className="fe-focus-main">
         <div ref={card} className="fe-card fe-big">
-          <CardFace text={text} index={beat.card} />
+          <CardFace text={text} index={beat.card} path={lie ? beat.edit.path : null} />
           <span className="fe-stamp" style={at(0.6)}>
-            {real ? "TRUE" : "FAKE"}
+            {VERDICT[beat.k]}
           </span>
         </div>
         <div className="fe-story">
           <p className="fe-by" style={at(0.95)}>
-            {real ? (
+            {lie ? (
+              <>It started out true. One change: {beat.edit.say}.</>
+            ) : real ? (
               "This one is always equal."
             ) : house ? (
-              "A classic mistake nobody here wrote."
+              beat.k === "true" ? (
+                "Always equal. The game wrote this one."
+              ) : (
+                "A classic mistake nobody here wrote."
+              )
             ) : (
               <>
-                written by <Names people={(beat as { authors: Who[] }).authors} />
-                {me !== undefined && beat.authors.some((a) => a.seat === me) && <strong> That's you!</strong>}
+                written by <Names people={authors} />
+                {me !== undefined && authors.some((a) => a.seat === me) && <strong> That's you!</strong>}
               </>
             )}
           </p>
-          {beat.k === "fake" && beat.authors.length > 1 && (
+          {lie && (
+            <p className="fe-badge" style={at(1.2)}>
+              Before: <Expression text={beat.edit.was} />
+            </p>
+          )}
+          {authors.length > 1 && (
             <p className="fe-badge" style={at(1.2)}>
               🧠 Great minds fool alike
             </p>
           )}
-          <ul ref={coins} className="fe-coins" aria-label={real ? "Found the truth" : "Fooled"}>
+          <ul
+            ref={coins}
+            className="fe-coins"
+            aria-label={lie ? "Found the imposter" : real ? "Found the truth" : "Fooled"}
+          >
             {beat.voters.map((v, i) => (
               <li key={v.seat} className={v.seat === me ? "fe-me" : ""}>
                 <Avatar seat={v.seat} />
@@ -285,7 +389,11 @@ function Spotlight({ beat, text, me }: { beat: Exclude<Beat, { k: "drum" }>; tex
                 )}
               </li>
             ))}
-            {votes === 0 && <li className="hint">{real ? "Nobody found it!" : "Nobody fell for it."}</li>}
+            {votes === 0 && (
+              <li className="hint">
+                {real ? "Nobody found it!" : beat.k === "true" ? "Nobody accused it." : "Nobody fell for it."}
+              </li>
+            )}
           </ul>
           {!real && !house && votes > 1 && (
             <p className="fe-combo" style={at(landed + 0.5)}>
@@ -294,6 +402,15 @@ function Spotlight({ beat, text, me }: { beat: Exclude<Beat, { k: "drum" }>; tex
           )}
         </div>
       </div>
+      {beat.k === "fake" && liars.length > 0 && (
+        <div className="fe-perfect" style={at(landed + 0.6)}>
+          <strong>PERFECT LIAR</strong>
+          <span>
+            {listNames(liars.map((l) => l.name))} hit the target: +{beat.extra} more{liars.length > 1 && " each"}
+          </span>
+          <Crossing fake={text} truth={prompt} x={liars[0].x} />
+        </div>
+      )}
       {beat.k === "fake" && beat.agree.length > 0 && (
         <p className="fe-badge" style={at(landed + 0.6)}>
           🦊 Sneaky: it matches the truth at {listNumbers(beat.agree)}
@@ -330,8 +447,23 @@ export function CountUp({ from, to, delay = 700 }: { from: number; to: number; d
   return calm ? to : shown;
 }
 
-export const QUESTION = "Write a FAKE that LOOKS equal to this but isn't.";
+export const questionFor = (v: Pick<PlayerView, "truths">) =>
+  v.truths ? "Write something EQUAL to this that LOOKS different." : "Write a FAKE that LOOKS equal to this but isn't.";
+
+/** Above the cards while voting. */
+export function Ask({ view }: { view: Pick<PlayerView, "truths" | "prompt"> }) {
+  return (
+    <div className="fe-ask">
+      {view.truths ? "Which card is the IMPOSTER? The others always equal" : "Which one is always equal to"}{" "}
+      <Expression text={view.prompt.text} className="fe-prompt" />
+    </div>
+  );
+}
 
 export function Double({ view }: { view: Pick<PlayerView, "double" | "rounds"> }) {
-  return view.double && view.rounds > 1 ? <span className="fe-double">Double Trouble ×2</span> : null;
+  return view.double && view.rounds > 1 ? (
+    <span className="fe-double">
+      <span className="fe-long">Double Trouble </span>×2
+    </span>
+  ) : null;
 }

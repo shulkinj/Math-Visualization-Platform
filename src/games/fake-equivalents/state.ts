@@ -1,11 +1,29 @@
 /** What the game remembers. Everything survives JSON. */
 import type { Category, Mistake } from "./bank";
+import type { Skill } from "./bots";
+import type { Challenge } from "./challenges";
+import type { Tamper } from "./disguise";
+import type { MechanicId, RoundPlan } from "./schedule";
 
-export type Phase = "show" | "write" | "build" | "vote" | "reveal" | "proof" | "scores" | "debrief" | "over";
+export type Phase =
+  /** A new twist is explained. Only in rounds that have one. */
+  | "intro"
+  /** The standings before a last round with wagers. */
+  | "stakes"
+  | "show"
+  | "write"
+  | "build"
+  | "vote"
+  | "reveal"
+  | "proof"
+  | "scores"
+  | "debrief"
+  | "over";
 
 /** Wrong tries a player gets each round, for fakes that turn out to be true. */
 export const TRIES = 3;
-export const POINTS = { fool: 2, truth: 3 } as const;
+/** `liar` is on top of `fool`, for a fake that hits its match-point target. */
+export const POINTS = { fool: 2, liar: 1, truth: 3 } as const;
 /** The numbers fakes are compared on, and the ones the test tool offers. */
 export const RANGE = [-5, 5] as const;
 
@@ -20,6 +38,7 @@ export interface Settings {
   tests: number;
   hints: boolean;
   autoAdvance: boolean;
+  maxWager: number;
 }
 
 /** A prompt chosen for this game, with everything already in the one display style. */
@@ -38,6 +57,8 @@ export interface Player {
   name: string;
   teamId?: string;
   bot?: true;
+  /** Practice bots only. */
+  skill?: Skill;
   /** Counts up from 0 and is never reused. It picks their shape and color. */
   seat: number;
   here: boolean;
@@ -54,25 +75,39 @@ export interface Player {
   streak: number;
   /** Their fake that fooled the most people. */
   best: { text: string; votes: number } | null;
+  /** How many more match-point targets than constraint cards they've been dealt. */
+  lead?: number;
+  /** They have used their one free swap. */
+  swapped?: true;
 }
 
 export interface Entry {
   triesLeft: number;
   /** The last fake that was turned away for being true, and how many there were. */
   rejected: { n: number; text: string } | null;
+  /** What they've handed in. In a truths round it's a disguise: true, but written another way. */
   fake: string | null;
   /** Whole numbers where the fake matches the truth. */
   agree: number[];
   locked: boolean;
+  challenge?: Challenge;
+  /** Their fake matches the truth at their target. */
+  hit?: boolean;
 }
 
 export interface Card {
   text: string;
-  kind: "real" | "fake" | "house";
+  /**
+   * In a fake round there's one real card among players' fakes and the game's own (house). In a truths round there's
+   * one lie among true cards. A true card with no authors is the game's own.
+   */
+  kind: "real" | "fake" | "house" | "true" | "lie";
   authors: string[];
   /** Where it is in the prompt's list of mistakes, or -1. */
   mistake: number;
   agree: number[];
+  /** How the lie was made. */
+  tamper?: Tamper;
 }
 
 export interface Pod {
@@ -86,6 +121,8 @@ export interface Ballot {
   card: number | null;
   locked: boolean;
   tests: number[];
+  /** Chips bet on the vote, in rounds with wagers. */
+  wager?: number;
 }
 
 export interface FakeRecord {
@@ -108,6 +145,12 @@ export interface RoundRecord {
   fakes: FakeRecord[];
   /** The game's own fakes that someone fell for. */
   house: { text: string; votes: number }[];
+  /** Set for a round of Two Truths and a Lie. `found` then counts votes for the imposter. */
+  truths?: {
+    /** One for each voting group. */
+    lies: { text: string; was: string; say: string }[];
+    cards: { text: string; names: string[]; votes: number }[];
+  };
 }
 
 export interface State {
@@ -126,9 +169,22 @@ export interface State {
   gains: Record<string, number>;
   history: RoundRecord[];
   calm: boolean;
+  /** Which twists are on in each round. */
+  plan: RoundPlan[];
+  /** For dealing challenges and for the bots, so they don't depend on when things happen. */
+  seed: number;
+  /** When each practice bot will act next. */
+  wake: Record<string, number>;
 }
 
 export const promptOf = (s: State): RoundPrompt => s.prompts[s.round - 1];
+export const planOf = (s: State): RoundPlan => s.plan[s.round - 1];
+export const isTruths = (s: State) => planOf(s).kind === "truths";
+/** The card voters are looking for. */
+export const isTarget = (card: Card) => card.kind === "real" || card.kind === "lie";
+/** Twists explained before this player came. */
+export const missedBy = (s: State, p: Player): MechanicId[] =>
+  p.since >= s.round && p.since > 1 ? s.plan.slice(0, p.since - 1).flatMap((r) => r.intros) : [];
 /** The last round counts double. */
 export const isDouble = (s: State) => s.round === s.settings.rounds;
 export const playerOf = (s: State, id: string) => s.players.find((p) => p.id === id);
@@ -155,16 +211,3 @@ export const votersOf = (s: State, pod: Pod, card: number) =>
     .flatMap((id) => (s.ballots[id]?.card === card ? (playerOf(s, id) ?? []) : []))
     .filter((p) => !p.gone)
     .sort((a, b) => a.seat - b.seat);
-
-export function roundGains(s: State): Record<string, number> {
-  const times = isDouble(s) ? 2 : 1;
-  const gains: Record<string, number> = {};
-  const give = (id: string, points: number) => (gains[id] = (gains[id] ?? 0) + points * times);
-  for (const pod of s.pods)
-    pod.cards.forEach((card, i) => {
-      const voters = votersOf(s, pod, i);
-      if (card.kind === "real") for (const v of voters) give(v.id, POINTS.truth);
-      else for (const a of card.authors) give(a, POINTS.fool * voters.length);
-    });
-  return gains;
-}

@@ -208,7 +208,7 @@ class HostClient extends RelayClient implements HostTransport {
   protected readonly isHost = true;
   readonly key: string;
   code: string;
-  origins: string[] = [];
+  origins: string[] | null = null;
   locked = false;
   seats = new Map<string, boolean>();
   private created: boolean;
@@ -233,7 +233,7 @@ class HostClient extends RelayClient implements HostTransport {
     if (f.t === "created" || f.t === "resumed") {
       const again = !this.isFirst;
       this.created = true;
-      this.origins = f.origins ?? [];
+      this.origins = f.origins ?? null;
       if (f.t === "resumed") {
         this.locked = f.locked;
         const before = this.seats;

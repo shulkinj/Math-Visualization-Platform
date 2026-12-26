@@ -16,11 +16,17 @@ export default function HostApp() {
   const { session } = useHostStore();
   if (gameId && !getGameMeta(gameId)) return <NotFound message={`No game called "${gameId}".`} />;
   if (session) return <Hosting session={session} gameId={gameId} />;
-  return (
-    <div className="mp-page">
+  const top = (
+    <>
       <Problem />
       <SavedRoom />
-      {gameId ? <SetUp gameId={gameId} /> : <GamePicker />}
+    </>
+  );
+  if (gameId) return <SetUp key={gameId} gameId={gameId} top={top} />;
+  return (
+    <div className="mp-page">
+      {top}
+      <GamePicker />
     </div>
   );
 }

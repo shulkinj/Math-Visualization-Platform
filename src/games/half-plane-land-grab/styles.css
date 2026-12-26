@@ -1,0 +1,782 @@
+/*
+ * Half-Plane Land Grab. The map is a canvas; everything here is the words and controls around it. Things that arrive
+ * are laid out in their final place first, and only transforms and opacity move, so calm mode just shows them.
+ */
+.lg {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 40% 35%, #0a1a34, #050b18 60%, #02050c);
+}
+.lg :is(h1, h2) {
+  font-weight: normal;
+}
+.lg h2 {
+  font-size: 1.1rem;
+  color: var(--blue);
+  margin: 0 0 0.35rem;
+}
+.lg p {
+  margin: 0;
+}
+.lg button {
+  min-height: 44px;
+}
+.lg button[aria-pressed="true"] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.lg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lg-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  padding: 0.35rem 1rem;
+  min-height: 52px;
+}
+.lg-top .spacer,
+.lg-board .spacer {
+  flex: 1;
+}
+.lg-next {
+  font-size: 1.1rem;
+}
+.lg-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lg-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+}
+.lg-side {
+  width: 340px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 0.8rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  background: rgb(8 18 38 / 0.72);
+  border-left: 1px solid rgb(88 196 221 / 0.25);
+}
+.lg-host .lg-side {
+  width: clamp(320px, 27vw, 440px);
+}
+.lg .cb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / 0.5) 100%);
+}
+
+/* ---- Who ---- */
+.lg-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg-swatch {
+  width: 1em;
+  height: 1em;
+  border-radius: 3px;
+  border: 1px solid #fff;
+  flex-shrink: 0;
+}
+
+/* ---- Leaderboard ---- */
+.lg-board {
+  list-style: none;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+.lg-board li {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.05);
+  transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.lg-board li > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transition: transform 1s ease-out;
+  z-index: -1;
+}
+.lg-board b {
+  font-weight: normal;
+  color: var(--fg-dim);
+  width: 1.4em;
+  text-align: right;
+}
+.lg-board em {
+  font-style: normal;
+  color: var(--green);
+  animation: lg-rise 0.6s backwards;
+}
+.lg-board strong {
+  font-variant-numeric: tabular-nums;
+}
+.lg-board .lg-me {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* ---- On the map ---- */
+.lg-pinned {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.lg-chip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 0.2em 0.65em;
+  border: 1px solid;
+  border-radius: 9px;
+  background: rgb(5 11 24 / 0.8);
+  animation: lg-fade 0.4s backwards;
+}
+.lg-host .lg-chip {
+  font-size: 1.25rem;
+}
+.lg-tools {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  z-index: 2;
+}
+.lg-zoom {
+  display: flex;
+  gap: 6px;
+}
+.lg-zoom button {
+  background: rgb(13 20 38 / 0.85);
+  padding: 0 0.8em;
+}
+.lg-map {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lg-zone {
+  align-self: center;
+  max-width: calc(100% - 20px);
+  margin: 2px 10px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.1rem 0.8rem;
+  padding: 0.25rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid;
+  background: rgb(5 11 24 / 0.85);
+  animation: lg-sweep 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.lg-zone strong {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: normal;
+}
+.lg-flood {
+  border-color: #29abca;
+}
+.lg-flood strong {
+  color: #9cdceb;
+}
+.lg-boom {
+  border-color: var(--gold);
+}
+.lg-boom strong {
+  color: var(--gold);
+}
+.lg-host .lg-zone {
+  font-size: 1.35rem;
+}
+.lg-player .lg-zone span:last-child {
+  font-size: 0.85rem;
+  color: var(--fg-dim);
+}
+.lg-caption {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto !important;
+  padding: 0.25rem 1rem;
+  text-align: center;
+  border-radius: 9px;
+  background: rgb(5 11 24 / 0.75);
+  animation: lg-rise 0.4s backwards;
+}
+.lg-host .lg-caption {
+  font-size: 1.6rem;
+}
+
+/* ---- A contest ---- */
+.lg-duel {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 0.6rem 1.2rem 0.7rem;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px solid rgb(88 196 221 / 0.4);
+  background: rgb(5 11 24 / 0.88);
+  animation: lg-rise 0.4s backwards;
+}
+.lg-duel h2 {
+  font-size: 1.25rem;
+  color: #fff;
+}
+.lg-host .lg-duel h2 {
+  font-size: 1.9rem;
+}
+.lg-decided h2 {
+  color: var(--yellow);
+  animation: lg-stamp 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.lg-fighters {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+}
+.lg-fighters > div {
+  display: grid;
+  justify-items: center;
+  min-width: 7.5rem;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid;
+  border-radius: 10px;
+  transition:
+    transform 0.4s,
+    opacity 0.4s;
+}
+.lg-fighters strong {
+  font-size: 1.8rem;
+  font-weight: normal;
+  line-height: 1.1;
+}
+.lg-host .lg-fighters strong {
+  font-size: 2.8rem;
+}
+.lg-fighters > div > span {
+  font-size: 0.95rem;
+}
+.lg-fighters > div > span:last-child {
+  font-size: 1.25rem;
+}
+.lg-winner {
+  transform: scale(1.06);
+  background: rgb(255 255 0 / 0.1);
+}
+.lg-loser {
+  opacity: 0.5;
+  transform: scale(0.94);
+}
+.lg-verdict-line {
+  margin-top: 0.4rem !important;
+}
+
+/* ---- Side panel ---- */
+.lg-ready {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 1.2rem;
+}
+.lg-ready svg {
+  width: 64px;
+}
+.lg-ready circle {
+  transition: stroke-dashoffset 0.5s;
+}
+.lg-ready strong {
+  font-size: 1.7rem;
+  font-weight: normal;
+}
+.lg-picked {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+}
+.lg-question {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--yellow);
+  border-radius: 10px;
+  background: rgb(255 255 0 / 0.05);
+}
+.lg-question p {
+  font-size: 1.3rem;
+  line-height: 1.3;
+  margin-bottom: 0.5rem;
+  animation: lg-fade 0.4s;
+}
+.lg-highlights ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.lg-highlights button {
+  width: 100%;
+  text-align: left;
+  line-height: 1.3;
+  background: rgb(255 255 255 / 0.04);
+}
+.lg-full {
+  color: var(--yellow);
+}
+
+/* ---- Building a claim ---- */
+.lg-controls {
+  gap: 0.6rem;
+}
+.lg-now-tex {
+  font-size: 1.45rem;
+  text-align: center;
+}
+.lg-now-tex.lg-two {
+  font-size: 1.1rem;
+}
+.lg-count {
+  font-size: 1.05rem;
+}
+.lg-count strong {
+  color: var(--yellow);
+  font-weight: normal;
+  font-size: 1.25em;
+}
+.lg-warn {
+  color: #9cdceb;
+  font-size: 0.95rem;
+}
+.lg-meter-names {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--fg-dim);
+}
+.lg-meter-names span:nth-child(2) {
+  color: #fff;
+}
+.lg-meter-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+  margin: 0.2rem 0;
+}
+.lg-meter-bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #236b8e, #58c4dd 35%, #f0ac5f 75%, #f4d345);
+  transition: clip-path 0.25s;
+}
+.lg-meter-bar u {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  background: #fff;
+  border-radius: 2px;
+}
+.lg-tool-row,
+.lg-slopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.lg-tool-row > button {
+  flex: 1;
+  white-space: nowrap;
+}
+.lg-slopes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.lg-slopes button {
+  padding: 0;
+}
+.lg-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+.lg-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.lg-stepper > span {
+  min-width: 2.2em;
+}
+.lg-stepper button {
+  width: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+.lg-stepper output {
+  min-width: 1.6em;
+  text-align: center;
+  color: var(--yellow);
+}
+.lg-controls summary {
+  cursor: pointer;
+  padding: 0.3rem 0;
+  color: var(--fg-dim);
+}
+.lg-lock {
+  font-size: 1.25rem;
+  position: sticky;
+  bottom: 0;
+  background: #0c2a36;
+  flex-shrink: 0;
+}
+.lg-lock:not(:disabled) {
+  box-shadow: 0 0 18px rgb(88 196 221 / 0.35);
+}
+.lg-locked {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+  padding: 0.8rem;
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  animation: lg-stamp 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.lg-locked strong {
+  font-size: 1.5rem;
+  color: var(--green);
+  font-weight: normal;
+}
+.lg-reach {
+  animation: lg-turn 60s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lg-stake-halo {
+  animation: lg-breathe 1.8s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lg-ghost {
+  position: absolute;
+  overflow: visible;
+}
+.lg-ghost path {
+  animation: lg-dash 0.5s backwards;
+}
+.lg-check {
+  position: absolute;
+  width: max-content;
+  max-width: 230px;
+  padding: 0.5rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  background: rgb(5 11 24 / 0.92);
+  display: grid;
+  gap: 0.15rem;
+  animation: lg-fade 0.35s 0.15s backwards;
+  z-index: 3;
+}
+.lg-check > div {
+  display: grid;
+}
+.lg-check > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 0;
+  background: none;
+  width: 44px;
+}
+.lg-check p {
+  font-size: 0.9rem;
+}
+.lg-yes {
+  color: var(--green);
+}
+.lg-no {
+  color: var(--red);
+}
+.lg-mine {
+  display: grid;
+  gap: 0.3rem;
+}
+
+/* ---- Something new ---- */
+.lg-twist {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 1.5rem 1.2rem;
+  overflow: auto;
+}
+.lg-twist-new {
+  color: var(--yellow);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: lg-rise 0.5s backwards;
+}
+.lg-twist h1 {
+  font-size: clamp(2rem, 4.5vw, 3.6rem);
+  margin: 0 0 0.6rem;
+  animation: lg-stamp 0.6s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.lg-twist-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  animation: lg-fade 0.6s 1s backwards;
+}
+.lg-example {
+  height: 100%;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+.lg-example :is(.stage-wrap, .stage) {
+  background: transparent;
+}
+.lg-example .MafsView {
+  --mafs-bg: transparent;
+}
+.lg-example-tex {
+  text-align: center;
+  font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+  min-height: 1.6em;
+}
+.lg-steps-list {
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.lg-steps-list button {
+  width: 100%;
+  text-align: left;
+  line-height: 1.35;
+  font-size: clamp(1.1rem, 1.9vw, 1.7rem);
+  padding: 0.6rem 1rem;
+  background: rgb(255 255 255 / 0.03);
+  color: var(--fg-dim);
+  transition: opacity 0.4s;
+}
+.lg-steps-list .lg-now button {
+  color: #fff;
+  border-color: var(--blue);
+  background: rgb(88 196 221 / 0.1);
+}
+.lg-small h1 {
+  font-size: 1.7rem;
+}
+.lg-small .lg-steps-list button {
+  font-size: 1.05rem;
+}
+.lg-verdict {
+  animation: lg-stamp 0.5s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+/* ---- Awards ---- */
+.lg-awards ul {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lg-awards li {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid rgb(240 172 95 / 0.5);
+  border-radius: 10px;
+  background: rgb(240 172 95 / 0.07);
+  animation: lg-stamp 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+.lg-awards h2 {
+  color: var(--gold);
+  margin: 0;
+}
+.lg-awards p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+}
+.lg-award-icon {
+  font-size: 1.8rem;
+}
+.lg-lab {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.lg-lab select {
+  width: auto;
+}
+
+@keyframes lg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes lg-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes lg-sweep {
+  from {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+}
+@keyframes lg-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lg-breathe {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1.15);
+  }
+}
+@keyframes lg-dash {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 60;
+  }
+}
+.fx-calm.lg *,
+.fx-calm.lg *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- Phones, and narrow windows: the map on top, everything else below it. ---- */
+@media (max-width: 800px) {
+  .lg-table {
+    flex-direction: column;
+  }
+  .lg-side,
+  .lg-host .lg-side {
+    width: 100%;
+    flex: 0 1 auto;
+    max-height: 48%;
+    border-left: 0;
+    border-top: 1px solid rgb(88 196 221 / 0.25);
+    padding: 0.5rem 0.8rem;
+  }
+  .lg-player .lg-top {
+    padding: 0.15rem 0.7rem;
+    min-height: 46px;
+  }
+  .lg-top .hint,
+  .lg-extra {
+    display: none;
+  }
+  .lg-player .lg-top {
+    flex-wrap: nowrap;
+  }
+  .lg-player .lg-top button {
+    padding: 0 0.6em;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .lg-tools {
+    transform: scale(0.8);
+    transform-origin: 0 100%;
+  }
+  .lg-zoom button {
+    min-height: 52px;
+  }
+  .lg-twist {
+    padding: 0.4rem 0.8rem 1rem;
+  }
+  .lg-twist-body {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    align-items: start;
+    flex: none;
+  }
+  .lg-example {
+    height: 330px;
+  }
+  .lg-fighters > div {
+    min-width: 0;
+    padding: 0.2rem 0.5rem;
+  }
+  .lg-slopes {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .lg-now-tex {
+    font-size: 1.2rem;
+  }
+}

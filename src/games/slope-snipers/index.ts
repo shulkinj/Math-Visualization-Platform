@@ -4,6 +4,7 @@ import { playClassic, playFleet } from "./bots";
 import { classic } from "./classic";
 import * as Classic from "./classic";
 import { fleet, FLEET_POD, type Action as FleetAction, type HostView, type PlayerView, type State } from "./fleet/game";
+import { MAX_CHESTS } from "./fleet/treasure";
 import meta from "./meta";
 
 export type AnyState = Classic.State | State;
@@ -16,6 +17,8 @@ const FLEET_ONLY = [
   "volleys",
   "energyPerVolley",
   "arenaHalfSize",
+  "scanSides",
+  "treasure",
   "intersectionHints",
   "relocateRange",
   "announceMoves",
@@ -51,10 +54,25 @@ export default defineGame({
       type: "number",
       label: "Board size",
       default: 12,
-      min: 10,
+      min: 6,
       max: 14,
       step: 1,
-      hint: "How far the grid goes from the center each way.",
+      hint: "How far the grid goes from the center each way. On a smaller board, vaults are found sooner.",
+    },
+    scanSides: {
+      type: "boolean",
+      label: "Scans count both sides",
+      default: true,
+      hint: "A scan says how many rival vaults are above, on and below the line. Off, it only says yes or no.",
+    },
+    treasure: {
+      type: "number",
+      label: "Floating treasure",
+      default: 2,
+      min: 0,
+      max: MAX_CHESTS,
+      step: 1,
+      hint: "Chests everyone can see. One is worth 3 coins and the others 1. If two rivals hit the same one, it sinks.",
     },
     intersectionHints: {
       type: "boolean",

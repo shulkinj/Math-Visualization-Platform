@@ -188,6 +188,9 @@ type SharePayload = {
 - **v0.3:** 3D module support with a WebGL fallback, a scene/step timeline for narrated walk-throughs, and teacher "presets" saved to `localStorage`.
 - **Later (optional server, for visualizations):** short links (`/s/abc123`) and real access control, if ever needed.
 
+- **Half-Plane Land Grab, later:** taking land that someone owns, income or harvests each round, walls and defenses, fog of war, and alliances. [Where each would start](docs/games/half-plane-land-grab.md#left-for-later).
+- **Planned modules that can reuse its pieces:** `inequality-shading` and `feasible-region`, both on `HalfPlaneLayer`.
+
 ## 10. Acceptance criteria for v0.1
 - `npm run build` succeeds with no type errors.
 - Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file.

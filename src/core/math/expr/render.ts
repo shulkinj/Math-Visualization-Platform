@@ -20,12 +20,20 @@ const wrap = (r: Rendered): Rendered => ({
   tex: r.tex.includes("\\frac") ? `\\left(${r.tex}\\right)` : `(${r.tex})`,
 });
 const isSum = (e: Expr) => e.k === "add" || e.k === "sub" || e.k === "neg";
-const wrapIf = (yes: boolean, e: Expr) => (yes ? wrap(render(e)) : render(e));
+const MARK = "#fc6255";
+const mark = (tex: string) => `\\textcolor{${MARK}}{${tex}}`;
 
-export function render(e: Expr): Rendered {
+export const render = (e: Expr): Rendered => draw(e, null);
+/** The same, with one node in red in the TeX: a number, a power, or the sign of a sum. */
+export const renderMarked = (e: Expr, node: Expr): Rendered => draw(e, node);
+
+function draw(e: Expr, marked: Expr | null): Rendered {
+  const render = (x: Expr) => draw(x, marked);
+  const wrapIf = (yes: boolean, x: Expr) => (yes ? wrap(render(x)) : render(x));
+  const here = (tex: string) => (e === marked ? mark(tex) : tex);
   switch (e.k) {
     case "num":
-      return { text: e.s, tex: e.s };
+      return { text: e.s, tex: here(e.s) };
     case "var":
       return { text: e.v, tex: e.v };
     case "neg": {
@@ -37,7 +45,8 @@ export function render(e: Expr): Rendered {
       const a = render(e.a);
       const b = wrapIf(isSum(e.b), e.b);
       const plus = e.k === "add";
-      return { text: `${a.text} ${plus ? "+" : "−"} ${b.text}`, tex: `${a.tex} ${plus ? "+" : "-"} ${b.tex}` };
+      const sign = e === marked ? `\\mathbin{${mark(plus ? "+" : "-")}}` : plus ? "+" : "-";
+      return { text: `${a.text} ${plus ? "+" : "−"} ${b.text}`, tex: `${a.tex} ${sign} ${b.tex}` };
     }
     case "mul": {
       const a = wrapIf(isSum(e.a), e.a);
@@ -54,7 +63,7 @@ export function render(e: Expr): Rendered {
     }
     case "pow": {
       const a = wrapIf(e.a.k !== "var" && !(e.a.k === "num" && !e.a.s.includes(".")), e.a);
-      return { text: a.text + RAISED[e.e], tex: `${a.tex}^{${e.e}}` };
+      return { text: a.text + RAISED[e.e], tex: `${a.tex}^{${here(String(e.e))}}` };
     }
   }
 }

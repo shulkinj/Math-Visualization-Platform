@@ -2,6 +2,7 @@
 import type { ToHost, ToPlayer, PlayerState } from "./messages";
 import type { ByeReason } from "./protocol";
 import type { PlayerTransport } from "./transport";
+import { applyPatch } from "./viewDelta";
 
 export class PlayerSession {
   readonly transport: PlayerTransport;
@@ -13,6 +14,8 @@ export class PlayerSession {
   note: { n: number; text: string } | null = null;
 
   private clockAt = { clock: 0, received: 0 };
+  /** The last view, to put changes on top of. */
+  private lastView: { n: number; view: Record<string, unknown> } | null = null;
   private wantedName: string | null = null;
   private version = 0;
   private readonly listeners = new Set<() => void>();
@@ -75,12 +78,25 @@ export class PlayerSession {
       this.note = { n: (this.note?.n ?? 0) + 1, text: m.text };
     } else if (m.k === "state") {
       const hadName = this.state?.name;
-      this.state = m.s;
+      const state = this.whole(m.s);
+      if (!state) return this.send({ k: "again" });
+      this.state = state;
       this.clockAt = { clock: m.clock, received: this.now() };
       // If our old seat was given away while we were offline, sit back down under the same name.
       if (hadName && !m.s.name && this.wantedName) this.send({ k: "name", name: this.wantedName });
     }
     this.notify();
+  }
+
+  /** Put the changes in a message into the last view. Null if that isn't the view they belong to. */
+  private whole({ viewN, changes, ...s }: PlayerState): PlayerState | null {
+    if (viewN === undefined) return s;
+    if (changes) {
+      if (this.lastView?.n !== viewN - 1) return null;
+      s.view = applyPatch(this.lastView.view, changes);
+    }
+    this.lastView = { n: viewN, view: s.view as Record<string, unknown> };
+    return s;
   }
 
   private notify() {

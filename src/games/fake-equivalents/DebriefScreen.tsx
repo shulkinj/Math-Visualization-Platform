@@ -20,11 +20,11 @@ export function DebriefScreen({ debrief: d, scores }: { debrief: Debrief; scores
   const [question, setQuestion] = useState(0);
   const winners = scores.rows.filter((r) => r.place === 1 && r.score > 0);
   useEffect(() => {
-    play("fanfare");
+    const hush = play("win");
     fx.confetti();
     const t = setInterval(fx.confetti, 5000);
     const stop = setTimeout(() => clearInterval(t), 11_000);
-    return () => (clearInterval(t), clearTimeout(stop));
+    return () => (hush(), clearInterval(t), clearTimeout(stop));
   }, [fx]);
   const total = (n: number) => `${n} ${n === 1 ? "time" : "times"}`;
 
@@ -60,6 +60,16 @@ export function DebriefScreen({ debrief: d, scores }: { debrief: Debrief; scores
             </>
           ) : (
             <p className="hint">Nobody fooled anybody. Sharp class!</p>
+          )}
+          {d.topDisguise && (
+            <>
+              <h2>🕵️ Best Disguise</h2>
+              <Expression text={d.topDisguise.text} className="fe-words" />
+              <p>
+                {listNames(d.topDisguise.names)}: {d.topDisguise.votes} took it for the imposter, but it equals{" "}
+                {d.topDisguise.prompt}
+              </p>
+            </>
           )}
           {d.mostFooled && (
             <>

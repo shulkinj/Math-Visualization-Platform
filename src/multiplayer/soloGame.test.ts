@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { streamFor } from "../core/math";
 import { listGames, loadGame } from "./registry";
 import { SoloGame } from "./soloGame";
 import { toyGame } from "./testing/toyGame";
@@ -76,5 +77,62 @@ describe("playing alone", () => {
       for (const key of [...(solo.show ?? []), ...Object.keys(solo.config ?? {}), ...Object.keys(solo.leaveOut ?? {})])
         expect(config, `${id} has no option "${key}"`).toHaveProperty(key);
     }
+  });
+});
+
+describe("practicing with a game's own bots", () => {
+  /** Only what the person does is played here. Everything else has to happen by itself. */
+  for (const id of ["half-plane-land-grab", "fake-equivalents"])
+    it(`${id} runs from start to finish with nobody at the teacher's controls`, async () => {
+      const def = await loadGame(id);
+      const solo = new SoloGame({
+        def,
+        config: { practice: true, autoAdvance: true, rounds: 2, bots: 3 },
+        bots: 0,
+        level: "medium",
+        seed: 3,
+      });
+      solo.run();
+      const rng = streamFor("me", 1);
+      const seen = new Set<string>();
+      for (let s = 0; s < 1200 && !solo.finished; s++) {
+        seen.add(solo.phase.label);
+        const mine: unknown = solo.phase.choosing ? def.botAction(solo.view, rng) : null;
+        if (mine) solo.act(mine);
+        // The last screen waits, so there's time to look at it.
+        if (solo.phase.endsAt === null) solo.skip();
+        vi.advanceTimersByTime(1000);
+      }
+      expect(solo.finished).toBe(true);
+      expect(seen.size).toBeGreaterThan(3);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+  it("moves on soon after the person is done, and can't skip their turn", async () => {
+    const def = await loadGame("half-plane-land-grab");
+    const solo = new SoloGame({
+      def,
+      config: { practice: true, autoAdvance: true },
+      bots: 0,
+      level: "medium",
+      seed: 4,
+    });
+    solo.run();
+    while (!solo.phase.choosing) solo.skip();
+    solo.skip();
+    expect(solo.phase.choosing).toBe(true);
+    solo.act(def.botAction(solo.view, streamFor("me", 1)));
+    vi.advanceTimersByTime(12_000);
+    expect(solo.phase.choosing).toBe(false);
+    solo.stop();
+  });
+
+  it("passes on what the game says to the person", async () => {
+    const def = await loadGame("half-plane-land-grab");
+    const solo = new SoloGame({ def, config: { practice: true }, bots: 0, level: "medium", seed: 4 });
+    while (!solo.phase.choosing) solo.skip();
+    const { claim } = def.botAction(solo.view, streamFor("me", 1)) as { claim: { planes: unknown[] } };
+    solo.act({ type: "lock", round: 1, claim: { ...claim, planes: [claim.planes[0], claim.planes[0]] } });
+    expect(solo.note?.text).toBe("One fence only this round.");
   });
 });

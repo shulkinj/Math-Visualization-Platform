@@ -59,7 +59,7 @@ Links open in student mode, with no login.
 
 ## Classroom games
 
-Open `#/host` to run a live game: students join with a 4-letter code, with no accounts. There are two so far: **Slope Snipers** (lines) and **[Fake Equivalents](docs/games/fake-equivalents.md)** (equivalent expressions).
+Open `#/host` to run a live game: students join with a 4-letter code, with no accounts. There are three so far: **Slope Snipers** (lines), **[Fake Equivalents](docs/games/fake-equivalents.md)** (equivalent expressions) and **[Half-Plane Land Grab](docs/games/half-plane-land-grab.md)** (linear inequalities).
 
 Games need a small server to connect everyone. Visualizations don't, and stay fully static.
 

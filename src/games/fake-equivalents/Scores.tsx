@@ -42,7 +42,9 @@ export function Leaderboard({ rows, show = 10, me }: { rows: ScoreRow[]; show?: 
             <span className="fe-bar">
               <span style={{ transform: `scaleX(${points / top})` }} />
             </span>
-            <span className="fe-gain">{r.gain > 0 && `+${r.gain}`}</span>
+            <span className="fe-gain">
+              {r.gain > 0 ? `+${r.gain}` : r.gain < 0 && <span className="fe-paid">−{-r.gain}</span>}
+            </span>
             <span className="fe-total">
               <CountUp from={r.score - r.gain} to={r.score} />
             </span>
@@ -72,11 +74,14 @@ export function Teams({ teams }: { teams: TeamRow[] }) {
   );
 }
 
-export function FakeOfTheRound({ fakes }: { fakes: TopFake[] }) {
-  if (!fakes.length) return <p className="hint">Nobody was fooled by a classmate this round.</p>;
+export function FakeOfTheRound({ fakes, truths }: { fakes: TopFake[]; truths?: true }) {
+  if (!fakes.length)
+    return (
+      <p className="hint">{truths ? "Nobody accused a classmate" : "Nobody was fooled by a classmate"} this round.</p>
+    );
   return (
     <section className="fe-crown">
-      <h2>👑 Fake of the Round</h2>
+      <h2>👑 {truths ? "Disguise" : "Fake"} of the Round</h2>
       {fakes.slice(0, 3).map((f, i) => (
         <div key={i}>
           <Expression text={f.text} className="fe-words" />

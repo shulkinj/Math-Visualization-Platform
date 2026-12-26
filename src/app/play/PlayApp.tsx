@@ -6,6 +6,7 @@ import { NAME_LENGTH, normalizeRoomCode, ROOM_CODE_LENGTH, secureRandom } from "
 import { loadPlayerScreen } from "../../multiplayer/registry";
 import { Countdown } from "../Countdown";
 import "../multiplayer.css";
+import { Note } from "../Note";
 import { Podium } from "../Podium";
 import { useSession } from "../useSession";
 import { usePlayStore } from "./playStore";
@@ -106,7 +107,7 @@ function InRoom({ session }: { session: PlayerSession }) {
   const playing = state.stage === "play";
   return (
     <div className="mp-play mp-touch">
-      <header className="mp-bar">
+      <header className={`mp-bar ${leaving ? "" : "mp-one-line"}`}>
         <strong>{state.name ?? "Choose your name"}</strong>
         {state.pod && <span className="hint">Board {state.pod}</span>}
         <span className="spacer" />
@@ -125,7 +126,9 @@ function InRoom({ session }: { session: PlayerSession }) {
             <button onClick={() => setLeaving(false)}>Stay</button>
           </>
         ) : (
-          <button onClick={() => setLeaving(true)}>Leave game</button>
+          <button onClick={() => setLeaving(true)}>
+            Leave<span className="mp-wide"> game</span>
+          </button>
         )}
       </header>
 
@@ -139,7 +142,7 @@ function InRoom({ session }: { session: PlayerSession }) {
         ) : null}
       </div>
       {state.debrief && <p className="mp-debrief">{state.debrief}</p>}
-      <Note session={session} />
+      <Note note={session.note} />
 
       <main className="mp-play-body">
         {state.stage === "name" && <ChooseName session={session} />}
@@ -197,23 +200,6 @@ class GameBoundary extends Component<{ children: ReactNode }, { failed: boolean 
       </Message>
     );
   }
-}
-
-/** A short message from the game, shown for a few seconds. */
-function Note({ session }: { session: PlayerSession }) {
-  const { note } = session;
-  const [hidden, setHidden] = useState(0);
-  const n = note?.n ?? 0;
-  useEffect(() => {
-    if (!n) return;
-    const t = setTimeout(() => setHidden(n), 5000);
-    return () => clearTimeout(t);
-  }, [n]);
-  return (
-    <div role="status" aria-live="polite">
-      {note && note.n > hidden && <p className="mp-note">{note.text}</p>}
-    </div>
-  );
 }
 
 function ChooseName({ session }: { session: PlayerSession }) {

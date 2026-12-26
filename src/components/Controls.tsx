@@ -7,10 +7,12 @@ interface ControlsProps {
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   isLocked: (key: string) => boolean;
+  /** Why an option of a select can't be chosen now, in a few words. It stays in the list, grayed out. */
+  problemWith?: (key: string, option: string) => string | null;
 }
 
 /** A controls panel generated from a visualization's param schema. */
-export function Controls({ schema, values, onChange, isLocked }: ControlsProps) {
+export function Controls({ schema, values, onChange, isLocked, problemWith }: ControlsProps) {
   const entries = Object.entries(schema);
   if (entries.length === 0) return null;
   return (
@@ -22,6 +24,7 @@ export function Controls({ schema, values, onChange, isLocked }: ControlsProps) 
           def={def}
           value={values[key]}
           locked={isLocked(key)}
+          problemWith={problemWith && ((option) => problemWith(key, option))}
           onChange={(v) => onChange(key, v)}
         />
       ))}
@@ -43,11 +46,13 @@ function Control({
   value,
   locked,
   onChange,
+  problemWith,
 }: {
   def: ParamDef;
   value: unknown;
   locked: boolean;
   onChange: (v: unknown) => void;
+  problemWith?: (option: string) => string | null;
 }) {
   const cls = `control${locked ? " locked" : ""}`;
   const hint = def.hint && <div className="hint">{def.hint}</div>;
@@ -88,11 +93,15 @@ function Control({
         <div className={cls}>
           <Label def={def} />
           <select value={value as string} disabled={locked} onChange={(e) => onChange(e.target.value)}>
-            {def.options.map((o) => (
-              <option key={o} value={o}>
-                {def.optionLabels?.[o] ?? o}
-              </option>
-            ))}
+            {def.options.map((o) => {
+              const problem = problemWith?.(o) ?? null;
+              return (
+                <option key={o} value={o} disabled={problem !== null}>
+                  {def.optionLabels?.[o] ?? o}
+                  {problem !== null && ` (${problem})`}
+                </option>
+              );
+            })}
           </select>
           {hint}
         </div>

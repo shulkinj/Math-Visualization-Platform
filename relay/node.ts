@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 import { networkInterfaces } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
-import { normalizeRoomCode } from "../src/multiplayer/protocol";
+import { normalizeRoomCode, type JoinAddresses } from "../src/multiplayer/protocol";
 import { RelayRoom, type Conn } from "../src/multiplayer/relayRoom";
 import { isSameOrigin } from "./sameOrigin";
 
@@ -24,8 +24,8 @@ export interface NodeRelayOptions {
 
 export interface NodeRelay {
   port: number;
-  /** Addresses other computers on this network can open. */
-  origins: string[];
+  /** Addresses other computers on this network can open, as of now. */
+  readonly origins: string[];
   /** Counts and sizes only, for the simulator's report. */
   stats: { messagesIn: number; bytesIn: number; messagesOut: number; bytesOut: number };
   rooms(): number;
@@ -59,17 +59,25 @@ interface Room {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-const lanAddresses = () =>
-  Object.values(networkInterfaces())
-    .flat()
-    .filter((a) => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."))
-    .map((a) => a!.address);
+/** VPNs, virtual machines and the like. Students usually can't reach these, so they go last. */
+const VIRTUAL = /^(utun|tun|tap|wg|ppp|ipsec|zt|tailscale|docker|br-|bridge|veth|vmnet|vboxnet|vethernet)/i;
+
+/** This computer's addresses on its networks, the likeliest first. */
+export const lanAddresses = (interfaces: ReturnType<typeof networkInterfaces> = networkInterfaces()) =>
+  Object.entries(interfaces)
+    .sort(([a], [b]) => Number(VIRTUAL.test(a)) - Number(VIRTUAL.test(b)))
+    .flatMap(([, list]) => list ?? [])
+    .filter((a) => a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."))
+    .map((a) => a.address);
 
 export async function startNodeRelay(options: NodeRelayOptions = {}): Promise<NodeRelay> {
   const { port = 8787, host, staticDir, now = Date.now } = options;
   const rooms = new Map<string, Room>();
   const stats = { messagesIn: 0, bytesIn: 0, messagesOut: 0, bytesOut: 0 };
-  const origins: string[] = [];
+  let actual = port;
+  // Looked up each time, because a laptop's address changes when it moves to another network.
+  const addresses = () => lanAddresses().map((a) => `http://${a}:${actual}`);
+  const built = () => !!staticDir && existsSync(join(staticDir, "index.html"));
   let closed = false;
 
   const roomFor = (code: string): Room => {
@@ -77,7 +85,17 @@ export async function startNodeRelay(options: NodeRelayOptions = {}): Promise<No
     if (!r) {
       const sockets = new Set<Socket>();
       // Rooms live in memory only, so there is nothing to save.
-      r = { sockets, room: new RelayRoom({ now, connections: () => sockets, save: () => {}, origins }) };
+      r = {
+        sockets,
+        room: new RelayRoom({
+          now,
+          connections: () => sockets,
+          save: () => {},
+          get origins() {
+            return addresses();
+          },
+        }),
+      };
       rooms.set(code, r);
     }
     return r;
@@ -93,7 +111,14 @@ export async function startNodeRelay(options: NodeRelayOptions = {}): Promise<No
       r.timer = setTimeout(() => (r.room.tick(), settle(code, r)), Math.min(2 ** 31 - 1, Math.max(0, next - now())));
   };
 
-  const http = createServer((req, res) => serveFile(req, res, staticDir));
+  const http = createServer((req, res) => {
+    // The lobby asks every few seconds, so it only shows addresses that work right now.
+    if (req.method === "GET" && req.url === "/relay/addresses") {
+      res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
+      return void res.end(JSON.stringify({ origins: addresses(), built: built() } satisfies JoinAddresses));
+    }
+    serveFile(req, res, staticDir);
+  });
   // Bigger than our own limit, so the room can explain the problem before anyone is cut off.
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
@@ -146,12 +171,13 @@ export async function startNodeRelay(options: NodeRelayOptions = {}): Promise<No
     http.once("error", reject);
     http.listen(port, host, resolve);
   });
-  const actual = (http.address() as AddressInfo).port;
-  origins.push(...lanAddresses().map((a) => `http://${a}:${actual}`));
+  actual = (http.address() as AddressInfo).port;
 
   return {
     port: actual,
-    origins,
+    get origins() {
+      return addresses();
+    },
     stats,
     rooms: () => rooms.size,
     close: async () => {

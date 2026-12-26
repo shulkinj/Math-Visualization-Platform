@@ -26,7 +26,8 @@ import { Aim, Base } from "../SniperBoard";
 import { clueLine, driftOf, effectiveLine, stormAt, type PlacedLine, type StormEntry } from "./events";
 import type { HostView, PlayerView } from "./game";
 import { hintSpots, misses } from "./intel";
-import { ABSORBED, REFLECTED, type PlanLine } from "./rules";
+import { ABSORBED, REFLECTED, type PlanLine, type Sides } from "./rules";
+import type { Claim } from "./treasure";
 import { nameIn, STORM_TEXT } from "./text";
 
 /** Older lines fade, so the newest volley stands out. */
@@ -76,6 +77,7 @@ export function FleetBoard({ view, layers = { everyone: true, mine: false }, foc
   const storm = stormAt(view.storms, view.round);
   const wait = stormTime(view);
   const hits = view.scorch.flatMap((s) => s.shots).reduce((n, x) => n + (x[0] === view.round ? x[3] : 0), 0);
+  const claims = showing ? view.claims.filter((c) => c[0] === view.round) : [];
   const drift = showing ? driftOf(storm) : null;
   const lines = view.scorch.flatMap((s) =>
     s.shots.flatMap((x, i) => {
@@ -113,6 +115,10 @@ export function FleetBoard({ view, layers = { everyone: true, mine: false }, foc
             </g>
           );
         })}
+      {view.phase !== "hide" && view.chests.map((c) => <Floating key={String(c.at)} at={c.at} value={c.value} />)}
+      {claims.map((c) => (
+        <Claimed key={`${c[1]},${c[2]}`} view={view} claim={c} />
+      ))}
       {children}
       {/* After the lines, so none of them covers a peg. Older hits keep a small red peg. */}
       {layers.everyone &&
@@ -143,10 +149,48 @@ export function FleetBoard({ view, layers = { everyone: true, mine: false }, foc
         <>
           {storm && <Banner when={0}>{STORM_TEXT[storm[1]].name}!</Banner>}
           <Banner when={wait}>{order.length ? "Fire!" : "All quiet"}</Banner>
-          {order.length > 0 && <Banner>{hits ? `${hits} ${hits === 1 ? "hit" : "hits"}!` : "All misses!"}</Banner>}
+          {order.length > 0 && (
+            <Banner>
+              {hits
+                ? `${hits} ${hits === 1 ? "hit" : "hits"}!`
+                : claims.some((c) => !c[5])
+                  ? "Treasure!"
+                  : claims.length
+                    ? "Treasure sunk!"
+                    : "All misses!"}
+            </Banner>
+          )}
         </>
       )}
     </Board>
+  );
+}
+
+/** Treasure that anyone can fire for. */
+function Floating({ at: p, value }: { at: Point; value: number }) {
+  const { at, unit } = useBoardPixels();
+  const [x, y] = at(...p);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${unit * (value > 1 ? 0.62 : 0.5)})`}>
+      <g className="ss-bob">
+        <Chest value={value} />
+      </g>
+    </g>
+  );
+}
+
+/** Treasure that was hit this volley. Its coins sail to whoever took it, or it goes down. */
+function Claimed({ view, claim: [, x, y, value, slots, sunk] }: { view: HostView; claim: Claim }) {
+  const takers = view.players.filter((p) => p.base && p.slot !== null && slots.includes(p.slot));
+  return (
+    <>
+      <g className="ss-destroyed ss-gone">
+        <Floating at={[x, y]} value={value} />
+      </g>
+      <Burst at={[x, y]} color={sunk ? SONAR : MANIM.GOLD_B} />
+      {!sunk &&
+        takers.map((p) => <CoinsFly key={p.id} from={[x, y]} to={p.base!} count={Math.ceil(value / takers.length)} />)}
+    </>
   );
 }
 
@@ -305,10 +349,14 @@ export function ToolLine({ line, size, color }: { line: PlacedLine; size: number
   return <FullLine from={line.from} d={line} size={size} color={color} width={4} dashed />;
 }
 
-function describe({ players, scorch }: HostView): string {
+function describe({ players, scorch, chests, phase }: HostView): string {
   const bases = players.flatMap((p) => (p.base ? [`${p.name} at (${p.base.join(", ")})`] : []));
   const lines = scorch.reduce((n, s) => n + s.shots.length, 0);
-  return `Board. Bases: ${bases.join(", ")}. ${lines} lines fired so far.`;
+  const treasure =
+    phase !== "hide" && chests.length
+      ? ` Floating treasure: ${chests.map((c) => `${c.value} at (${c.at.join(", ")})`).join(", ")}.`
+      : "";
+  return `Board. Bases: ${bases.join(", ")}. ${lines} lines fired so far.${treasure}`;
 }
 
 /** Bases go on last, so lines never cover them. */
@@ -420,6 +468,28 @@ export function Vault({
   );
 }
 
+/** What a scan counted: above, on and below its line, written across it. */
+function SideCounts({ at: p, d, on, sides }: { at: [number, number]; d: Direction; on: number; sides: Sides }) {
+  const { at, unit } = useBoardPixels();
+  const r = Math.max(8, unit * 0.36);
+  const [x, y] = at(...p);
+  // Square to the line, toward "above" (or left of a vertical line). Screen y points down.
+  const k = (r * 2.3) / Math.hypot(d.run, d.rise);
+  const [dx, dy] = [-d.rise * k, -d.run * k];
+  return [sides[0], on, sides[1]].map((n, i) => (
+    <g
+      key={i}
+      className={i === 1 ? "ss-side ss-on" : "ss-side"}
+      transform={`translate(${x + dx * (1 - i)} ${y + dy * (1 - i)})`}
+    >
+      <circle r={r} />
+      <text fontSize={r * 1.35} textAnchor="middle" dominantBaseline="central">
+        {n}
+      </text>
+    </g>
+  ));
+}
+
 /** The lines a student has tried: hits are solid and named, misses faint. Scans are dashed. */
 export function MyLines({ view, me }: { view: PlayerView; me: string }) {
   const player = view.players.find((p) => p.id === me);
@@ -438,7 +508,7 @@ export function MyLines({ view, me }: { view: PlayerView; me: string }) {
     const [volley, kind] = e;
     const names =
       kind === "scan"
-        ? e[4]
+        ? e[4] && !e[5]
           ? ["scan: yes"]
           : []
         : [
@@ -448,7 +518,8 @@ export function MyLines({ view, me }: { view: PlayerView; me: string }) {
                 .map((h) => `${nameIn(view, h[0])}${h[2] >= ABSORBED ? " (shield)" : ""}`),
             ),
           ];
-    const good = names.length > 0;
+    const sides = kind === "scan" ? e[5] : undefined;
+    const good = names.length > 0 || (kind === "scan" && e[4] > 0);
     // This volley's lines are already on the board for everyone, with their count.
     const fresh = view.phase === "report" && volley === view.round;
     if (!good && kind === "fire" && fresh) return null;
@@ -461,18 +532,21 @@ export function MyLines({ view, me }: { view: PlayerView; me: string }) {
         )}
         {fresh && kind === "scan" && <Pings from={now.from} d={now} size={view.size} at={stormTime(view) + OPENING} />}
         {fresh && stolen > 0 && <CoinsFly from={spot} to={base} count={stolen} />}
-        <g opacity={good ? 1 : 0.22}>
+        <g opacity={good || sides ? 1 : 0.22}>
           <Slide by={fresh ? null : driftOf(storm)}>
             <g className={fresh ? "ss-late" : undefined}>
-              <FullLine
-                from={now.from}
-                d={now}
-                size={view.size}
-                color={lookOf(player.slot).color}
-                width={good ? 3 : 2}
-                dashed={kind === "scan"}
-              />
-              {good && <Label at={spot} text={names.join(", ")} />}
+              <g opacity={good ? 1 : sides ? 0.5 : undefined}>
+                <FullLine
+                  from={now.from}
+                  d={now}
+                  size={view.size}
+                  color={lookOf(player.slot).color}
+                  width={good ? 3 : 2}
+                  dashed={kind === "scan"}
+                />
+              </g>
+              {names.length > 0 && <Label at={spot} text={names.join(", ")} />}
+              {sides && <SideCounts at={spot} d={now} on={e[4] as number} sides={sides} />}
             </g>
           </Slide>
         </g>

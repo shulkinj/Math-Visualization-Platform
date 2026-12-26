@@ -1,10 +1,11 @@
 import { minus, place } from "../EquationBox";
 import { Tex } from "../../../components/Tex";
-import { lineTex, lineText, slopeTex, type Direction } from "../../../core/math";
+import { isOnLine, lineTex, lineText, slopeTex, type Direction } from "../../../core/math";
 import { equationOf, type Point } from "../board";
 import { driftOf, effectiveLine, stormAt, type Storm, type StormEntry } from "./events";
 import type { HostView } from "./game";
-import { ABSORBED, REFLECTED, type LogEntry } from "./rules";
+import { ABSORBED, REFLECTED, type LogEntry, type Sides } from "./rules";
+import type { Claim } from "./treasure";
 
 export { place } from "../EquationBox";
 export const coinsText = (n: number) => `${n} ${n === 1 ? "coin" : "coins"}`;
@@ -89,11 +90,37 @@ export function SlopeAndPoint({ from, d }: { from: Point; d: Direction }) {
   );
 }
 
+/** "3 vaults above, 1 on the line, 2 below" */
+export const sidesText = (on: number, [a, b]: Sides, vertical: boolean) =>
+  `${a} ${a === 1 ? "vault" : "vaults"} ${vertical ? "to the left" : "above"}, ${on} on the line, ${b} ${vertical ? "to the right" : "below"}`;
+
+/** "Ana took the 3-coin chest at (2, 4)" */
+export function claimText(view: HostView, [, x, y, value, slots, sunk]: Claim): string {
+  const names = slots.map((n) => view.players.find((p) => p.slot === n)?.name ?? "someone who left");
+  const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  const chest = `the ${value}-coin chest at ${place([x, y])}`;
+  return sunk ? `${who} ${names.length === 2 ? "both" : "all"} hit ${chest}, so it sank` : `${who} took ${chest}`;
+}
+
 /** What a line of your own told you. */
-export function outcome(view: HostView, entry: LogEntry): string {
-  const [volley, kind] = entry;
-  if (kind === "scan") return entry[4] ? "Yes, a vault is on this line" : "No vault on this line";
-  if (!entry[4].length) return "Missed";
+export function outcome(view: HostView, entry: LogEntry, base: Point): string {
+  const [volley, kind, rise, run] = entry;
+  const path = effectiveLine(stormAt(view.storms, volley), base, { rise, run });
+  if (kind === "scan")
+    return entry[5]
+      ? sidesText(entry[4], entry[5], path.run === 0)
+      : entry[4]
+        ? "Yes, a vault is on this line"
+        : "No vault on this line";
+  const treasure = view.claims
+    .filter((c) => c[0] === volley && isOnLine(path.from, path, [c[1], c[2]]))
+    .map((c) => (c[5] ? `The ${c[3]}-coin chest sank, because a rival hit it too` : `You took the ${c[3]}-coin chest`));
+  const vaults = vaultOutcome(view, entry);
+  return [...treasure, vaults || (treasure.length ? "No vaults hit" : "Missed")].join(". ");
+}
+
+function vaultOutcome(view: HostView, entry: LogEntry & { 1: "fire" }): string {
+  const [volley] = entry;
   return entry[4]
     .map(([owner, coins, how]) => {
       const p = view.players.find((x) => x.id === owner);

@@ -1,0 +1,683 @@
+/* The twists. Same rules as styles.css: everything is drawn in its place, and animations only bring it there. */
+.fe-twist-matchPoint {
+  --twist: var(--red);
+}
+.fe-twist-constraints {
+  --twist: #b189c6;
+}
+.fe-twist-wagers {
+  --twist: var(--gold);
+}
+.fe-twist-truths {
+  --twist: #5cd0b3;
+}
+
+/* ---- New twist: the projector ---- */
+.fe-twist {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.fe-twist-new {
+  margin: 0;
+  padding: 0.1em 0.9em;
+  border-radius: 99px;
+  color: #000;
+  background: var(--yellow);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: bold;
+}
+.fe-twist h1 {
+  margin: 0;
+  padding: 0 0.4em;
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  font-weight: bold;
+  color: var(--twist);
+  border: 5px solid currentcolor;
+  border-radius: 16px;
+  transform: rotate(-2deg);
+  animation: fe-slam 0.45s 0.85s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.fe-twist ol {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: min(100%, 1200px);
+}
+.fe-twist li {
+  padding: 0.6rem 1rem 1rem;
+  border: 2px solid var(--twist);
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: clamp(1.1rem, 1.7vw, 1.5rem);
+  animation: fe-spring 0.6s var(--at) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.fe-twist li p {
+  margin: 0.3rem 0 0.7rem;
+}
+.fe-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.fe-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem 0.8rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0d0d10;
+}
+.fe-example .fe-words {
+  font-size: 1.15em;
+}
+.fe-example > span:last-child:not(.fe-words) {
+  font-size: 0.8em;
+}
+.fe-twist .fe-example {
+  animation: fe-slide 0.5s var(--at) backwards;
+}
+.fe-example.fe-good {
+  border-color: var(--green);
+  color: var(--green);
+}
+.fe-example.fe-bad {
+  border-color: var(--red);
+  color: var(--red);
+}
+.fe-example .fe-words {
+  color: var(--fg);
+}
+.fe-curtain {
+  position: absolute;
+  inset: 0 50% 0 0;
+  z-index: 5;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--twist),
+    var(--twist) 34px,
+    rgb(0 0 0 / 0.35) 60px,
+    var(--twist) 86px
+  );
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: fe-curtain 0.8s 0.15s ease-in backwards;
+}
+.fe-curtain.fe-right {
+  inset: 0 0 0 50%;
+  transform-origin: right;
+}
+
+/* ---- New twist: a student's screen ---- */
+.fe-pile {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  width: min(100%, 520px);
+}
+.fe-twist-card {
+  width: 100%;
+  padding: 0.8rem 1.1rem;
+  border: 2px solid var(--twist);
+  border-radius: 14px;
+  background: var(--panel);
+  animation: fe-tilt 0.6s ease-out backwards;
+}
+.fe .fe-twist-card h2 {
+  color: var(--twist);
+  font-size: 1.4rem;
+}
+.fe-twist-card ol,
+.fe-twist-card ul {
+  margin: 0;
+  padding-left: 1.3em;
+}
+.fe-twist-card ul {
+  margin-top: 0.6rem;
+  color: var(--fg-dim);
+}
+.fe-twist-card li {
+  margin: 0.35rem 0;
+}
+.fe-twist-card .fe-example {
+  margin: 0.3rem 0;
+}
+.fe-how {
+  width: min(94vw, 560px);
+  max-height: 88vh;
+  padding: 1rem;
+  overflow: auto;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #0d0d10;
+}
+.fe-how::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+.fe-how > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+/* ---- Challenges ---- */
+.fe-target,
+.fe-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  max-width: 440px;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--red);
+  border-radius: 12px;
+  background: var(--panel);
+  transition: border-color 0.3s;
+}
+.fe-rule {
+  border-color: #b189c6;
+  animation: fe-tilt 0.7s ease-out backwards;
+}
+.fe-target.fe-met,
+.fe-rule.fe-met {
+  border-color: var(--green);
+}
+.fe-target > div,
+.fe-rule > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fe-met strong,
+.fe-met [role="status"] {
+  color: var(--green);
+}
+.fe-bullseye {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(var(--red) 22%, #fff 23% 44%, var(--red) 45%);
+}
+.fe-bullseye::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--red);
+  border-radius: 50%;
+  animation: fe-pulse 1.4s ease-out infinite;
+}
+.fe-met .fe-bullseye {
+  background: radial-gradient(var(--green) 22%, #fff 23% 44%, var(--green) 45%);
+}
+.fe-met .fe-bullseye::after {
+  border-color: var(--green);
+  animation: none;
+}
+.fe-rule-icon {
+  font-size: 2rem;
+}
+.fe-met .fe-check {
+  animation: fe-slam 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.fe-deck,
+.fe-dealt {
+  border: 2px solid #b189c6;
+  background: repeating-linear-gradient(45deg, #2a1c33, #2a1c33 4px, #3d2a49 4px, #3d2a49 8px);
+}
+.fe-deck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 62px;
+  margin: -31px 0 0 -23px;
+  border-radius: 6px;
+  opacity: 0;
+  animation: fe-deck 3.4s;
+}
+.fe-dealt {
+  position: absolute;
+  right: -7px;
+  bottom: -9px;
+  width: 20px;
+  height: 27px;
+  border-radius: 4px;
+  transform: rotate(9deg);
+}
+.fe-in-play {
+  align-self: center;
+  color: #b189c6;
+  margin: 0;
+}
+
+/* ---- Wagers ---- */
+.fe-wager {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 74px;
+  padding: 0.3rem 1rem;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.fe-wager > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.fe-wager input {
+  width: 190px;
+  min-height: 32px;
+}
+.fe-wager small {
+  color: var(--fg-dim);
+}
+.fe-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  width: 40px;
+  min-height: 12px;
+}
+.fe-stack i {
+  height: 11px;
+  margin-top: -2px;
+  border: 2px dashed #fff;
+  border-radius: 6px;
+  background: var(--gold);
+  animation: fe-drop 0.28s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.fe-settle {
+  width: min(100%, 720px);
+  text-align: center;
+}
+.fe-pot {
+  display: inline-block;
+  margin: 0 0 0.8rem;
+  padding: 0.2em 1em;
+  font-size: 1.8rem;
+  border: 2px solid var(--gold);
+  border-radius: 99px;
+  background: var(--panel);
+}
+.fe-settle ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.fe-settle li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.2rem 0.9rem;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.fe-settle .fe-won {
+  border-color: var(--green);
+}
+.fe-settle .fe-me {
+  box-shadow: 0 0 0 1px var(--yellow);
+}
+.fe-won .fe-moved {
+  color: var(--green);
+}
+.fe-lost .fe-moved {
+  color: var(--fg-dim);
+}
+.fe-lost .fe-stack i {
+  opacity: 0.35;
+  animation: fe-fade 1.4s 0.6s backwards;
+}
+.fe-paid {
+  color: var(--fg-dim);
+}
+
+/* ---- Before the final ---- */
+.fe-tense .fe-lights,
+.fe-tense .fx-ambient {
+  opacity: 0.35;
+  animation: fe-heart 1.1s infinite;
+}
+.fe-stakes {
+  width: min(100%, 860px);
+  margin: auto;
+  text-align: center;
+}
+.fe-stakes h1 {
+  margin: 0.6rem 0;
+  font-size: 2.6rem;
+}
+.fe-stakes .fe-board {
+  text-align: left;
+}
+.fe-chase p {
+  margin: 0.6rem 0;
+  font-size: 1.35rem;
+}
+.fe-chase .fx-avatar {
+  vertical-align: middle;
+}
+.fe-marquee {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #000;
+  background: var(--yellow);
+  border-radius: 8px;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.fe-marquee span {
+  display: inline-block;
+  margin-left: 50%;
+  transform: translateX(-50%);
+  animation: fe-marquee 5s ease-in-out infinite alternate;
+}
+
+/* ---- Perfect Liar ---- */
+.fe-perfect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 1rem;
+  padding: 0.3rem 1.2rem;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: var(--panel);
+  animation: fe-gold 0.8s var(--at) backwards;
+}
+.fe-perfect strong {
+  color: var(--gold);
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+}
+.fe-crossing {
+  width: 200px;
+  fill: none;
+}
+.fe-crossing text {
+  fill: var(--fg);
+  font-size: 14px;
+}
+.fe-crossing circle {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.fe-cross-truth {
+  stroke: var(--yellow);
+  stroke-width: 6;
+  opacity: 0.5;
+}
+.fe-cross-fake {
+  stroke: var(--red);
+  stroke-width: 2.5;
+}
+.fe-cross-axis {
+  stroke: var(--fg-dim);
+}
+
+/* ---- Two Truths and a Lie ---- */
+/* Every card gets the same shimmer, so it says nothing about which is the lie. */
+.fe-glitchy .fe-card .fe-words,
+.fe-glitchy.fe-cards .fe-card .fe-words {
+  animation: fe-glitch 0.5s calc(0.35s + var(--i, 0) * 0.07s) steps(5) backwards;
+}
+/* These rounds are full of expanded forms, so they need a size between regular and small. */
+.fe-truths .fe-mini {
+  padding-top: 1.25rem;
+}
+.fe-truths .fe-mini .fe-snug {
+  font-size: 0.95rem;
+}
+.fe-honest .fe-big,
+.fe-is-true {
+  border-color: #5cd0b3;
+}
+.fe-honest .fe-stamp,
+.fe-is-true .fe-verdict {
+  color: #5cd0b3;
+}
+.fe-honest .fe-big::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(105deg, transparent 35%, rgb(92 208 179 / 0.35) 50%, transparent 65%);
+  background-size: 300% 100%;
+  opacity: 0;
+  animation: fe-shine 1.6s 0.8s;
+}
+.fe-lie .fe-big {
+  border-color: var(--red);
+  box-shadow: 0 0 50px rgb(252 98 85 / 0.45);
+  animation: fe-unmask 0.9s steps(7) backwards;
+}
+.fe-lie .fe-big::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 49.4%, rgb(252 98 85 / 0.55) 49.7% 50.3%, transparent 50.6%) 0 0 / 100% 45%
+      no-repeat,
+    linear-gradient(62deg, transparent 49.4%, rgb(252 98 85 / 0.55) 49.7% 50.3%, transparent 50.6%) 0 100% / 100% 55%
+      no-repeat;
+  opacity: 0.45;
+  animation: fe-fade-in 0.2s 0.9s backwards;
+}
+.fe-is-lie {
+  border-color: var(--red);
+}
+
+@media (max-width: 760px) {
+  .fe-twist ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fe-settle li {
+    flex-wrap: wrap;
+  }
+  .fe-glitchy .fe-card .fe-snug {
+    font-size: 1.15em;
+  }
+  .fe-truths .fe-mini {
+    padding-top: 1.05rem;
+  }
+  .fe-truths .fe-mini .fe-snug {
+    font-size: 0.7rem;
+  }
+  .fe-truths .fe-verdict {
+    font-size: 0.6rem;
+    white-space: nowrap;
+  }
+  /* A twist adds a panel, so the rest gives up some room: the keys and the main button should fit on one screen. */
+  .fe-twisted .fe-top {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.2rem 0.9rem;
+    white-space: nowrap;
+  }
+  .fe-twisted .fe-top > .hint,
+  .fe-twisted .fe-top > .tag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fe-twisted .fe-top button {
+    padding-inline: 0.7rem;
+  }
+  .fe-twisted .fe-help span,
+  .fe-twisted .fx-sound span,
+  .fe-twisted .fe-long {
+    display: none;
+  }
+  .fe-twisted .fe-help::before {
+    content: "?";
+    font-weight: bold;
+  }
+  .fe-twisted .fe-write .fe-headline {
+    font-size: 0.92rem;
+    margin: 0.1rem 0;
+  }
+  .fe-twisted .fe-vote .fe-headline {
+    margin: 0;
+  }
+  .fe-twisted .xi-preview {
+    min-height: 2.3rem;
+    font-size: 1.5rem;
+  }
+  .fe-twisted .xi-problem {
+    min-height: 1.2em;
+    font-size: 0.85rem;
+  }
+  .fe-twisted .fe-target,
+  .fe-twisted .fe-rule {
+    padding: 0.35rem 0.8rem;
+  }
+  .fe-twisted .fe-rule > div {
+    position: relative;
+  }
+  .fe-twisted .fe-check {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .fe-twisted .fe-write {
+    gap: 0.4rem;
+  }
+  .fe-twisted .xi-key,
+  .fe-twisted .xi-foot > * {
+    min-height: 44px;
+  }
+  .fe-pile .fe-twist-new {
+    font-size: 0.9rem;
+  }
+}
+
+/* ---- Motion ---- */
+@keyframes fe-curtain {
+  from {
+    transform: scaleX(1);
+  }
+}
+@keyframes fe-tilt {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(160deg) rotateZ(-6deg);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes fe-pulse {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes fe-deck {
+  0%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes fe-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+@keyframes fe-fade {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes fe-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fe-heart {
+  12% {
+    opacity: 0.6;
+  }
+  30% {
+    opacity: 0.4;
+  }
+  42% {
+    opacity: 0.55;
+  }
+}
+@keyframes fe-marquee {
+  from {
+    transform: translateX(-54%);
+  }
+  to {
+    transform: translateX(-46%);
+  }
+}
+@keyframes fe-glitch {
+  0% {
+    opacity: 0;
+    transform: translateX(-9px) skewX(24deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(7px) skewX(-16deg);
+  }
+  70% {
+    transform: translateX(-3px) skewX(8deg);
+  }
+}
+@keyframes fe-shine {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  to {
+    opacity: 1;
+    background-position: 0 0;
+  }
+}
+@keyframes fe-unmask {
+  0% {
+    opacity: 0;
+    transform: translateX(-26px) skewX(18deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(20px) skewX(-12deg) scale(1.05);
+  }
+  60% {
+    transform: translateX(-10px) skewX(6deg);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}

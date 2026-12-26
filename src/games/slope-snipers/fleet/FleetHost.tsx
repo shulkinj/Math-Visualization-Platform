@@ -3,7 +3,7 @@ import type { HostScreenProps } from "../../../multiplayer/game";
 import { Radar, useReveal, WatchAgain } from "../fx";
 import { Bases, FleetBoard, revealTime } from "./FleetBoard";
 import type { HostView } from "./game";
-import { Coins, PublicLines } from "./lists";
+import { Claims, Coins, PublicLines, TreasureCard } from "./lists";
 import { STORM_TEXT, stormTitle, vaultsHit } from "./text";
 import { stormAt } from "./events";
 import { StormCard } from "./tools";
@@ -24,12 +24,14 @@ function Volley({ view, choose }: HostScreenProps<HostView>) {
       </FleetBoard>
       <aside className={reveal.panel}>
         {view.phase === "plan" && <StormCard view={view} />}
+        {view.phase === "plan" && <TreasureCard view={view} />}
         {choose && view.nextStorm !== undefined && !step && <StormControls view={view} choose={choose} />}
         {(view.phase === "hide" || view.phase === "plan") && (
           <Radar crews={view.players.filter((p) => p.here && p.base)} />
         )}
         <h2>{view.phase === "reveal" || view.phase === "over" ? "Final coins, and where the vaults were" : "Coins"}</h2>
         <div className={step ? "ss-late" : undefined}>
+          {view.phase === "report" && <Claims view={view} />}
           <Coins view={view} />
           <Ticker view={view} />
         </div>
@@ -76,6 +78,13 @@ function Ticker({ view }: { view: HostView }) {
       if (p.base && p.since === v && v > 1) news.push(`Volley ${v}: ${p.name} is in with two new hiding places.`);
     if (v > finished) continue;
     const b = view.bulletins.find((x) => x[0] === v);
+    const claims = view.claims.filter((c) => c[0] === v);
+    const sunk = claims.filter((c) => c[5]).length;
+    const treasure = [
+      claims.length > sunk &&
+        `${claims.length - sunk} treasure ${claims.length - sunk === 1 ? "chest" : "chests"} taken`,
+      sunk > 0 && `${sunk} sank`,
+    ].filter(Boolean);
     const extra = b
       ? [
           b[1] && `${b[1]} ${b[1] === 1 ? "vault" : "vaults"} moved`,
@@ -86,7 +95,7 @@ function Ticker({ view }: { view: HostView }) {
     const shots = view.scorch.flatMap((s) => s.shots.filter((x) => x[0] === v));
     const hits = shots.reduce((n, x) => n + x[3], 0);
     news.push(
-      `Volley ${v}: ${shots.length} ${shots.length === 1 ? "line" : "lines"} fired, ${[vaultsHit(hits), ...extra].join(", ")}.`,
+      `Volley ${v}: ${shots.length} ${shots.length === 1 ? "line" : "lines"} fired, ${[vaultsHit(hits), ...treasure, ...extra].join(", ")}.`,
     );
     const storm = stormAt(view.storms, v);
     if (storm) news.push(`Volley ${v}: ${stormTitle(storm)}.`);

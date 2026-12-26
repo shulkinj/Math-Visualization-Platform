@@ -12,6 +12,7 @@ import { checkName, type NameMode } from "./names";
 import { splitIntoPods } from "./pods";
 import { isTooBig, randomId, TokenBucket, type ByeReason } from "./protocol";
 import type { HostTransport, KeyValue } from "./transport";
+import { diffView } from "./viewDelta";
 import { isClean } from "./wordFilter";
 
 export interface RoomPlayer {
@@ -121,6 +122,8 @@ export class HostSession {
   private readonly onSend: HostOptions["onSend"];
   private readonly heldActions = new Map<string, unknown>();
   private readonly lastSent = new Map<string, string>();
+  /** The last view each student was sent, for games that send only changes. */
+  private readonly lastView = new Map<string, { n: number; view: Record<string, unknown> }>();
   private readonly bucket: TokenBucket;
   private readonly listeners = new Set<() => void>();
   private readonly timers: { tick?: Timer; flush?: Timer; save?: Timer } = {};
@@ -453,6 +456,10 @@ export class HostSession {
       if (result.ok) this.seatWaiting();
       this.changed();
     } else if (m.k === "act") this.onAction(p, m.a);
+    else if (m.k === "again") {
+      this.lastSent.delete(from);
+      this.changed();
+    }
   }
 
   private onAction(p: RoomPlayer, raw: unknown) {
@@ -614,9 +621,25 @@ export class HostSession {
         this.timers.flush = setTimeout(() => this.flush(), 50);
         return;
       }
+      const fresh = !this.lastSent.has(p.id);
       this.lastSent.set(p.id, text);
-      this.sendNow(p.id, { k: "state", s, clock: Math.round(this.clock()) });
+      this.sendNow(p.id, { k: "state", s: this.onlyChanges(p.id, s, fresh), clock: Math.round(this.clock()) });
     }
+  }
+
+  /** For a game with `sendsChanges`, swap the view for what's different in it. A fresh page always gets all of it. */
+  private onlyChanges(id: string, s: PlayerState, fresh: boolean): PlayerState {
+    const last = this.lastView.get(id);
+    if (!this.def?.sendsChanges || s.view === undefined) {
+      this.lastView.delete(id);
+      return s;
+    }
+    const view = s.view as Record<string, unknown>;
+    const n = (last?.n ?? 0) + 1;
+    this.lastView.set(id, { n, view });
+    if (fresh || !last) return { ...s, viewN: n };
+    const { view: _, ...rest } = s;
+    return { ...rest, viewN: n, changes: diffView(last.view, view) };
   }
 
   private stateFor(p: RoomPlayer, podium: Standing[]): PlayerState {

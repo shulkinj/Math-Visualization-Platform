@@ -12,6 +12,8 @@ export interface MuseumPiece {
 
 export interface Debrief {
   topFake: { text: string; prompt: string; names: string[]; votes: number } | null;
+  /** The disguise most people took for the imposter. */
+  topDisguise: { text: string; prompt: string; names: string[]; votes: number } | null;
   mostFooled: { names: string[]; times: number } | null;
   museum: MuseumPiece[];
   /** The hardest prompt first. */
@@ -50,12 +52,19 @@ export function debriefOf(s: State): Debrief {
     museum.set(key, piece);
   }
   const pieces = [...museum.values()].sort((a, b) => b.count - a.count);
+  const disguises = history.flatMap((r) =>
+    (r.truths?.cards ?? []).flatMap(({ text, names, votes }) =>
+      names.length && votes ? [{ text, names, votes, prompt: r.expression }] : [],
+    ),
+  );
   const prompts = history
+    .filter((r) => !r.truths)
     .map(({ expression, answer, found, votes }) => ({ expression, answer, found, votes }))
     .sort((a, b) => rate(a) - rate(b));
 
   return {
     topFake: best && { text: best.text, prompt: best.r.expression, names: best.names, votes: best.votes },
+    topDisguise: disguises.reduce<Debrief["topDisguise"]>((a, b) => (b.votes > (a?.votes ?? 0) ? b : a), null),
     mostFooled,
     museum: pieces,
     prompts,
@@ -94,6 +103,9 @@ function questions(
       `“${sneaky.text}” matches ${sneaky.r.expression} at ${sneaky.agree.map(at).join(" and ")}, but it's a fake. How many numbers would you have to test to be sure?`,
     );
 
+  const lie = history.findLast((r) => r.truths)?.truths?.lies[0];
+  if (lie) out.push(`“${lie.was}” was true, but “${lie.text}” isn't. How could you tell without testing a number?`);
+
   const hard = prompts[0];
   if (hard && hard.votes && hard.found < hard.votes)
     out.push(
@@ -120,7 +132,10 @@ export function toCsv(history: RoundRecord[]): string {
     const start = [r.round, r.expression, r.answer, r.votes, r.found];
     for (const f of r.fakes) rows.push([...start, f.text, f.names.join(" + "), f.votes, f.mistake?.label ?? ""]);
     for (const h of r.house) rows.push([...start, h.text, "(the game)", h.votes, ""]);
-    if (!r.fakes.length && !r.house.length) rows.push([...start, "", "", 0, ""]);
+    for (const c of r.truths?.cards ?? [])
+      rows.push([...start, c.text, c.names.join(" + ") || "(the game)", c.votes, "True: accused by mistake"]);
+    for (const l of r.truths?.lies ?? []) rows.push([...start, l.text, "(the game)", "", `The imposter: ${l.say}`]);
+    if (!r.fakes.length && !r.house.length && !r.truths) rows.push([...start, "", "", 0, ""]);
   }
   // The mark at the start tells Excel it's UTF-8.
   return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;

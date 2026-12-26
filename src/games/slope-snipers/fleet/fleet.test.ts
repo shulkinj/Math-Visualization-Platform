@@ -15,8 +15,12 @@ import {
   resolveVolley,
   type Fighter,
   type Hit,
+  type Orders,
   type PlanLine,
 } from "./rules";
+import type { StormEntry } from "./events";
+import { claimText, outcome } from "./text";
+import { floatChests, sidesReaching, type FloatingChest } from "./treasure";
 
 const fire = (rise: number, run: number): PlanLine => ({ kind: "fire", rise, run });
 const scan = (rise: number, run: number): PlanLine => ({ kind: "scan", rise, run });
@@ -44,12 +48,22 @@ type Options = Partial<{
   eventSwap: boolean;
   eventDrift: boolean;
   eventPreview: boolean;
+  scanSides: boolean;
+  treasure: number;
 }>;
 
 /** A running game. `bases` and `teams` replace the random ones, in player order. */
 function setUp(n: number, config: Options = {}, { bases = [] as Point[], teams = [] as string[], seed = 7 } = {}) {
   let state = game.init({
-    config: { ...defaultsOf(game.config), ruleset: "fleet", timer: "off", tutorial: false, ...config },
+    config: {
+      ...defaultsOf(game.config),
+      ruleset: "fleet",
+      timer: "off",
+      tutorial: false,
+      scanSides: false,
+      treasure: 0,
+      ...config,
+    },
     players: NAMES.slice(0, n).map((id, i) => ({ id, name: id, ...(teams[i] && { teamId: teams[i] }) })),
     now: 0,
     rng: mulberry32(seed),
@@ -260,19 +274,30 @@ describe("teams", () => {
 });
 
 describe("places", () => {
-  it("gives every base its own space, for 2 to 8 players on every board size", () => {
+  it("gives every base its own space, a little less for a big group on a small board", () => {
     for (let n = 2; n <= 8; n++)
-      for (let size = 10; size <= 14; size++)
+      for (let size = 6; size <= 14; size++)
         for (let seed = 0; seed < 40; seed++) {
           const rng = mulberry32(seed);
           const bases: Point[] = [];
           while (bases.length < n) bases.push(placeBase(rng, size, bases, []));
-          for (const [i, a] of bases.entries()) {
-            expect(a.every((c) => Number.isInteger(c) && Math.abs(c) <= size)).toBe(true);
-            for (const b of bases.slice(0, i))
-              expect(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))).toBeGreaterThanOrEqual(4);
-          }
+          const ok = bases.flat().every((c) => Number.isInteger(c) && Math.abs(c) <= size);
+          const gaps = bases.flatMap((a, i) =>
+            bases.slice(0, i).map((b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))),
+          );
+          const least = size >= 8 || n <= 4 ? 4 : 3;
+          expect(ok && Math.min(...gaps) >= least, `${n} players, size ${size}, seed ${seed}`).toBe(true);
         }
+  });
+
+  it("plays whole games on the smallest board", () => {
+    const smallest = game.config.arenaHalfSize.min;
+    for (let players = 2; players <= 8; players++)
+      playThrough(game, {
+        seed: players,
+        players,
+        config: { ruleset: "fleet", timer: "off", arenaHalfSize: smallest, events: "random", eventEvery: 1 },
+      });
   });
 
   it("hides vaults on free points that a rival can reach, keeping any already chosen", () => {
@@ -662,7 +687,7 @@ describe("hidden vaults", () => {
         [7, 12],
       ],
     ] as Point[][]) {
-      const g = setUp(3, { volleys: 2 }, { bases: [A, B, [10, 10]] });
+      const g = setUp(3, { volleys: 2, treasure: 3 }, { bases: [A, B, [10, 10]] });
       const trail: string[] = [];
       const note = () => trail.push(others(g, "ana"));
       g.hide("ana", ...vaults);
@@ -689,7 +714,11 @@ describe("hidden vaults", () => {
     let checked = 0;
     let ordered = 0;
     for (let seed = 0; seed < 12; seed++) {
-      const g = setUp(4, { volleys: 4, events: "random", eventEvery: 1, eventPreview: seed % 2 === 0 }, { seed });
+      const g = setUp(
+        4,
+        { volleys: 4, events: "random", eventEvery: 1, eventPreview: seed % 2 === 0, scanSides: true, treasure: 2 },
+        { seed },
+      );
       const rng = mulberry32(seed);
       const revealed = () => g.state.phase === "reveal";
       while (!revealed()) {
@@ -727,6 +756,109 @@ describe("hidden vaults", () => {
     g.send({ type: "host", command: "end" });
     expect(game.isFinished(g.state)).toBe(true);
     expect(JSON.stringify(game.viewForHost(g.state))).toContain('"vaults"');
+  });
+});
+
+describe("scans that count both sides", () => {
+  const sided = (before: Fighter[], line: PlanLine, storm: StormEntry | null = null) =>
+    resolveVolley(1, before, { a: [line] }, { sides: true, storm }).log.a[0].slice(4);
+
+  it("say how many rival vaults are above, on and below the line", () => {
+    const rivals = [
+      fighter("a", [0, 0], [[0, 9]]), // your own never count
+      fighter("b", B, [[2, 2], [2, 3]]), // prettier-ignore
+      fighter("c", [10, 10], [[-4, 0], [5, -5]]), // prettier-ignore
+    ];
+    expect(sided(rivals, scan(1, 1))).toEqual([1, [2, 1]]);
+    // Left and right of a vertical line.
+    expect(sided(rivals, scan(1, 0))).toEqual([0, [1, 3]]);
+    // Swapping x and y leaves y = x where it was, and turns y = 2x into y = x/2.
+    expect(sided(rivals, scan(1, 1), [1, "swap"])).toEqual([1, [2, 1]]);
+    expect(sided(rivals, scan(2, 1), [1, "swap"])).toEqual([0, [3, 1]]);
+  });
+
+  it("leave teammates out, and stay private", () => {
+    const team = [
+      fighter("a", A, [], { teamId: "red" }),
+      fighter("b", B, [CROSS], { teamId: "red" }),
+      fighter("c", [10, 10], [[0, 0]]),
+    ];
+    expect(sided(team, scan(0, 1))).toEqual([0, [1, 0]]);
+    const g = setUp(3, { scanSides: true }, { bases: [A, B, [10, 10]] });
+    g.skip();
+    g.plan("ana", scan(1, 1));
+    g.plan("ben");
+    g.plan("cam");
+    const [entry] = g.view("ana").mine!.log;
+    expect(outcome(g.view("ana"), entry, A)).toMatch(/vaults? above, \d on the line, \d below$/);
+    const [on, sides] = [entry[4] as number, entry[5] as [number, number]];
+    expect(on + sides[0] + sides[1]).toBe(4);
+    for (const v of [game.viewForHost(g.state), g.view("ben")]) expect(JSON.stringify(v)).not.toContain("scan");
+  });
+});
+
+describe("floating treasure", () => {
+  const chest: FloatingChest = { at: CROSS, value: 3 };
+  const go = (plans: Record<string, PlanLine[]>, more: Orders = {}, team?: string) =>
+    resolveVolley(
+      1,
+      [fighter("a", A, [], { teamId: team }), fighter("b", B, [], { teamId: team }), fighter("c", [10, 10])],
+      plans,
+      { chests: [chest], ...more },
+    );
+
+  it("pays whoever fires through it alone", () => {
+    const r = go({ a: [fire(3, 2)] });
+    expect(r.coins).toEqual({ a: 13, b: 10, c: 10 });
+    expect(r.claims).toEqual([{ chest, by: ["a"], sunk: false }]);
+    expect(go({ a: [scan(3, 2)] })).toMatchObject({ claims: [], coins: { a: 10 } });
+    expect(go({ a: [fire(3, 2)] }, { storm: [1, "mirror"] }).claims).toEqual([]);
+    expect(go({ a: [fire(3, 2)] }, { storm: [1, "drift", 1, 1] }).claims).toHaveLength(1);
+  });
+
+  it("sinks when two rivals hit it, but teammates share it", () => {
+    const both = { a: [fire(3, 2)], b: [fire(-1, 1)] };
+    expect(go(both)).toMatchObject({ coins: { a: 10, b: 10 }, claims: [{ sunk: true }] });
+    expect(go(both, {}, "red")).toMatchObject({ coins: { a: 12, b: 11 }, claims: [{ sunk: false }] });
+  });
+
+  it("floats where rivals can reach it, never on a ship or another chest", () => {
+    for (let seed = 0; seed < 60; seed++)
+      for (const n of [2, 5, 8])
+        for (const size of [6, 12]) {
+          const rng = mulberry32(seed);
+          const bases: Point[] = [];
+          while (bases.length < n) bases.push(placeBase(rng, size, bases, []));
+          const captains = bases.map((base, i) => ({ group: String(i), base }));
+          const chests = floatChests(rng, size, 3, [], captains);
+          expect(chests.map((c) => c.value)).toEqual([3, 1, 1]);
+          expect(new Set([...bases, ...chests.map((c) => c.at)].map(String)).size).toBe(n + 3);
+          expect(chests.flatMap((c) => c.at).every((c) => Math.abs(c) <= size)).toBe(true);
+          expect(sidesReaching(chests[0].at, captains)).toBeGreaterThanOrEqual(2);
+          for (const c of chests) expect(sidesReaching(c.at, captains)).toBeGreaterThan(0);
+          // What's still afloat stays, and only the missing ones come back.
+          const next = floatChests(rng, size, 3, chests.slice(0, 2), captains);
+          expect(next.slice(0, 2)).toEqual(chests.slice(0, 2));
+          expect(next).toHaveLength(3);
+        }
+    expect(floatChests(mulberry32(1), 12, 0, [], [{ group: "a", base: A }])).toEqual([]);
+  });
+
+  it("is replaced next volley once it's gone, and everyone hears who took it", () => {
+    const g = setUp(3, { treasure: 1 }, { bases: [A, B, [10, 10]] });
+    expect(g.state.chests).toEqual([]);
+    g.skip();
+    expect(g.state.chests).toHaveLength(1);
+    g.state = { ...g.state, chests: [chest] };
+    g.plan("ana", fire(3, 2));
+    g.plan("ben");
+    g.plan("cam");
+    expect(g.state.chests).toEqual([]);
+    expect(g.view("cam").claims).toEqual([[1, ...CROSS, 3, [0], 0]]);
+    expect(claimText(g.view("cam"), g.view("cam").claims[0])).toBe("ana took the 3-coin chest at (−2, 7)");
+    expect(outcome(g.view("ana"), g.view("ana").mine!.log[0], A)).toMatch(/^You took the 3-coin chest/);
+    g.readyAll();
+    expect(g.state.chests).toHaveLength(1);
   });
 });
 
@@ -860,7 +992,14 @@ describe("whole games", () => {
   );
 
   it("still fit in a message at the largest settings, with everyone firing every line", () => {
-    const g = setUp(8, { volleys: 10, energyPerVolley: 4, events: "random", eventEvery: 1 });
+    const g = setUp(8, {
+      volleys: 10,
+      energyPerVolley: 4,
+      events: "random",
+      eventEvery: 1,
+      scanSides: true,
+      treasure: 3,
+    });
     const slopes = [fire(-5, 6), fire(-6, 5), fire(5, 6), fire(6, 5)];
     let biggest = 0;
     g.skip();

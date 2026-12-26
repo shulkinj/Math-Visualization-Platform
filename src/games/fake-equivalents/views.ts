@@ -4,17 +4,25 @@
  * - while voting, each card's words and whether it's yours or a teammate's. Not which is real, which is the
  *   game's own, who wrote it, how many votes it has, or what mistake it shows;
  * - in the reveal, only the beats so far.
+ * A constraint card, a match-point target and a bet are their owner's alone. The projector gets only how many cards and
+ * targets there are. Bets come out in the reveal's last beat.
  */
 import { evaluate, mustParse, qText } from "../../core/math/expr";
 import { HINTS, type Category } from "./bank";
+import type { CardId } from "./challenges";
 import { debriefOf, type Debrief } from "./debrief";
 import { buildRevealBeats, lastBeat, type Beat, type Who } from "./reveal";
+import { activeIn, type MechanicId } from "./schedule";
+import { stakesAhead } from "./settle";
 import {
   doneVoting,
   doneWriting,
   flagFor,
   inRound,
   isDouble,
+  isTruths,
+  missedBy,
+  planOf,
   playerOf,
   podOf,
   present,
@@ -70,6 +78,21 @@ interface Common {
   limitMs: number;
   /** Players who have finished this phase, out of how many. */
   done: [number, number];
+  /** Two Truths and a Lie: write something true, then find the one that isn't. */
+  truths?: true;
+  /** The twists that are on this round. */
+  twists?: MechanicId[];
+  /** The twist being explained, and which of how many. */
+  intro?: { id: MechanicId; n: number; of: number };
+}
+
+/** Before a last round played for chips. */
+export interface Stakes {
+  top: ScoreRow[];
+  /** The most one player could gain in it. */
+  most: number;
+  /** Chips the whole class could bet. */
+  chips: number;
 }
 
 export interface ProofCard {
@@ -89,6 +112,7 @@ export interface PlayerView extends Common {
     done: boolean;
     locked: boolean;
     hint?: string;
+    challenge?: { k: "match"; x0: number; hit: boolean } | { k: "card"; card: CardId; canSwap: boolean };
   };
   /** How many cards are being dealt. */
   dealing?: number;
@@ -98,7 +122,11 @@ export interface PlayerView extends Common {
     locked: boolean;
     testsLeft: number;
     tests: TestResult[];
+    wager?: { chips: number; max: number };
   };
+  stakes?: Stakes & { me: ScoreRow | null };
+  /** Twists the class already knows and this late arrival doesn't. */
+  catchUp?: MechanicId[];
   /** This player's fake, if there was no room for it. */
   omitted?: string;
   reveal?: { cards: CardView[]; beats: Beat[]; myVote: number | null };
@@ -134,6 +162,9 @@ export interface HostView extends Common {
   pods?: HostPod[];
   /** More beats to come in at least one pod. */
   moreBeats?: boolean;
+  /** How many private challenges are out. Never whose. */
+  inPlay?: { cards: number; targets: number };
+  stakes?: Stakes;
   proof?: ProofCard[][];
   scores?: { rows: ScoreRow[]; teams: TeamRow[]; topFakes: TopFake[] };
   debrief?: Debrief;
@@ -149,6 +180,8 @@ const REVEALED: Phase[] = ["proof", "scores", "debrief", "over"];
 function common(s: State): Common {
   const prompt = promptOf(s);
   const active = inRound(s).filter((p) => p.here);
+  const plan = planOf(s);
+  const twists = activeIn(plan);
   const finished = s.phase === "write" ? doneWriting : s.phase === "vote" ? doneVoting : () => false;
   return {
     phase: s.phase,
@@ -159,6 +192,9 @@ function common(s: State): Common {
     prompt: { text: prompt.expression, variable: prompt.variable },
     limitMs: s.phase === "vote" ? s.settings.voteMs : s.settings.writeMs,
     done: [active.filter((p) => finished(s, p.id)).length, active.length],
+    ...(isTruths(s) && { truths: true }),
+    ...(twists.length && { twists }),
+    ...(s.phase === "intro" && { intro: { id: plan.intros[s.beat], n: s.beat + 1, of: plan.intros.length } }),
   };
 }
 
@@ -199,24 +235,38 @@ export function teamRows(s: State): TeamRow[] {
 
 /** The fakes that fooled the most people this round. Ties share the crown. */
 function topFakes(s: State): TopFake[] {
-  const fakes = s.history.at(-1)?.fakes ?? [];
+  const last = s.history.at(-1);
+  const fakes = last?.truths?.cards.filter((c) => c.names.length) ?? last?.fakes ?? [];
   const most = Math.max(1, ...fakes.map((f) => f.votes));
   return fakes.filter((f) => f.votes === most).map(({ text, names, votes }) => ({ text, names, votes }));
 }
 
 const texts = (pod: Pod): CardView[] => pod.cards.map(({ text }) => ({ text }));
-const proofOf = (pod: Pod): ProofCard[] => pod.cards.map(({ text, kind }) => ({ text, real: kind === "real" }));
+const proofOf = (pod: Pod): ProofCard[] =>
+  pod.cards.map(({ text, kind }) => ({ text, real: kind === "real" || kind === "true" }));
+
+function stakesOf(s: State): Stakes {
+  const { most, chips } = stakesAhead(s, s.round + 1);
+  return { top: scoreRows(s).slice(0, 6), most, chips };
+}
 
 export function viewForPlayer(s: State, id: string): PlayerView {
   const p = playerOf(s, id)!;
   const entry = s.entries[id];
   const view: PlayerView = { ...common(s), me: { ...who(p), score: p.score, ...team(p) }, playing: !!entry };
-  if (s.phase === "write" && entry)
+  const missed = missedBy(s, p);
+  if (missed.length && !["debrief", "over"].includes(s.phase)) view.catchUp = missed;
+  if (s.phase === "write" && entry) {
+    const { challenge, hit, ...rest } = entry;
     view.write = {
-      ...entry,
+      ...rest,
       done: doneWriting(s, id),
-      ...(s.settings.hints && { hint: hintFor(promptOf(s).category) }),
+      ...(s.settings.hints && !isTruths(s) && { hint: hintFor(promptOf(s).category) }),
+      ...(challenge?.k === "match" && { challenge: { ...challenge, hit: entry.fake !== null && !!hit } }),
+      ...(challenge?.k === "card" && { challenge: { ...challenge, canSwap: !p.swapped } }),
     };
+  }
+  if (s.phase === "stakes") view.stakes = { ...stakesOf(s), me: scoreRows(s).find((r) => r.seat === p.seat) ?? null };
   const pod = podOf(s, id);
   const ballot = s.ballots[id];
   if (pod && ballot) {
@@ -238,6 +288,7 @@ export function viewForPlayer(s: State, id: string): PlayerView {
           prompt: qText(evaluate(read(view.prompt.text), x)),
           cards: pod.cards.map((c) => qText(evaluate(read(c.text), x))),
         })),
+        ...(ballot.wager !== undefined && { wager: { chips: ballot.wager, max: s.settings.maxWager } }),
       };
     }
     if (s.phase === "reveal")
@@ -283,6 +334,12 @@ export function viewForHost(s: State): HostView {
       };
     }),
   };
+  const dealt = inRound(s).flatMap((p) => s.entries[p.id].challenge?.k ?? []);
+  if (dealt.length && ["write", "build", "vote"].includes(s.phase)) {
+    const targets = dealt.filter((k) => k === "match").length;
+    view.inPlay = { cards: dealt.length - targets, targets };
+  }
+  if (s.phase === "stakes") view.stakes = stakesOf(s);
   if (["build", "vote", "reveal"].includes(s.phase)) {
     view.pods = s.pods.map((pod, i) => {
       const voters = pod.players.filter((id) => playerOf(s, id)?.here);

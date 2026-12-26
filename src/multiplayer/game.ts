@@ -74,12 +74,27 @@ export interface GameStep<State> {
   effects?: GameEffect[];
 }
 
+export interface TimelineStep {
+  label: string;
+  /** `fresh` marks something that wasn't in the steps before. */
+  chips: { text: string; fresh?: boolean }[];
+}
+
 export interface PhaseInfo {
   /** Shown to the teacher and students, e.g. "Choose your line". */
   label: string;
   /** Game-clock time when the phase ends by itself, or null for no limit. A generous cap, never a race. */
   endsAt: number | null;
+  /** Set while players are choosing. Someone practicing alone can skip ahead in every other phase. */
+  choosing?: boolean;
 }
+
+/**
+ * A game with an on/off option called `practice` brings its own bots. With it on, one person can play in the
+ * teacher's tab, with no room. If it also has an option called `autoAdvance`, that's turned on, so the game runs itself.
+ */
+export const isPractice = (config: ParamSchema, values: Record<string, unknown>) =>
+  config.practice?.type === "boolean" && values.practice === true;
 
 /**
  * A game's rules. Everything here is pure: no Date.now(), Math.random(), timers, network or DOM.
@@ -99,6 +114,10 @@ export interface GameDefinition<
   podSize?(config: ParamValues<S>): number;
   /** Hide an option that does nothing with the other options set as they are. */
   hidesOption?(key: string, config: ParamValues<S>): boolean;
+  /** Why this choice of a select option won't work with the other options, in a few words, or null if it will. */
+  problemWith?(key: string, option: string, config: ParamValues<S>): string | null;
+  /** The game round by round, to show the teacher what these options will do. Empty for nothing to show. */
+  timeline?(config: ParamValues<S>): TimelineStep[];
   /** Things to tell the teacher before starting, such as an option that can't be used as typed. */
   setupNotes?(config: ParamValues<S>, players: number): string[];
   init(setup: { config: ParamValues<S>; players: GamePlayer[] } & GameContext): State;
@@ -108,6 +127,8 @@ export interface GameDefinition<
   parseAction(raw: unknown): Action | null;
   /** Everything this student may know, and nothing more. This is all their browser ever receives. */
   viewForPlayer(state: State, playerId: string): PlayerView;
+  /** For big views, such as a whole map: after the first, send each student only the fields that changed. */
+  sendsChanges?: boolean;
   /** What the projector shows. The class can see it, so it must not give away hidden choices. */
   viewForHost(state: State): HostView;
   phase(state: State): PhaseInfo;

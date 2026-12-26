@@ -12,7 +12,7 @@ import { Roster } from "./Roster";
 import { SlopePicker } from "./SlopePicker";
 import { classicRevealTime, SniperBoard } from "./SniperBoard";
 import { Radar, useReveal, WatchAgain } from "./fx";
-import { HowToPlay, PlayerBriefing } from "./Tutorial";
+import { extrasOf, HowToPlay, PlayerBriefing } from "./Tutorial";
 import "./styles.css";
 
 type Props = PlayerScreenProps<PlayerView, Action>;
@@ -20,6 +20,7 @@ type Props = PlayerScreenProps<PlayerView, Action>;
 export default function PlayerScreen({ view, me, act, paused }: PlayerScreenProps<AnyPlayerView, AnyAction>) {
   const [help, setHelp] = useState(false);
   const { ruleset, bonus, players, round } = view;
+  const extras = extrasOf(view);
   const storms = view.ruleset === "fleet" ? view.stormKinds : [];
   if (view.phase === "brief")
     return (
@@ -27,6 +28,7 @@ export default function PlayerScreen({ view, me, act, paused }: PlayerScreenProp
         ruleset={ruleset}
         bonus={bonus}
         storms={storms}
+        extras={extras}
         ready={players.some((p) => p.id === me && p.done)}
         waitingFor={players.filter((p) => p.here && !p.done).length}
         paused={paused}
@@ -38,7 +40,7 @@ export default function PlayerScreen({ view, me, act, paused }: PlayerScreenProp
   return (
     <div className="ss-wrap">
       {view.ruleset === "fleet" ? <FleetPlayer view={view} {...rest} /> : <ClassicPlayer view={view} {...rest} />}
-      <HowToPlay ruleset={ruleset} bonus={bonus} storms={storms} open={help} setOpen={setHelp} />
+      <HowToPlay ruleset={ruleset} bonus={bonus} storms={storms} extras={extras} open={help} setOpen={setHelp} />
     </div>
   );
 }

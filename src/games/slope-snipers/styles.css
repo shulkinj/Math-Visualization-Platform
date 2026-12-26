@@ -110,6 +110,39 @@
 .MafsView .ss-count .ss-two {
   fill: #000;
 }
+.ss-value,
+.MafsView .ss-value {
+  fill: #000;
+  stroke: none;
+  font-weight: bold;
+}
+/* How many vaults a scan counted on each side of its line, and on it. */
+.MafsView .ss-side circle {
+  fill: #06202b;
+  stroke: #9cdceb;
+  stroke-width: 1.5;
+}
+.MafsView .ss-side.ss-on circle {
+  fill: #9cdceb;
+}
+.MafsView .ss-side text {
+  fill: #fff;
+  stroke: none;
+  font-weight: bold;
+}
+.MafsView .ss-side.ss-on text {
+  fill: #000;
+}
+.ss-treasure {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.ss-treasure ul {
+  margin: 0.3rem 0;
+  padding-left: 1.2rem;
+}
 .MafsView .ss-vault path,
 .MafsView .ss-vault circle {
   stroke: #000;
@@ -917,8 +950,13 @@ button.ss-scan {
     opacity: 1;
   }
   to {
-    opacity: 0.35;
+    opacity: var(--left, 0.35);
   }
+}
+/* Treasure that was taken or sank. It stays gone after the replay, when animations are off. */
+.ss-gone {
+  --left: 0;
+  opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .ss-shot line,

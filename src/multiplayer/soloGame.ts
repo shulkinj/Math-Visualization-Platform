@@ -5,7 +5,7 @@
 import { streamFor } from "../core/math";
 import { resolveParams } from "../core/params";
 import type { ParamSchema } from "../core/types";
-import type { AnyGame, BotLevel, GameEvent, PhaseInfo } from "./game";
+import type { AnyGame, BotLevel, GameEvent, GamePlayer, PhaseInfo } from "./game";
 import { botNames, generateName } from "./names";
 
 export interface SoloOptions {
@@ -14,6 +14,8 @@ export interface SoloOptions {
   bots: number;
   level: BotLevel;
   seed: number;
+  /** The person's team, for a game played in teams. */
+  teamId?: string;
   now?: () => number;
 }
 
@@ -24,7 +26,9 @@ const THINK_MS = [500, 2000];
 
 export class SoloGame {
   readonly me = ME;
-  readonly players: { id: string; name: string }[];
+  readonly players: GamePlayer[];
+  /** The latest thing the game told the person, and how many there have been. */
+  note: { n: number; text: string } | null = null;
   readonly gameId: string;
   /** Different for every game played. */
   readonly id: string;
@@ -42,7 +46,7 @@ export class SoloGame {
   private step = 0;
   private version = 0;
 
-  constructor({ def, config, bots, level, seed, now = Date.now }: SoloOptions) {
+  constructor({ def, config, bots, level, seed, teamId, now = Date.now }: SoloOptions) {
     this.def = def;
     this.gameId = def.meta.id;
     this.id = `${def.meta.id}:${seed}`;
@@ -53,7 +57,7 @@ export class SoloGame {
     this.botRng = streamFor("solo:bots", seed);
     const names = streamFor("solo:names", seed);
     this.players = [
-      { id: ME, name: generateName(names) },
+      { id: ME, name: generateName(names), ...(teamId && { teamId }) },
       ...botNames(names, bots).map((name, i) => ({ id: `bot${i + 1}`, name })),
     ];
     this.state = def.init({
@@ -107,6 +111,11 @@ export class SoloGame {
 
   act = (raw: unknown) => this.play(ME, raw);
 
+  /** Go on without waiting for the timer. Not while there's something to choose. */
+  skip = () => {
+    if (!this.phase.choosing) this.apply({ type: "host", command: "skip" });
+  };
+
   private clock = () => this.now() - this.startedAt;
 
   private play(playerId: string, raw: unknown) {
@@ -117,10 +126,12 @@ export class SoloGame {
   private apply(event: GameEvent<unknown>) {
     if (this.finished) return;
     const rng = streamFor(`solo:${this.step}`, this.seed);
-    const { state } = this.def.reduce(this.state, event, { now: this.clock(), rng });
-    if (state === this.state) return;
+    const { state, effects = [] } = this.def.reduce(this.state, event, { now: this.clock(), rng });
+    const told = effects.filter((e) => e.to === ME || e.to === "all").at(-1);
+    if (state === this.state && !told) return;
+    if (told) this.note = { n: (this.note?.n ?? 0) + 1, text: told.text };
+    if (state !== this.state) this.step++;
     this.state = state;
-    this.step++;
     this.version++;
     if (this.finished) this.stop();
     else if (this.ticking !== undefined) this.wakeBots();

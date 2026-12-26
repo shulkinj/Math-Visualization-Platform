@@ -5,6 +5,7 @@
 - [Play against bots](#play-against-bots)
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
 - [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
+- [Half-Plane Land Grab](games/half-plane-land-grab.md): rules, teacher guide, and every option
 - [Put it online with Cloudflare](#put-it-online-with-cloudflare)
 - [Play without the internet](#play-without-the-internet)
 - [Students can't connect](#students-cant-connect)
@@ -23,7 +24,9 @@ To play alone, see [Play against bots](#play-against-bots). To see both the teac
 
 ## Play against bots
 
-Anyone can play Slope Snipers alone: open `…/#/solo`, or follow **Play against bots** from the home page or the join page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
+To play any game alone, open `#/host`, pick the game, turn on **Practice with bots**, and press **Play**. You play as a student in that same tab, with no code to join, and it doesn't need the game server. The game moves on by itself once you've made each move.
+
+Students can play Slope Snipers alone too: open `…/#/solo`, or follow **Play against bots** from the join page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
 
 | Level  | Classic                                           | Fleet                                                                              |
 | ------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -32,6 +35,8 @@ Anyone can play Slope Snipers alone: open `…/#/solo`, or follow **Play against
 | Hard   | The line that pays best against likely rival aims | Uses everyone's public lines, looks where they cross, and defends itself           |
 
 Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
+
+Fake Equivalents and Half-Plane Land Grab bring their own bots. In those, press **Next** to skip a wait.
 
 ## Slope Snipers: briefing and equations
 
@@ -52,15 +57,19 @@ What students type stays in their own browser. Only the numbers of the equation 
 Under the game's options, set **Rules** to **Fleet**. It's battleship with lines, for up to 8 on a board.
 
 1. **Hide.** Everyone has a public base and 10 coins, and taps two grid points to hide two vaults. Anything not hidden when time runs out, or when you press **Next step**, is hidden for them.
-2. **Plan.** Each volley, spend up to 3 energy. **Fire** a line through your base to steal 2 coins from every vault on it, or **scan** a line to ask, in secret, whether any vault is on it.
+2. **Plan.** Each volley, spend up to 3 energy. **Fire** a line through your base to steal 2 coins from every vault on it, or **scan** a line to count, in secret, the rival vaults above, on and below it. If you turn off **Scans count both sides**, a scan only says whether any vault is on the line.
 3. **Results.** All lines land at once. If one player hits a vault, they get the coins. If two or more do, the owner still loses them but nobody gets them.
 4. At 0 coins you're back next volley with 4 coins and two new hiding places.
 
-| Who                           | Learns                                                                                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shooter                       | Whose vaults each line hit, the coins, and whether a shield absorbed or reflected it. For a scan, yes or no                                                                 |
-| Owner of a vault that was hit | Who fired, the exact equation, and the coins lost                                                                                                                           |
-| Everyone, and the projector   | Every fired line, its equation, and how many vaults it hit. Never whose or where, and never that someone scanned. Storms, and totals of moves, absorbed and reflected shots |
+| Who                           | Learns                                                                                                                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shooter                       | Whose vaults each line hit, the coins, and whether a shield absorbed or reflected it. For a scan, the vaults above, on and below the line                                                                         |
+| Owner of a vault that was hit | Who fired, the exact equation, and the coins lost                                                                                                                                                                 |
+| Everyone, and the projector   | Every fired line, its equation, and how many vaults it hit. Never whose or where, and never that someone scanned. Storms, who took or sank each treasure chest, and totals of moves, absorbed and reflected shots |
+
+### Floating treasure
+
+Each volley, wooden chests float where everyone can see them: by default one worth 3 coins and one worth 1. Fire through a chest to take it. If two rivals hit the same one, it sinks and nobody gets it. Teammates share. A chest stays until someone hits it, and a new one appears the next volley. At least two players can hit the 3-coin chest when it appears, unless there's a storm. Shields, scans and drifts don't affect chests, but a mirror or swap storm bends the lines that hit them. **Floating treasure** sets how many there are, from 0 to 3.
 
 ### Moving, shields and storms
 
@@ -136,7 +145,7 @@ npm run build
 npm run relay:local
 ```
 
-It prints the address for you (`http://localhost:8787/#/host`) and the one for students. Always open the `localhost` one yourself. macOS or Windows may ask whether to allow incoming connections; allow them.
+It prints the address for you (`http://localhost:8787/#/host`) and the one for students. Always open the `localhost` one yourself. The lobby checks every few seconds and shows only an address that works on your current network. If there isn't one, it says what to fix. macOS or Windows may ask whether to allow incoming connections; allow them.
 
 ## Students can't connect
 
@@ -145,6 +154,7 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 | The page itself doesn't open                                   | The domain is blocked                                                                              | Ask IT to allow it. If it's a `workers.dev` address, set up your own domain (step 6 above)                |
 | The page opens, but joining says "Can't reach the game server" | WebSockets are blocked, or the site is on a host with no relay, such as GitHub Pages               | Ask IT to allow WebSockets (`wss://`) for the domain. Host games on Cloudflare or your own computer       |
 | School-network server: students' pages never load              | Wi-Fi "client isolation" stops computers from reaching each other, or your firewall is blocking it | Check the firewall first. Isolation is common on guest Wi-Fi: use another network, or the Cloudflare site |
+| The browser searches the web, or says the page isn't secure    | `http://` was left off                                                                             | Type the whole address, starting with `http://`, or scan the QR code                                      |
 | School-network server: still nothing                           | You have several network addresses (VPN, cable and Wi-Fi)                                          | In the lobby, choose another address under "Students can't open it?" Turn off a VPN                       |
 | "There's no game with that code"                               | A typo, or the room closed                                                                         | Codes never contain A, E, I, L, O, U or Y                                                                 |
 | "Waiting for your teacher…"                                    | The host tab was closed, asleep or offline                                                         | Reopen `#/host` and choose **Go back to it**                                                              |
@@ -153,11 +163,11 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 ## Add a new game
 
 1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. The host page finds it by itself.
-2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. To tell the teacher something in the lobby, such as a problem with what they typed, add `setupNotes`. With `supportsTeams` in `meta.ts`, the lobby offers teams, and each player arrives with a `teamId`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
+2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. To tell the teacher something in the lobby, such as a problem with what they typed, add `setupNotes`. To gray out a choice and say why, add `problemWith`; to show what each round will have, add `timeline`. If views are big and change little, set `sendsChanges: true` and each student is sent only the parts that changed, with the whole view again after a refresh. With `supportsTeams` in `meta.ts`, the lobby offers teams, and each player arrives with a `teamId`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
 3. `reduce(state, event, ctx)` gets every event: `action`, `host` (pause, resume, skip, end), `join`, `leave`, `tick`. Return the same `state` object when nothing changed.
 4. Check everything from students in `parseAction`. Return null for anything odd.
 5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`. To let people play it alone, set `solo` in `meta.ts` and write a `soloAction` that plays sensibly at each level.
-6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid `core/math` for exact fractions and lines, `core/math/expr` and `components/ExpressionInput` for typed algebra, and `components/fx` for avatars, sparks, sound and motion. A `FxLab.tsx` in the game's folder opens at `#/games/<your-id>/fx-lab` under `npm run dev`, and is left out of the published site.
+6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid (`CameraBoard` and `Minimap` for one too big to show at once, `HalfPlaneLayer` to shade inequalities), `core/math` for exact fractions and lines, `core/math/expr` and `components/ExpressionInput` for typed algebra, and `components/fx` for avatars, sparks, sound and motion. A `FxLab.tsx` in the game's folder opens at `#/games/<your-id>/fx-lab` under `npm run dev`, and is left out of the published site.
 7. Test it: `playThrough` (see the template's test) checks that state survives JSON, views are small, nothing leaks, and the game ends. Then play the real thing with bots:
 
    ```bash
@@ -165,6 +175,8 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
    ```
 
    Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`. Add `--teams 4` to play in teams.
+
+   To check balance too, give the game a `sim.ts` (see Fake Equivalents). The simulator then also plays `--games 20` quick games with no network and prints the report, and `--skill` sets how good the bots are.
 
 Follow [GAME_DESIGN.md](GAME_DESIGN.md). The full contract, with comments, is `src/multiplayer/game.ts`.
 

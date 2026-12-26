@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Ambient, Avatar, FxStage, play, SoundButton } from "../../components/fx";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Ambient, Avatar, flyFrom, FxStage, play, SoundButton, useFx } from "../../components/fx";
 import type { HostScreenProps } from "../../multiplayer/game";
 import { DebriefScreen } from "./DebriefScreen";
 import { Proof } from "./Proof";
 import type { Choice } from "./rules";
 import { FakeOfTheRound, Leaderboard, Teams } from "./Scores";
-import { Assembling, at, CardFace, Dealing, Double, Expression, QUESTION, Reveal, Rings } from "./ui";
+import { NewTwist, StakesBoard } from "./Twists";
+import { Ask, Assembling, at, CardFace, Dealing, Double, Expression, questionFor, Reveal, Rings } from "./ui";
 import type { HostPod, HostView, Tile } from "./views";
 import "./styles.css";
 
@@ -13,6 +14,10 @@ type Props = HostScreenProps<HostView>;
 
 function nextLabel(v: HostView): string {
   switch (v.phase) {
+    case "intro":
+      return v.intro!.n < v.intro!.of ? "Next twist" : "Got it, play";
+    case "stakes":
+      return "Start the final";
     case "show":
       return "Start writing";
     case "write":
@@ -36,7 +41,7 @@ function nextLabel(v: HostView): string {
 export default function HostScreen({ view, choose, remaining }: Props) {
   const send = (c: Choice) => choose?.(c);
   return (
-    <FxStage calm={view.calm} className="fe fe-host">
+    <FxStage calm={view.calm} className={`fe fe-host ${view.phase === "stakes" ? "fe-tense" : ""}`}>
       <Ambient tint={view.round} />
       <div className="fe-lights" aria-hidden="true" />
       <header className="fe-top">
@@ -66,12 +71,16 @@ export default function HostScreen({ view, choose, remaining }: Props) {
 
 function Phase({ view, remaining }: Pick<Props, "view" | "remaining">) {
   switch (view.phase) {
+    case "intro":
+      return <NewTwist key={view.intro!.id} intro={view.intro!} />;
+    case "stakes":
+      return <StakesBoard stakes={view.stakes!} />;
     case "show":
       return (
         <div className="fe-show">
           <Double view={view} />
           <Assembling text={view.prompt.text} />
-          <p className="fe-headline">{QUESTION}</p>
+          <p className="fe-headline">{questionFor(view)}</p>
         </div>
       );
     case "write":
@@ -87,7 +96,7 @@ function Phase({ view, remaining }: Pick<Props, "view" | "remaining">) {
         <div className="fe-scores">
           <Leaderboard rows={view.scores!.rows} show={11} />
           <aside>
-            <FakeOfTheRound fakes={view.scores!.topFakes} />
+            <FakeOfTheRound fakes={view.scores!.topFakes} truths={view.truths} />
             <Teams teams={view.scores!.teams} />
           </aside>
         </div>
@@ -108,10 +117,12 @@ function Writing({ view, remaining }: Pick<Props, "view" | "remaining">) {
     <div className={`fe-writing ${tiles.length > 14 ? "fe-crowd" : ""}`}>
       <div className="fe-center">
         <Expression text={view.prompt.text} className="fe-prompt" />
-        <p>{QUESTION}</p>
+        <p>{questionFor(view)}</p>
         <Rings done={view.done} limitMs={view.limitMs} remaining={remaining} />
+        <InPlay view={view} />
         {view.nextRound.length > 0 && <p className="hint">Next round: {view.nextRound.join(", ")}</p>}
       </div>
+      {view.inPlay && <i className="fe-deck" aria-hidden="true" />}
       {tiles.map((t, i) => {
         const inner = i >= outer;
         const [n, of, size] = inner ? [i - outer + 0.5, tiles.length - outer, 0.7] : [i, outer, 1];
@@ -120,6 +131,8 @@ function Writing({ view, remaining }: Pick<Props, "view" | "remaining">) {
           <WriterTile
             key={t.seat}
             tile={t}
+            dealt={!!view.inPlay}
+            truths={view.truths}
             style={{ left: `${50 + 43.5 * size * Math.cos(a)}%`, top: `${50 + 42 * size * Math.sin(a)}%` }}
           />
         );
@@ -128,7 +141,17 @@ function Writing({ view, remaining }: Pick<Props, "view" | "remaining">) {
   );
 }
 
-function WriterTile({ tile: t, style }: { tile: Tile; style: CSSProperties }) {
+function WriterTile({
+  tile: t,
+  dealt,
+  truths,
+  style,
+}: {
+  tile: Tile;
+  dealt: boolean;
+  truths?: true;
+  style: CSSProperties;
+}) {
   const was = useRef({ status: t.status, rejected: t.rejected });
   useEffect(() => {
     if (t.rejected > was.current.rejected) play("wrong");
@@ -155,9 +178,39 @@ function WriterTile({ tile: t, style }: { tile: Tile; style: CSSProperties }) {
             <i key={i} className={i < t.triesLeft ? "" : "fe-spent"} />
           ))}
         </div>
-        {t.rejected > 0 && <span className="fe-was-true">that was TRUE!</span>}
+        {t.rejected > 0 && <span className="fe-was-true">{truths ? "not equal!" : "that was TRUE!"}</span>}
+        {/* The same back for everyone, so nobody can tell a card from a target. */}
+        {dealt && <DealtCard seat={t.seat} />}
       </div>
     </div>
+  );
+}
+
+/** A face-down card that flies here from the deck in the middle. */
+function DealtCard({ seat }: { seat: number }) {
+  const card = useRef<HTMLElement>(null);
+  const { calm } = useFx();
+  useLayoutEffect(() => {
+    const deck = card.current?.closest(".fe-writing")?.querySelector(".fe-deck")?.getBoundingClientRect();
+    if (calm || !deck || !card.current) return;
+    const delay = 250 + seat * 70;
+    const flight = flyFrom(card.current, deck, { delay, lift: 30 });
+    const sound = setTimeout(() => play("whoosh"), delay);
+    return () => {
+      flight.cancel();
+      clearTimeout(sound);
+    };
+  }, [calm, seat]);
+  return <i ref={card} className="fe-dealt" aria-hidden="true" />;
+}
+
+const count = (n: number, what: string) => (n ? [`${n} ${what}${n === 1 ? "" : "s"}`] : []);
+function InPlay({ view: { inPlay } }: { view: HostView }) {
+  if (!inPlay) return null;
+  return (
+    <p className="fe-in-play">
+      {[...count(inPlay.cards, "card"), ...count(inPlay.targets, "secret target")].join(" and ")} in play
+    </p>
   );
 }
 
@@ -228,10 +281,9 @@ function Groups({ view, remaining }: Pick<Props, "view" | "remaining">) {
       {view.phase === "build" && <Dealing count={pod.dealing} />}
       {voting && (
         <>
-          <div className="fe-ask">
-            Which one is always equal to <Expression text={view.prompt.text} className="fe-prompt" />
-          </div>
-          <ol className="fe-cards" key={group}>
+          <Ask view={view} />
+          <InPlay view={view} />
+          <ol className={`fe-cards ${view.truths ? "fe-glitchy" : ""}`} key={group}>
             {pod.cards.map((c, i) => (
               <li key={i} className="fe-card" style={at(0, i)}>
                 <CardFace text={c.text} index={i} />
@@ -249,7 +301,9 @@ function Groups({ view, remaining }: Pick<Props, "view" | "remaining">) {
           <Reveal
             key={`${group}-${replay !== null}`}
             cards={pod.cards}
+            prompt={view.prompt.text}
             beats={replay === null ? pod.beats : pod.beats.slice(0, replay + 1)}
+            truths={view.truths}
           />
           {canReplay && (
             <button className="fe-replay" onClick={() => pick(following)}>
@@ -265,7 +319,7 @@ function Groups({ view, remaining }: Pick<Props, "view" | "remaining">) {
 /** One pip for each locked vote in the group. It never says whose, or for which card. */
 function VotePips({ votes: [n, of] }: { votes: [number, number] }) {
   useEffect(() => {
-    if (n) play("pop");
+    if (n) play("pop", n - 1);
   }, [n]);
   return (
     <div className="fe-votes" role="img" aria-label={`${n} of ${of} votes are in`}>

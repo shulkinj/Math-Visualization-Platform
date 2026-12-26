@@ -19,5 +19,5 @@ export {
   type Expr,
 } from "./ast";
 export { MAX_LENGTH, mustParse, parseExpr, type Parsed, type ParseOptions } from "./parse";
-export { addP, equalP, eqQ, evalP, negQ, q, qText, scaleP, toNumber, type Q, type QPoly } from "./q";
-export { render, type Rendered } from "./render";
+export { addP, equalP, eqQ, evalP, ExprError, negQ, q, qText, scaleP, toNumber, type Q, type QPoly } from "./q";
+export { render, renderMarked, type Rendered } from "./render";

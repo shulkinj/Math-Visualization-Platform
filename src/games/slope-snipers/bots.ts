@@ -2,9 +2,9 @@
  * Bots for playing alone. They think the way we hope students will: count the targets on a line, guess what rivals
  * want, and look where clue lines cross. Everything they use is in their own player view.
  */
-import { isOnLine, pick, type Direction } from "../../core/math";
+import { cross, isOnLine, pick, type Direction } from "../../core/math";
 import type { BotLevel } from "../../multiplayer/game";
-import { DIRECTIONS, isAllowed, type Point, type Target } from "./board";
+import { DIRECTIONS, directionTo, isAllowed, type Point, type Target } from "./board";
 import { coefficientsOf, type WrittenLine } from "./bonus";
 import { COMBO, type Action as ClassicAction, type PlayerView as ClassicView } from "./classic";
 import { clueLine, driftOf, effectiveLine, stormAt, type PlacedLine } from "./fleet/events";
@@ -13,14 +13,18 @@ import {
   canEarn,
   canHide,
   canMove,
+  groupOf,
   inReach,
+  LOOT,
   MOVE_COST,
   sameLine,
   SHIELD_COST,
   VAULTS,
   type Move,
   type PlanLine,
+  type Sides,
 } from "./fleet/rules";
+import { sidesReaching } from "./fleet/treasure";
 
 export interface Bot {
   me: string;
@@ -164,9 +168,11 @@ function defend(v: FleetView, mine: Own, base: Point, { level, rng }: Bot): { mo
 function clues(v: FleetView, mine: Own, base: Point, level: BotLevel) {
   const found: PlacedLine[] = [];
   const empty: PlacedLine[] = [];
+  const counts: { line: PlacedLine; on: number; sides: Sides }[] = [];
   const since = (id: string) => v.players.find((p) => p.id === id)?.since ?? Infinity;
   for (const e of mine.log) {
     const line = clueLine(v, e[0], base, { rise: e[2], run: e[3] });
+    if (e[1] === "scan" && e[5]) counts.push({ line, on: e[4], sides: e[5] });
     if (e[1] === "scan" ? !e[4] : !e[4].length) empty.push(line);
     else if (e[1] === "scan" || e[4].some((h) => e[0] >= since(h[0]))) found.push(line);
   }
@@ -181,22 +187,67 @@ function clues(v: FleetView, mine: Own, base: Point, level: BotLevel) {
         else if (!hits) empty.push(line);
       }
     }
-  return { found, empty };
+  return { found, empty, counts };
 }
 
 /** How likely each grid point is to hold a rival's vault, roughly. Points where found lines cross stand out. */
 function suspicion(v: FleetView, mine: Own, base: Point, level: BotLevel): { at: Point; weight: number }[] {
-  const { found, empty } = clues(v, mine, base, level);
+  const { found, empty, counts } = clues(v, mine, base, level);
   const taken = [...basePoints(v), ...mine.vaults].map(String);
   const spots: Point[] = [];
   for (let x = -v.size; x <= v.size; x++)
     for (let y = -v.size; y <= v.size; y++)
       if (!taken.includes(String([x, y])) && !empty.some((l) => isOnLine(l.from, l, [x, y]))) spots.push([x, y]);
   const on = found.map((l) => spots.filter((p) => isOnLine(l.from, l, p)).length);
-  return spots.map((at) => {
+  const side = spread(counts, spots);
+  return spots.map((at, k) => {
     const lines = found.flatMap((l, i) => (isOnLine(l.from, l, at) ? [1 / on[i]] : []));
-    return { at, weight: 0.01 + lines.reduce((a, b) => a + b, 0) + (lines.length > 1 ? lines.length / 2 : 0) };
+    return {
+      at,
+      weight: 0.01 * side[k] + lines.reduce((a, b) => a + b, 0) + (lines.length > 1 ? lines.length / 2 : 0),
+    };
   });
+}
+
+/** 1 above a line (or left of a vertical one), 0 on it, -1 below. */
+const sideOf = ({ from, rise, run }: PlacedLine, p: Point): number =>
+  Math.sign(cross({ rise, run }, { run: p[0] - from[0], rise: p[1] - from[1] }));
+
+/**
+ * How crowded each point is, where 1 is average, so that every scan's counts come out right together. Comparing
+ * two scans says how many vaults are between their lines. A vault may have moved since, so nothing is ruled out.
+ */
+function spread(counts: { line: PlacedLine; on: number; sides: Sides }[], spots: Point[]): number[] {
+  const crowd = spots.map(() => 1);
+  const parts = counts.map(({ line, on, sides }) => {
+    const total = Math.max(1, on + sides[0] + sides[1]);
+    // In the order below, on, above.
+    return { of: spots.map((p) => sideOf(line, p) + 1), share: [sides[1], on, sides[0]].map((n) => n / total) };
+  });
+  // Fit one scan after another, over and over, until they agree.
+  for (let pass = 0; pass < 8; pass++)
+    for (const { of, share } of parts) {
+      const now = [0, 0, 0];
+      crowd.forEach((c, k) => (now[of[k]] += c));
+      const scale = share.map((s, i) => (now[i] ? (Math.max(0.02, s) * spots.length) / now[i] : 0));
+      crowd.forEach((c, k) => (crowd[k] = c * scale[of[k]]));
+    }
+  return crowd;
+}
+
+/**
+ * How much there is to learn from counting both sides of a line, given the other scans this volley. It's the most
+ * when the lines cut what's suspicious into even pieces.
+ */
+function news(path: PlacedLine, asked: PlacedLine[], spots: { at: Point; weight: number }[]): number {
+  const pieces = new Map<number, number>();
+  let all = 0;
+  for (const { at, weight } of spots) {
+    const piece = [path, ...asked].reduce((n, l) => n * 3 + sideOf(l, at) + 1, 0);
+    pieces.set(piece, (pieces.get(piece) ?? 0) + weight);
+    all += weight;
+  }
+  return [...pieces.values()].reduce((n, w) => n - (w / all) * Math.log(w / all), 0);
 }
 
 /** Choose lines. Easy mostly guesses and often forgets the storm. */
@@ -208,9 +259,21 @@ function aim(v: FleetView, mine: Own, base: Point, energy: number, bot: Bot): Pl
     if (!plan.some((x) => sameLine(x, line)))
       plan.push(v.bonus && canEarn(mine.log, line) ? written(line, base, bot) : line);
   };
+  // What each chest is worth to this bot, in vaults. If everyone who can reach one goes for it, it sinks, so the more
+  // there are, the fewer try.
+  const captains = v.players.flatMap((p) => (p.base ? [{ group: groupOf(p), base: p.base }] : []));
+  let chests = v.chests.map((c) => ({
+    ...c,
+    appeal: rng() < 1.3 / sidesReaching(c.at, captains) ? c.value / LOOT : 0,
+  }));
   if (level === "easy") {
     const lucky = mine.log.filter((e) => e[1] === "fire" && e[4].length);
     for (let i = 0; i < Math.min(energy, 2); i++) {
+      const way = chests.length && rng() < 0.4 ? directionTo(base, pick(rng, chests).at) : null;
+      if (way) {
+        add("fire", way);
+        continue;
+      }
       const again = lucky.length && rng() < 0.4 ? pick(rng, lucky) : null;
       add(again || rng() < 0.7 ? "fire" : "scan", again ? { rise: again[2], run: again[3] } : pick(rng, DIRECTIONS));
     }
@@ -221,14 +284,25 @@ function aim(v: FleetView, mine: Own, base: Point, energy: number, bot: Bot): Pl
   const [dx, dy] = driftOf(storm) ?? [0, 0];
   let spots = suspicion(v, mine, base, level).map((s) => ({ ...s, at: [s.at[0] + dx, s.at[1] + dy] as Point }));
   const paths = DIRECTIONS.map((d) => ({ d, path: effectiveLine(storm, base, d) }));
+  const asked: PlacedLine[] = [];
   for (let i = 0; i < energy; i++) {
     const scored = paths.map((x) => ({
       ...x,
-      worth: spots.reduce((n, s) => n + (isOnLine(x.path.from, x.path, s.at) ? s.weight : 0), 0),
+      worth:
+        spots.reduce((n, s) => n + (isOnLine(x.path.from, x.path, s.at) ? s.weight : 0), 0) +
+        chests.reduce((n, c) => n + (isOnLine(x.path.from, x.path, c.at) ? c.appeal : 0), 0),
     }));
     const { d, path, worth: value } = best(scored, (x) => x.worth * jitter(rng, level === "hard" ? 0.3 : undefined));
     // Fire when there's a real chance. Otherwise asking quietly is often better.
-    add(value > 0.4 || rng() < 0.5 ? "fire" : "scan", d);
+    const treasure = chests.some((c) => c.appeal > 0 && isOnLine(path.from, path, c.at));
+    if (treasure || value > 0.4 || rng() < 0.5) add("fire", d);
+    else if (v.sides) {
+      const ask = best(paths, (x) => news(x.path, asked, spots) * jitter(rng, 0.2));
+      asked.push(ask.path);
+      add("scan", ask.d);
+      continue;
+    } else add("scan", d);
+    chests = chests.filter((c) => !isOnLine(path.from, path, c.at));
     // Look somewhere else with the next line.
     spots = spots.filter((s) => !isOnLine(path.from, path, s.at));
   }

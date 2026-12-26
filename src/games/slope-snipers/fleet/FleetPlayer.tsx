@@ -24,7 +24,7 @@ import {
 } from "./FleetBoard";
 import type { Action, Own, PlayerView } from "./game";
 import { basePoints } from "./game";
-import { Coins, PublicLines } from "./lists";
+import { Claims, Coins, PublicLines, TreasureCard } from "./lists";
 import {
   canEarn,
   canHide,
@@ -236,6 +236,7 @@ function Volley({ view, mine, me, act, paused, pins, togglePin, layers, setLayer
       </FleetBoard>
       <aside className={reveal.panel}>
         {phase === "plan" && <StormCard view={view} />}
+        {phase === "plan" && <TreasureCard view={view} />}
         {hiding ? (
           <HidePanel
             back={round > 0}
@@ -452,9 +453,9 @@ function PlanList({
         {shield ? "Change my shield to this slope" : "Shield my vaults with this slope"}
       </button>
       <p className="hint">
-        Firing steals up to 2 coins from each vault it hits, but everyone sees the line. A scan is secret, and only says
-        yes or no. A shield stops shots parallel to it, and bounces perpendicular ones back for 2 coins. Each costs 1
-        energy.
+        Firing steals up to 2 coins from each vault it hits, but everyone sees the line. A scan is secret, and{" "}
+        {view.sides ? "counts the rival vaults above, on and below the line" : "only says yes or no"}. A shield stops
+        shots parallel to it, and bounces perpendicular ones back for 2 coins. Each costs 1 energy.
       </p>
       <p className="ss-words" aria-live="polite">
         Energy left: {left} of {view.energy}
@@ -566,6 +567,7 @@ function Report({ view, mine, me }: { view: PlayerView; mine: Own; me: string })
         );
       })}
       <OwnOrders view={view} mine={mine} />
+      <Claims view={view} />
       <h2>Your lines</h2>
       {mineNow.length ? (
         <ul className="ss-clues">
@@ -584,6 +586,10 @@ function Clue({ view, entry, base }: { view: PlayerView; entry: Own["log"][numbe
   const [volley, kind, rise, run] = entry;
   const drift = driftSince(view, volley);
   const now = clueLine(view, volley, base, { rise, run });
+  const rehid =
+    kind === "scan" &&
+    entry[5] &&
+    view.players.some((p) => p.base && String(p.base) !== String(base) && p.since > volley);
   return (
     <li>
       <span className="ss-status">
@@ -592,8 +598,9 @@ function Clue({ view, entry, base }: { view: PlayerView; entry: Own["log"][numbe
       </span>{" "}
       <Equation from={base} d={{ rise, run }} />
       <Flight view={view} volley={volley} from={base} d={{ rise, run }} />
-      <div>{outcome(view, entry)}</div>
-      {drift.some(Boolean) && (kind === "scan" ? entry[4] : entry[4].length) ? (
+      <div>{outcome(view, entry, base)}</div>
+      {rehid && <div className="hint">Someone has two new hiding places since, so this count is out of date.</div>}
+      {drift.some(Boolean) && (kind === "scan" ? entry[4] || entry[5] : entry[4].length) ? (
         <span className="ss-flight">
           Everything has drifted {wayOf(drift)} since, so look on <Equation from={now.from} d={now} />
         </span>
@@ -644,6 +651,9 @@ function Clues({
         Everyone's fired lines
       </label>
       <p className="hint">Tap a grid point to pin a note there. Only you see your pins.</p>
+      {view.sides && mine.log.some((e) => e[1] === "scan") && (
+        <p className="hint">The three numbers across a scanned line count the vaults on each side, and on it.</p>
+      )}
       {older.length > 0 && (
         <details>
           <summary>My clues so far ({older.length})</summary>

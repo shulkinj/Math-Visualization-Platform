@@ -1,8 +1,9 @@
 /** What lines do to hidden vaults. Pure, and whole numbers only, so "on the line" is exact. */
-import { gcdInt, isOnLine, pick, relate, type Direction } from "../../../core/math";
+import { cross, gcdInt, isOnLine, pick, relate, type Direction } from "../../../core/math";
 import type { WrittenLine } from "../bonus";
 import { directionTo, type Point } from "../board";
-import { drifted, driftOf, effectiveLine, type StormEntry } from "./events";
+import { drifted, driftOf, effectiveLine, type PlacedLine, type StormEntry } from "./events";
+import { hitChests, type FloatingChest } from "./treasure";
 
 export const START_COINS = 10;
 export const RESPAWN_COINS = 4;
@@ -11,7 +12,7 @@ export const LOOT = 2;
 export const VAULTS = 2;
 export const MOVE_COST = 2;
 export const SHIELD_COST = 1;
-/** Bases are at least this far apart, counting the longer of across and up. */
+/** Bases are at least this far apart if there's room, counting the longer of across and up. */
 export const BASE_GAP = 4;
 
 export interface PlanLine extends WrittenLine {
@@ -48,7 +49,12 @@ export type Hit = [owner: string, coins: number, how: 0 | 1 | 2 | 3];
 /** One line of a player's private log. */
 export type LogEntry =
   | [volley: number, kind: "fire", rise: number, run: number, hits: Hit[], wrote?: 1]
-  | [volley: number, kind: "scan", rise: number, run: number, found: 0 | 1];
+  /**
+   * How many rival vaults were on the line, and then above and below it (left and right of a vertical one) where it
+   * landed. Without the sides, `found` is only 1 for yes or 0 for no.
+   */
+  | [volley: number, kind: "scan", rise: number, run: number, found: number, sides?: Sides];
+export type Sides = [above: number, below: number];
 
 /** What the owner of a vault learns when it is hit: every line through it, and what it cost. */
 export interface Killcam {
@@ -74,6 +80,15 @@ export interface VolleyResult {
   moved: number;
   absorbed: number;
   reflected: number;
+  /** Floating chests that were hit. */
+  claims: ReturnType<typeof hitChests>;
+}
+
+/** Count points above, on and below a line. For a vertical line, above means left and below means right. */
+export function countSides(line: PlacedLine, points: Point[]): { on: number; sides: Sides } {
+  const v = points.map((p) => Math.sign(cross(line, { run: p[0] - line.from[0], rise: p[1] - line.from[1] })));
+  const n = (s: number) => v.filter((x) => x === s).length;
+  return { on: n(0), sides: [n(1), n(-1)] };
 }
 
 /** 2/4 and 1/2 are the same line, and so are 0/5 and 0/1. */
@@ -105,6 +120,9 @@ export interface Orders {
   storm?: StormEntry | null;
   /** How far the board goes, for vaults that drift. */
   size?: number;
+  /** Do scans count the vaults on each side? */
+  sides?: boolean;
+  chests?: FloatingChest[];
 }
 
 /**
@@ -116,7 +134,7 @@ export function resolveVolley(
   volley: number,
   before: Fighter[],
   plans: Record<string, PlanLine[]>,
-  { moves = {}, shields = {}, storm = null, size = Infinity }: Orders = {},
+  { moves = {}, shields = {}, storm = null, size = Infinity, sides = false, chests = [] }: Orders = {},
 ): VolleyResult {
   // 1 and 2: vaults move, then drift.
   const bases = before.map((f) => f.base);
@@ -136,6 +154,7 @@ export function resolveVolley(
     moved: before.filter((f) => moves[f.id]).length,
     absorbed: 0,
     reflected: 0,
+    claims: [],
   };
   const gains: Record<string, number> = {};
   const shots: { shooter: Fighter; line: PlanLine; path: Direction & { from: Point }; hits: Hit[] }[] = [];
@@ -153,10 +172,11 @@ export function resolveVolley(
         shots.push({ shooter: f, line, path, hits });
         result.log[f.id].push([volley, kind, rise, run, hits]);
       } else {
-        const found = fighters.some(
-          (o) => groupOf(o) !== groupOf(f) && o.vaults.some((v) => isOnLine(path.from, path, v)),
+        const rivals = fighters.flatMap((o) => (groupOf(o) === groupOf(f) ? [] : o.vaults));
+        const count = countSides(path, rivals);
+        result.log[f.id].push(
+          sides ? [volley, kind, rise, run, count.on, count.sides] : [volley, kind, rise, run, count.on ? 1 : 0],
         );
-        result.log[f.id].push([volley, kind, rise, run, found ? 1 : 0]);
       }
     }
   }
@@ -224,6 +244,14 @@ export function resolveVolley(
     }
   }
 
+  // Treasure doesn't care about shields.
+  result.claims = hitChests(
+    chests,
+    shots.map((s) => ({ id: s.shooter.id, group: groupOf(s.shooter), path: s.path })),
+  );
+  for (const { chest, by, sunk } of result.claims)
+    if (!sunk) for (const [id, n] of Object.entries(creditGroup(chest.value, by))) gains[id] += n;
+
   // 6: coins settle.
   for (const id of Object.keys(gains)) result.coins[id] += gains[id];
   for (const { shooter, line, hits } of shots)
@@ -247,7 +275,7 @@ export function placeBase(rng: () => number, size: number, bases: Point[], avoid
   const open = grid(size - 1).filter((p) => ![...bases, ...avoid].some((a) => same(a, p)));
   const gap = (p: Point) => Math.min(...bases.map((b) => apart(b, p)));
   const free = open.filter((p) => gap(p) >= BASE_GAP);
-  // Seven others always leave room, even on the smallest board. If that ever changes, squeeze in rather than crash.
+  // A big group can fill a small board. Then take the roomiest place left.
   const widest = Math.max(...open.map(gap));
   return pick(rng, free.length ? free : open.filter((p) => gap(p) === widest));
 }

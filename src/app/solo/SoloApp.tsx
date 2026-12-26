@@ -1,4 +1,4 @@
-import { createElement, Suspense, use, useEffect, useState } from "react";
+import { use, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Controls } from "../../components/Controls";
 import { hashString } from "../../core/math";
@@ -6,13 +6,11 @@ import { resolveParams } from "../../core/params";
 import type { ParamSchema } from "../../core/types";
 import { maxPodSize, type BotLevel } from "../../multiplayer/game";
 import { randomId } from "../../multiplayer/protocol";
-import { getGameMeta, listGames, loadGame, loadPlayerScreen } from "../../multiplayer/registry";
+import { getGameMeta, listGames, loadGame } from "../../multiplayer/registry";
 import { SoloGame } from "../../multiplayer/soloGame";
 import { NotFound } from "../common";
-import { Countdown } from "../Countdown";
 import "../multiplayer.css";
-import { Podium } from "../Podium";
-import { useSession } from "../useSession";
+import { Home, Playing } from "./Playing";
 
 const LEVELS: { key: BotLevel; name: string; hint: string }[] = [
   { key: "easy", name: "Easy", hint: "They mostly guess. Good for learning the rules." },
@@ -44,12 +42,6 @@ export default function SoloApp() {
   if (!getGameMeta(id)?.solo) return <NotFound message={`You can't play "${id}" alone.`} />;
   return <OneGame key={id} gameId={id} />;
 }
-
-const Home = () => (
-  <p>
-    <Link to="/">All visualizations</Link>
-  </p>
-);
 
 function OneGame({ gameId }: { gameId: string }) {
   const def = use(loadGame(gameId));
@@ -124,98 +116,6 @@ function OneGame({ gameId }: { gameId: string }) {
           {controls(false)}
         </details>
       </form>
-      <Home />
-    </div>
-  );
-}
-
-function Playing({
-  solo,
-  title,
-  again,
-  leave,
-}: {
-  solo: SoloGame;
-  title: string;
-  again: () => void;
-  leave: () => void;
-}) {
-  useSession(solo);
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    solo.run();
-    return () => solo.stop();
-  }, [solo]);
-
-  if (solo.finished) return <Result solo={solo} again={again} leave={leave} />;
-  return (
-    <div className="mp-play mp-touch">
-      <header className="mp-bar">
-        <strong>{title}</strong>
-        <span className="hint">You're {solo.players[0].name}</span>
-        <span className="spacer" />
-        <span className="mp-phase">{solo.phase.label}</span>
-        <Countdown remaining={solo.remainingMs} />
-        <span className="spacer" />
-        {leaving ? (
-          <>
-            <button className="danger" onClick={leave}>
-              Yes, leave
-            </button>
-            <button onClick={() => setLeaving(false)}>Stay</button>
-          </>
-        ) : (
-          <button onClick={() => setLeaving(true)}>Leave game</button>
-        )}
-      </header>
-      <main className="mp-play-body">
-        <Suspense fallback={<div className="center-message hint">Loading the game…</div>}>
-          <Screen solo={solo} />
-        </Suspense>
-      </main>
-    </div>
-  );
-}
-
-function Screen({ solo }: { solo: SoloGame }) {
-  return createElement(use(loadPlayerScreen(solo.gameId)), {
-    view: solo.view,
-    me: solo.me,
-    act: solo.act,
-    paused: false,
-  });
-}
-
-function Result({ solo, again, leave }: { solo: SoloGame; again: () => void; leave: () => void }) {
-  const { standings, me } = solo;
-  const mine = standings.find((s) => s.id === me)!;
-  const top = standings[0].score;
-  const tied = standings.filter((s) => s.score === top).length > 1;
-  return (
-    <div className="center-message mp-touch">
-      <h1>{mine.score < top ? `You scored ${mine.score}.` : tied ? "You tied for first!" : "You won!"}</h1>
-      <Podium top={standings.slice(0, 3).map((s) => (s.id === me ? { ...s, name: `${s.name} (you)` } : s))} />
-      <table className="mp-table mp-solo">
-        <tbody>
-          {standings.map((s) => (
-            <tr key={s.id}>
-              <td>
-                {s.name}
-                {s.id === me && " (you)"}
-              </td>
-              <td>{s.score}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="row mp-actions">
-        <button className="primary mp-big" onClick={again}>
-          Play again
-        </button>
-        <button className="mp-big" onClick={leave}>
-          Change the setup
-        </button>
-      </div>
       <Home />
     </div>
   );

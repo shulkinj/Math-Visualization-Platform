@@ -4,6 +4,9 @@
  * Any of the game's own options can be set by name. A game with a `ruleset` option plays each ruleset in
  * turn, unless you name one.
  *
+ * A game with a `sim.ts` of its own also plays `--games N` (20) quick games with no network, checks its rules on each
+ * and prints a balance report. `--skill` sets how good its bots are, where it has levels.
+ *
  * Plays a whole game with bots through the real protocol: a relay server, a host session and one connection
  * per bot. Fails if anything crashes, a score is wrong, or a player is sent something they shouldn't know.
  */
@@ -21,10 +24,24 @@ import { memoryStorage, until } from "../src/multiplayer/testing/memory";
 import { createHostTransport, createPlayerTransport, webSocketWire } from "../src/multiplayer/transport";
 import { startNodeRelay } from "../relay/node";
 
+/** What a game's own sim.ts may export. */
+interface GameSim {
+  SKILL_NAMES: readonly string[];
+  botFor(seat: number, seed: number, skill?: string): (view: unknown, rng: () => number) => unknown;
+  runGames(
+    options: { players: number; seed: number; skill?: string; config: Record<string, unknown>; teams: number },
+    games: number,
+  ): unknown;
+  describe(report: unknown): string;
+}
+const sims = import.meta.glob<GameSim>("../src/games/*/sim.ts");
+
 /** A bot thinks this long, so the message rate looks more like a class than a flood. */
 const THINK_MS = [20, 200];
 /** Well past the longest a bot thinks. */
 const IDLE_MS = 600;
+/** Long enough for a message to get around, when no bot is thinking. */
+const QUIET_MS = 150;
 /** A reveal that waits for the teacher at every beat takes a while, even at bot speed. */
 const GIVE_UP_MS = 180_000;
 
@@ -56,12 +73,17 @@ export async function main(_root: string, args: string[]) {
   const teams = args.includes("--teams") ? option("teams", 0) : 0;
 
   const def: AnyGame = await loadGame(id);
+  const own = await sims[`../src/games/${id}/sim.ts`]?.();
+  const games = own ? option("games", 20) : 0;
+  const skill = own && args.includes("--skill") ? args[args.indexOf("--skill") + 1] : undefined;
+  check(!skill || own?.SKILL_NAMES.includes(skill), `--skill can be ${own?.SKILL_NAMES.join(", ")}`);
+  const known = ["players", "seed", "teams", ...(own ? ["games", "skill"] : [])];
   check(!teams || def.meta.supportsTeams, `${def.meta.title} has no teams`);
   const schema = def.config as ParamSchema;
   const config: Record<string, unknown> = {};
   for (let i = 1; i < args.length; i += 2) {
     const key = args[i].replace(/^--/, "");
-    if (key === "players" || key === "seed" || key === "teams") continue;
+    if (known.includes(key)) continue;
     check(args[i].startsWith("--") && key in schema, `${def.meta.title} has no option "${args[i]}"`);
     const raw = args[i + 1];
     config[key] = coerceParam(schema[key], schema[key].type === "boolean" ? raw === "true" : raw);
@@ -69,10 +91,21 @@ export async function main(_root: string, args: string[]) {
   }
   const { ruleset } = schema;
   const rulesets = ruleset?.type === "select" && !config.ruleset ? ruleset.options : [null];
-  for (const r of rulesets) await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r }, teams);
+  const play = (seat: number) =>
+    own ? own.botFor(seat, seed, skill) : (view: unknown, rng: () => number) => def.botAction(view, rng) as unknown;
+  for (const r of rulesets)
+    await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r }, teams, play);
+  if (own) console.log(`\n${own.describe(own.runGames({ players, seed, skill, config, teams }, games))}`);
 }
 
-async function simulate(def: AnyGame, players: number, seed: number, config: Record<string, unknown>, teams: number) {
+async function simulate(
+  def: AnyGame,
+  players: number,
+  seed: number,
+  config: Record<string, unknown>,
+  teams: number,
+  play: (seat: number) => (view: unknown, rng: () => number) => unknown,
+) {
   const relay = await startNodeRelay({ port: 0, host: "127.0.0.1" });
   const wire = webSocketWire(`ws://127.0.0.1:${relay.port}`);
 
@@ -113,6 +146,7 @@ async function simulate(def: AnyGame, players: number, seed: number, config: Rec
     const timers = new Set<ReturnType<typeof setTimeout>>();
     bots.forEach((bot, i) => {
       const rng = mulberry32(seed * 1000 + i);
+      const move = play(i);
       let thinking = false;
       bot.subscribe(() => {
         if (thinking || bot.state?.stage !== "play") return;
@@ -122,7 +156,7 @@ async function simulate(def: AnyGame, players: number, seed: number, config: Rec
             timers.delete(timer);
             thinking = false;
             if (bot.state?.stage !== "play") return;
-            const action: unknown = def.botAction(bot.state.view, rng);
+            const action: unknown = move(bot.state.view, rng);
             if (action !== null) bot.act(action);
           },
           THINK_MS[0] + rng() * (THINK_MS[1] - THINK_MS[0]),
@@ -140,7 +174,7 @@ async function simulate(def: AnyGame, players: number, seed: number, config: Rec
       check(Date.now() - startedAt < GIVE_UP_MS, "The game didn't finish in three minutes");
       const step = host.game!.pods.reduce((sum, p) => sum + p.step, 0);
       if (step !== lastStep) [lastStep, lastMove] = [step, Date.now()];
-      else if (Date.now() - lastMove > IDLE_MS) {
+      else if (Date.now() - lastMove > (timers.size ? IDLE_MS : QUIET_MS)) {
         host.skipPhase(); // a game whose reveal waits for the teacher
         lastMove = Date.now();
       }

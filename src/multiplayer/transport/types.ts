@@ -26,7 +26,7 @@ export interface HostTransport extends Transport {
   readonly code: string;
   readonly key: string;
   /** Addresses students can open, if the relay knows better than the address bar (school-network server). */
-  readonly origins: string[];
+  readonly origins: string[] | null;
   /** Who was in the room when we connected. Empty for a new room. */
   readonly seats: ReadonlyMap<string, boolean>;
   readonly locked: boolean;

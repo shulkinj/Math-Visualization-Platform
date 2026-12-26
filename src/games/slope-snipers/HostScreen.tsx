@@ -8,7 +8,7 @@ import { Replay } from "./Replay";
 import { Roster } from "./Roster";
 import { classicRevealTime, SniperBoard } from "./SniperBoard";
 import { Radar, useReveal, WatchAgain } from "./fx";
-import { HostBriefing } from "./Tutorial";
+import { extrasOf, HostBriefing } from "./Tutorial";
 import "./styles.css";
 
 /** The projector. While students aim it shows who has locked in, never where they are aiming. */
@@ -20,6 +20,7 @@ export default function HostScreen({ view, choose }: HostScreenProps<AnyHostView
         ruleset={view.ruleset}
         bonus={view.bonus}
         storms={view.ruleset === "fleet" ? view.stormKinds : []}
+        extras={extrasOf(view)}
         ready={crews.filter((p) => p.done).length}
         total={crews.length}
         onSkip={choose && (() => choose(SKIP_BRIEFING))}

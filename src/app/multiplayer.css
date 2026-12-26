@@ -39,6 +39,12 @@ button[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow);
 .mp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); min-height: 54px; }
 .mp-bar .spacer { flex: 1; }
 .mp-phase { color: var(--blue); }
+/* On a phone everything stays on one line, so the game gets the room. A long name is cut short. */
+@media (max-width: 480px) {
+  .mp-bar.mp-one-line { flex-wrap: nowrap; gap: 0.45rem; padding: 0.35rem 0.6rem; white-space: nowrap; font-size: 0.95rem; }
+  .mp-one-line > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .mp-one-line .mp-wide { display: none; }
+}
 .mp-timer { font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: 6px; padding: 0.1em 0.5em; }
 .mp-pods { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); }
 .mp-pods button { min-height: 40px; }
@@ -83,3 +89,14 @@ main.mp-play-body { flex-direction: column; }
   display: flex;
   height: 78vh;
 }
+
+/* What each round of a game will have, on the setup screen. New things are filled in. */
+.mp-timeline { list-style: none; margin: 0.4rem 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+/* It stays in sight, so changing an option above shows what that does. */
+@media (min-height: 700px) {
+  .mp-timeline { position: sticky; bottom: 0; padding: 0.5rem 0; background: var(--panel); }
+}
+.mp-timeline li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.mp-timeline strong { width: 5.2em; font-weight: normal; }
+.mp-timeline span { padding: 0 0.6em; border: 1px solid var(--border); border-radius: 99px; font-size: 0.9rem; }
+.mp-timeline .mp-fresh { color: #000; border-color: var(--yellow); background: var(--yellow); }

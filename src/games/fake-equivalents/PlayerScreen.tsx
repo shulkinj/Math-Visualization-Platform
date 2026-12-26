@@ -6,20 +6,21 @@ import type { PlayerScreenProps } from "../../multiplayer/game";
 import { Proof } from "./Proof";
 import type { Action } from "./rules";
 import { Leaderboard, Teams } from "./Scores";
-import { Assembling, at, CardFace, Dealing, Double, Expression, QUESTION, Reveal } from "./ui";
+import { CatchUp, ChallengePanel, HowItWorks, MyStakes, PlayerIntro, Wager } from "./Twists";
+import { Ask, Assembling, at, CardFace, Dealing, Double, Expression, questionFor, Reveal, signed } from "./ui";
 import type { PlayerView } from "./views";
 import "./styles.css";
 
 type Props = PlayerScreenProps<PlayerView, Action>;
 
-const signed = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x)}`;
 const matches = (xs: number[], letter: string) => xs.map((x) => `${letter} = ${signed(x)}`).join(" and ");
 const XS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
 
 export default function PlayerScreen(props: Props) {
   const { view } = props;
+  const [caughtUp, setCaughtUp] = useState(false);
   return (
-    <FxStage calm={view.calm} className="fe fe-player">
+    <FxStage calm={view.calm} className={`fe fe-player ${view.twists ? "fe-twisted" : ""}`}>
       <Ambient tint={view.round} count={12} />
       <header className="fe-top">
         <Avatar seat={view.me.seat} />
@@ -32,10 +33,15 @@ export default function PlayerScreen(props: Props) {
         </span>
         <Double view={view} />
         <span className="spacer" />
+        {view.twists && <HowItWorks twists={view.twists} />}
         <SoundButton />
       </header>
       <div key={`${view.round}-${view.phase}`} className={`fe-main fe-in-${view.phase}`}>
-        <Phase {...props} />
+        {view.catchUp && !caughtUp ? (
+          <CatchUp missed={view.catchUp} onDone={() => setCaughtUp(true)} />
+        ) : (
+          <Phase {...props} />
+        )}
       </div>
     </FxStage>
   );
@@ -43,20 +49,22 @@ export default function PlayerScreen(props: Props) {
 
 function Phase(props: Props) {
   const { view } = props;
+  if (view.stakes) return <MyStakes stakes={view.stakes} />;
   if (view.phase === "scores") return <MyScores view={view} />;
   if (view.end) return <End end={view.end} score={view.me.score} />;
   if (!view.playing)
     return (
       <div className="center-message">
         <h1>You're in!</h1>
-        <p className="mp-lead">You'll write a fake when the next round starts. Watch the board until then.</p>
+        <p className="mp-lead">You'll start writing in the next round. Watch the board until then.</p>
       </div>
     );
+  if (view.intro) return <PlayerIntro key={view.intro.id} intro={view.intro} />;
   if (view.phase === "show")
     return (
       <div className="fe-show">
         <Assembling text={view.prompt.text} />
-        <p className="fe-headline">{QUESTION}</p>
+        <p className="fe-headline">{questionFor(view)}</p>
       </div>
     );
   if (view.write) return <Write {...props} write={view.write} />;
@@ -66,7 +74,13 @@ function Phase(props: Props) {
     return (
       <>
         <LeftOut view={view} />
-        <Reveal cards={view.reveal.cards} beats={view.reveal.beats} me={view.me.seat} />
+        <Reveal
+          cards={view.reveal.cards}
+          beats={view.reveal.beats}
+          prompt={view.prompt.text}
+          me={view.me.seat}
+          truths={view.truths}
+        />
       </>
     );
   if (view.proof) return <Proof prompt={view.prompt.text} variable={view.prompt.variable} cards={view.proof} />;
@@ -94,23 +108,36 @@ function Write({ view, act, paused, write }: Props & { write: NonNullable<Player
     if (parsed.ok && !paused) act({ type: "submit", round, text });
   };
   const [done, of] = view.done;
+  const thing = view.truths ? "disguise" : "fake";
   return (
     <div className="fe-write">
       <section className="fe-side">
-        <p className="fe-headline">{QUESTION}</p>
+        <p className="fe-headline">{questionFor(view)}</p>
         <Expression text={prompt.text} className="fe-prompt" />
+        <ChallengePanel view={view} act={act} paused={paused} typed={text} />
         {write.hint && !write.done && <p className="fe-hint">💡 {write.hint}</p>}
         {rejected && !write.locked && (
           <div key={rejected.n} className="fe-rejected" role="alert">
-            <Expression text={rejected.text} /> is actually <strong>TRUE</strong>. Lie better!{" "}
+            {view.truths ? (
+              <>
+                <Expression text={rejected.text} /> is <strong>not equal</strong> to the prompt. Check your
+                algebra!{" "}
+              </>
+            ) : (
+              <>
+                <Expression text={rejected.text} /> is actually <strong>TRUE</strong>. Lie better!{" "}
+              </>
+            )}
             {triesLeft > 0 && `${triesLeft} ${triesLeft === 1 ? "try" : "tries"} left.`}
           </div>
         )}
         {fake && (
           <div key={fake} className={`fe-sealed ${write.done ? "fe-locked-in" : ""}`} role="status">
-            <span className="hint">Your fake</span>
+            <span className="hint">Your {thing}</span>
             <Expression text={fake} className="fe-words" />
-            {write.agree.length > 0 ? (
+            {view.truths ? (
+              <p>It's equal, and it looks different. Nice disguise!</p>
+            ) : write.agree.length > 0 ? (
               <p>
                 It matches the truth at {matches(write.agree, prompt.variable)}, and it's still a fake. Matching a few
                 numbers proves nothing.
@@ -123,14 +150,20 @@ function Write({ view, act, paused, write }: Props & { write: NonNullable<Player
         )}
         {fake && !write.done && (
           <button className="primary mp-big fe-lock" disabled={paused} onClick={() => act({ type: "lock", round })}>
-            Lock in this fake
+            Lock in this {thing}
           </button>
         )}
       </section>
       <section className="fe-side">
         {write.done ? (
           <div className="fe-waiting">
-            {!fake && <p className="fe-headline">All your tries were true! You're too honest. You can still vote.</p>}
+            {!fake && (
+              <p className="fe-headline">
+                {view.truths
+                  ? "Out of tries! None of them were equal this time. You can still vote."
+                  : "All your tries were true! You're too honest. You can still vote."}
+              </p>
+            )}
             <p>
               Waiting for the others: {done} of {of} are done.
             </p>
@@ -142,10 +175,10 @@ function Write({ view, act, paused, write }: Props & { write: NonNullable<Player
             onSubmit={submit}
             variable={prompt.variable}
             disabled={paused}
-            label="Your fake"
+            label={`Your ${thing}`}
           >
             <button className="primary fe-submit" disabled={!parsed.ok || paused} onClick={submit}>
-              {fake ? "Use this one instead" : "Check my fake"}
+              {fake ? "Use this one instead" : `Check my ${thing}`}
             </button>
           </ExpressionInput>
         )}
@@ -160,8 +193,8 @@ function LeftOut({ view }: { view: PlayerView }) {
   if (!view.omitted) return null;
   return (
     <p className="fe-left-out">
-      There wasn't room for your fake, <Expression text={view.omitted} />. It didn't make the cut, so it scores nothing
-      this round.
+      There wasn't room for your {view.truths ? "disguise" : "fake"}, <Expression text={view.omitted} />. It didn't make
+      the cut, so it scores nothing this round.
     </p>
   );
 }
@@ -172,11 +205,9 @@ function Vote({ view, act, paused, vote }: Props & { vote: NonNullable<PlayerVie
   const locked = vote.locked || paused;
   const [done, of] = view.done;
   return (
-    <div className="fe-vote">
+    <div className={`fe-vote ${view.truths ? "fe-glitchy" : ""}`}>
       <LeftOut view={view} />
-      <div className="fe-ask">
-        Which one is always equal to <Expression text={prompt.text} className="fe-prompt" />
-      </div>
+      <Ask view={view} />
       <div className="fe-cards">
         {vote.cards.map((c, i) => {
           const chosen = vote.card === i;
@@ -213,7 +244,10 @@ function Vote({ view, act, paused, vote }: Props & { vote: NonNullable<PlayerVie
         ))}
         {vote.testsLeft > 0 && !vote.locked && (
           <div className="fe-tester" role="group" aria-label="Test a number">
-            <span>Test a number ({vote.testsLeft} left). One match isn't proof.</span>
+            <span>
+              Test a number ({vote.testsLeft} left).{" "}
+              {view.truths ? "The imposter won't always match." : "One match isn't proof."}
+            </span>
             <div>
               {XS.map((x) => (
                 <button
@@ -227,6 +261,7 @@ function Vote({ view, act, paused, vote }: Props & { vote: NonNullable<PlayerVie
             </div>
           </div>
         )}
+        {vote.wager && <Wager view={view} act={act} paused={paused} />}
         {vote.locked ? (
           <p role="status">
             ✓ Vote locked. {done} of {of} are done.
@@ -255,7 +290,12 @@ function MyScores({ view }: { view: PlayerView }) {
       <div>
         {me && (
           <p className="fe-headline">
-            {me.gain > 0 ? `+${me.gain} this round!` : "No points this round."} You're in place {me.place}.
+            {me.gain > 0
+              ? `+${me.gain} this round!`
+              : me.gain < 0
+                ? `Your bet cost ${-me.gain}.`
+                : "No points this round."}{" "}
+            You're in place {me.place}.
           </p>
         )}
         <Leaderboard rows={rows} show={6} me={view.me.seat} />
@@ -272,7 +312,7 @@ function End({ end, score }: { end: NonNullable<PlayerView["end"]>; score: numbe
         Place {end.place} of {end.of}, with {score} {score === 1 ? "point" : "points"}
       </h1>
       <p className="mp-lead">
-        You found the truth {end.found} {end.found === 1 ? "time" : "times"} in {end.rounds}{" "}
+        You picked the right card {end.found} {end.found === 1 ? "time" : "times"} in {end.rounds}{" "}
         {end.rounds === 1 ? "round" : "rounds"}.
       </p>
       {end.best && (

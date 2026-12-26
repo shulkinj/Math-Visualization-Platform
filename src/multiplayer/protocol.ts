@@ -207,3 +207,11 @@ export function randomId(length: number): string {
 }
 
 export const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+/** What the school-network server says at `/relay/addresses`. */
+export interface JoinAddresses {
+  /** Where students on this network can open the site, the likeliest first. */
+  origins: string[];
+  /** False if there's no built site to open there. */
+  built: boolean;
+}

@@ -7,12 +7,14 @@ export function SoundButton() {
   return (
     <button
       aria-pressed={on}
+      aria-label="Sound"
+      className="fx-sound"
       onClick={() => {
         setSound(!on);
         play("pop");
       }}
     >
-      {on ? "🔊 Sound on" : "🔇 Sound off"}
+      {on ? "🔊" : "🔇"} <span>{on ? "Sound on" : "Sound off"}</span>
     </button>
   );
 }

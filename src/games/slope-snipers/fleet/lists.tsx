@@ -2,7 +2,7 @@ import type { Point } from "../board";
 import { Badge } from "../identity";
 import { lineKey } from "./FleetBoard";
 import type { HostView } from "./game";
-import { Equation, Flight, place, SlopeAndPoint, vaultsHit } from "./text";
+import { claimText, coinsText, Equation, Flight, place, SlopeAndPoint, vaultsHit } from "./text";
 
 /** This volley's fired lines as exact equations. Tap one to single it out on the board. */
 export function PublicLines({
@@ -41,6 +41,40 @@ export function PublicLines({
         );
       })}
     </ul>
+  );
+}
+
+/** Where the floating treasure is, while everyone plans. */
+export function TreasureCard({ view }: { view: HostView }) {
+  if (!view.chests.length) return null;
+  return (
+    <section className="ss-treasure">
+      <strong>Floating treasure</strong>
+      <ul>
+        {view.chests.map((c) => (
+          <li key={String(c.at)}>
+            {coinsText(c.value)} at {place(c.at)}
+          </li>
+        ))}
+      </ul>
+      <p className="hint">Fire through a chest to take it. If two rivals hit the same one, it sinks.</p>
+    </section>
+  );
+}
+
+/** What became of the treasure this volley. */
+export function Claims({ view }: { view: HostView }) {
+  const now = view.claims.filter((c) => c[0] === view.round);
+  if (!now.length) return null;
+  return (
+    <section className="ss-treasure">
+      <strong>Treasure</strong>
+      <ul>
+        {now.map((c) => (
+          <li key={`${c[1]},${c[2]}`}>{claimText(view, c)}.</li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

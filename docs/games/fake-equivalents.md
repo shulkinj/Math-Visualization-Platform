@@ -3,6 +3,7 @@
 Everyone sees one expression, like `3(x − 2)`, and writes a fake: something that looks equal but isn't. The fakes are mixed with one expression that really is equal. Find it, and hope your friends fall for yours.
 
 - [Teacher guide](#teacher-guide)
+- [Spice: adding twists](#spice-adding-twists)
 - [Rules](#rules)
 - [Add prompts](#add-prompts)
 - [Work on the code](#work-on-the-code)
@@ -17,7 +18,7 @@ Everyone sees one expression, like `3(x − 2)`, and writes a fake: something th
 
 1. Open `#/host` and pick **Fake Equivalents**.
 2. Set the rounds, difficulty, topics and biggest voting group. The other options are fine as they are.
-3. To try it alone, turn on **Practice with bots** and join from a second tab or your phone.
+3. To try it alone, turn on **Practice with bots** and press **Play**. You play as a student in the same tab.
 
 ### During the game
 
@@ -42,9 +43,34 @@ The game ends with a look back: the most believable fake, the mistakes that fool
 
 - **No one is rushed.** Speed earns nothing. If the time limits feel tight, raise them.
 - **Calm mode** on the host screen turns off the flying pieces and shaking for the whole class. Devices set to reduce motion do this by themselves.
-- **Sound is off** until you press the sound button. Students have their own.
+- **Sound is off** until you press the sound button. Students have their own. The sounds are party-game stings the browser makes itself, so there is nothing to download.
 - **Late students** start with the next round. Someone who loses their connection comes back to the same place and score.
 - **Teams** are set in the lobby. Teammates' points add up, and you can't vote for a teammate's fake.
+
+## Spice: adding twists
+
+The plain game needs no twists. When a class knows it well, choose a **Spice** in the setup. The list of rounds at the bottom of the setup shows what each round will have, with anything new filled in.
+
+| Spice  | What it adds                                                                                           | Rounds needed |
+| ------ | ------------------------------------------------------------------------------------------------------ | ------------- |
+| None   | Nothing. This is the plain game                                                                        | Any           |
+| Mild   | Match-Point from halfway, then Wagers in the last round                                                | 2             |
+| Medium | Mild, plus Constraint Cards one round after Match-Point                                                | 4             |
+| Hot    | Medium, plus one round of Two Truths and a Lie just before the final                                   | 6             |
+| Custom | Whichever twists you choose, starting when you choose. Two Truths can also be the final or every round | 2             |
+
+A good order for a class is None, Mild, Medium, Hot, one game at a time. With too few rounds, Medium and Hot are grayed out.
+
+Round 1 is plain, unless every round is Two Truths and a Lie. When a twist first appears, a **NEW TWIST** screen explains it with an example. Read it aloud, then press **Got it, play**. Students can read it again with **How this twist works** (the **?** button on a phone), and late students get the ones they missed.
+
+### The twists
+
+- **Match-Point.** Each student gets a secret target, like x = 2. If their fake has the same value as the true expression there, they're a Perfect Liar and get 3 points for each person fooled, not 2. Missing the target costs nothing. Afterwards, ask: "It matched at x = 2. Why is it still a fake?"
+- **Constraint Cards.** Each student gets a secret rule, like "use a division", that what they write has to follow. Breaking it doesn't use up a try. Everyone may swap one card per game, and the Wild card allows anything.
+- **Two Truths and a Lie.** Everyone writes something that _is_ equal but looks different. The game then changes one thing in one true expression, and the class looks for that imposter. You get 3 points for finding it, and 2 for each person who wrongly accuses your card.
+- **Wagers.** Students can bet chips on their vote. If they're right, they win that many points. If they're wrong, the chips go to whoever wrote the card they picked. Nobody can go below 0, and betting 0 is fine. Before the final, the projector shows the standings and who can still catch up.
+
+Each student has at most one secret at a time: a target or a card.
 
 ## Rules
 
@@ -55,6 +81,16 @@ The game ends with a look back: the most believable fake, the mistakes that fool
    - **2 points** for each person your fake fools
 
 Fakes that mean the same thing, like `3x − 2` and `−2 + 3x`, share a card, and everyone who wrote one gets the points. If a group has too few cards, the game adds common mistakes of its own. Nobody scores when those fool someone.
+
+### With twists
+
+Each round is settled in this order:
+
+1. **Points.** 3 for finding the right card, 2 for each person fooled, and 1 more for each person fooled by a Perfect Liar.
+2. **Double** in the last round. This doubles points, never chips.
+3. **Chips**, one player at a time in order of player ID. The bank pays right bets. Wrong bets, or whatever the player has left, go to the authors of the card they picked, split evenly, with any remainder to the author with the lowest ID. Chips lost to one of the game's own cards disappear.
+
+In Two Truths and a Lie, something that isn't equal uses up a try. Something equal that looks too much like the original is sent back for free. The imposter is always the game's work, so no one gets points for it.
 
 ## Add prompts
 
@@ -97,8 +133,9 @@ Add an entry to `BANK` in `src/games/fake-equivalents/bank.ts`:
 
 ## Work on the code
 
-- `npm run sim -- fake-equivalents --players 30` plays a full game with bots and checks that nothing hidden is sent. Add `--teams 4` for teams.
-- `#/games/fake-equivalents/fx-lab` plays every animation under `npm run dev`, as the projector or a student, with up to 40 players. It isn't in the published site.
+- `npm run sim -- fake-equivalents --players 30` plays a full game with bots and checks that nothing hidden is sent. Add `--teams 4` for teams, `--spice hot` for twists, and `--skill novice`, `average` or `sharp` for the bots. It also plays 20 quick games (`--games` changes that) and prints a balance report: points by skill and where points came from.
+- Bots only get their own `PlayerView`, the same as a student.
+- `#/games/fake-equivalents/fx-lab` plays every animation under `npm run dev`, as the projector or a student, with up to 40 players. It isn't in the published site. Open **Sounds** there to hear each sound. They are made in `src/components/fx/sound.ts`.
 - The whole class is one game, so everyone gets the same prompt. `pods.ts` makes new voting groups each round.
 
 | File                               | Job                                                                        |
@@ -106,5 +143,11 @@ Add an entry to `BANK` in `src/games/fake-equivalents/bank.ts`:
 | `rules.ts`, `cards.ts`, `state.ts` | The rules, as pure functions                                               |
 | `views.ts`                         | What each screen is told. Hidden things are left out here, not just hidden |
 | `reveal.ts`                        | The order of the reveal                                                    |
+| `schedule.ts`                      | Which twists are on in which round. Everything else asks this              |
+| `challenges.ts`                    | Targets and cards, and who gets which                                      |
+| `disguise.ts`                      | Whether a true expression looks different enough, and planting the lie     |
+| `settle.ts`                        | Points and chips                                                           |
+| `intros.ts`, `Twists.tsx`          | The NEW TWIST explanations and the twists' screens                         |
+| `bots.ts`, `sim.ts`                | The bots, and the simulator's balance report                               |
 | `debrief.ts`                       | The look back and downloads                                                |
 | `src/core/math/expr/`              | Reads algebra and decides exactly whether two expressions are equal        |

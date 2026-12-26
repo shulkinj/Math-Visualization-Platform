@@ -6,6 +6,7 @@ import { Chest } from "./Chest";
 import { ORDER, type Storm } from "./fleet/events";
 import { STORM_TEXT } from "./fleet/text";
 import { SHIELD } from "./fx";
+import type { AnyHostView } from "./index";
 import { lookOf, Marker } from "./identity";
 import { Stepper } from "./SlopePicker";
 
@@ -15,12 +16,25 @@ interface Slide {
   scene: ReactNode;
 }
 
+export interface Extras {
+  sides: boolean;
+  treasure: boolean;
+}
+
+/** Classic has neither. */
+export const extrasOf = (view: AnyHostView): Extras => ({
+  sides: view.ruleset === "fleet" && view.sides,
+  treasure: view.ruleset === "fleet" && view.chestCount > 0,
+});
+
 interface Props {
   ruleset: "classic" | "fleet";
   /** Is the equation bonus on? */
   bonus: boolean;
   /** The storms that can come up in this game. */
   storms: Storm[];
+  /** Fleet: do scans count both sides, and does treasure float on the board? */
+  extras: Extras;
   /** The button on the last page, or null on the projector, where the teacher moves the class on. */
   finish: string | null;
   /** The button that leaves early. */
@@ -29,9 +43,9 @@ interface Props {
 }
 
 /** The captain's briefing: how to play, told as a sea battle. Nobody gets hurt, and no ship ever sinks. */
-export function Tutorial({ ruleset, bonus, storms, finish, skip = "Skip the briefing", onDone }: Props) {
+export function Tutorial({ ruleset, bonus, storms, extras, finish, skip = "Skip the briefing", onDone }: Props) {
   const [at, setAt] = useState(0);
-  const slides = slidesFor(ruleset, bonus, storms);
+  const slides = slidesFor(ruleset, bonus, storms, extras);
   const { title, text, scene } = slides[at];
   const last = at === slides.length - 1;
   return (
@@ -78,11 +92,12 @@ export function PlayerBriefing({
   ruleset,
   bonus,
   storms,
+  extras,
   waitingFor,
   ready,
   paused,
   onReady,
-}: Pick<Props, "ruleset" | "bonus" | "storms"> & {
+}: Pick<Props, "ruleset" | "bonus" | "storms" | "extras"> & {
   waitingFor: number;
   /** The teacher's copy knows they're ready. */
   ready: boolean;
@@ -125,6 +140,7 @@ export function PlayerBriefing({
       ruleset={ruleset}
       bonus={bonus}
       storms={storms}
+      extras={extras}
       finish="Set sail!"
       onDone={() => {
         setAgain(false);
@@ -139,13 +155,14 @@ export function HostBriefing({
   ruleset,
   bonus,
   storms,
+  extras,
   ready,
   total,
   onSkip,
-}: Pick<Props, "ruleset" | "bonus" | "storms"> & { ready: number; total: number; onSkip?: () => void }) {
+}: Pick<Props, "ruleset" | "bonus" | "storms" | "extras"> & { ready: number; total: number; onSkip?: () => void }) {
   return (
     <div className="ss-hostbrief">
-      <Tutorial ruleset={ruleset} bonus={bonus} storms={storms} finish={null} />
+      <Tutorial ruleset={ruleset} bonus={bonus} storms={storms} extras={extras} finish={null} />
       <p className="ss-words">
         {ready} of {total} captains ready. The battle starts when everyone is, or when you skip the briefing.
       </p>
@@ -163,9 +180,10 @@ export function HowToPlay({
   ruleset,
   bonus,
   storms,
+  extras,
   open,
   setOpen,
-}: Pick<Props, "ruleset" | "bonus" | "storms"> & { open: boolean; setOpen: (o: boolean) => void }) {
+}: Pick<Props, "ruleset" | "bonus" | "storms" | "extras"> & { open: boolean; setOpen: (o: boolean) => void }) {
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -183,6 +201,7 @@ export function HowToPlay({
             ruleset={ruleset}
             bonus={bonus}
             storms={storms}
+            extras={extras}
             finish="Back to the battle"
             skip="Back to the battle"
             onDone={() => setOpen(false)}
@@ -193,7 +212,7 @@ export function HowToPlay({
   );
 }
 
-function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[]): Slide[] {
+function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[], { sides, treasure }: Extras): Slide[] {
   const fleet = ruleset === "fleet";
   const unit = fleet ? "coin" : "point";
   const welcome: Slide = {
@@ -269,7 +288,10 @@ function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[]): 
                 peg at its end: red with the number of hits, or white for a miss.
               </p>
               <p>
-                <strong>Scan</strong> to ask in secret whether any chest is on the line. You only hear yes or no.
+                <strong>Scan</strong> to ask in secret{" "}
+                {sides
+                  ? "how many chests are above, on and below your line. Even a miss tells you where to look."
+                  : "whether any chest is on the line. You only hear yes or no."}
               </p>
               <p>Each one uses 1 energy.</p>
             </>
@@ -289,6 +311,42 @@ function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[]): 
             </Bay>
           ),
         },
+        ...(sides
+          ? [
+              {
+                title: "Which side?",
+                text: (
+                  <p>
+                    This scan was on y = x + 1. Two chests are above the line, where y &gt; x + 1. One is below it,
+                    where y &lt; x + 1. Scan another line and compare: which part of the board is left?
+                  </p>
+                ),
+                scene: <SidesScene />,
+              },
+            ]
+          : []),
+        ...(treasure
+          ? [
+              {
+                title: "Treasure ahoy!",
+                text: (
+                  <p>
+                    Wooden chests float where everyone can see them, with their coins written on the front. Fire through
+                    one to take it. If two rival captains hit the same chest, it sinks and nobody gets it. Scans don't
+                    pick up treasure.
+                  </p>
+                ),
+                scene: (
+                  <Bay>
+                    <Beam from={[-3, -2]} toward={[1, 2]} slot={0} />
+                    <Treasure at={[1, 2]} value={3} />
+                    <Treasure at={[4, -3]} value={1} />
+                    <Ship at={[-3, -2]} slot={0} />
+                  </Bay>
+                ),
+              },
+            ]
+          : []),
         {
           title: "Two beams, no loot",
           text: (
@@ -480,11 +538,11 @@ function Beam({ from, toward, slot, dashed = false }: { from: Point; toward: Poi
   );
 }
 
-const Treasure = ({ at, slot }: { at: Point; slot?: number }) => {
+const Treasure = ({ at, slot, value }: { at: Point; slot?: number; value?: number }) => {
   const [x, y] = up(at);
   return (
     <g transform={`translate(${x} ${y}) scale(0.62)`}>
-      <Chest slot={slot} />
+      <Chest slot={slot} value={value} />
     </g>
   );
 };
@@ -637,6 +695,25 @@ function ShieldPractice() {
     </>
   );
 }
+
+/** A scan along y = x + 1, with what it counted on each side. */
+const SidesScene = () => (
+  <Bay>
+    <Beam from={[-3, -2]} toward={[1, 2]} slot={0} dashed />
+    <Treasure at={[-4, 2]} slot={1} />
+    <Treasure at={[0, 4]} slot={2} />
+    <Treasure at={[3, -2]} slot={1} />
+    <Ship at={[-3, -2]} slot={0} />
+    <g className="ss-late" fontSize={1} fill="#fff" stroke="none">
+      <text x={-3} y={-4}>
+        2 above
+      </text>
+      <text x={0.8} y={4.5}>
+        1 below
+      </text>
+    </g>
+  </Bay>
+);
 
 /** What one kind of storm does: a chosen beam, dashed, and where it goes. */
 function StormScene({ storm }: { storm: Storm }) {

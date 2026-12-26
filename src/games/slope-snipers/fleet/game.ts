@@ -28,6 +28,7 @@ import {
   type Move,
   type PlanLine,
 } from "./rules";
+import { floatChests, type Claim, type FloatingChest } from "./treasure";
 
 export const FLEET_POD = 8;
 /** With a timer on, reports also move on by themselves, after a generous wait. */
@@ -70,6 +71,14 @@ export interface State {
   energy: number;
   size: number;
   hints: boolean;
+  /** Whether a scan counts the vaults on each side of the line. */
+  sides: boolean;
+  /** How many chests float on the board. */
+  chestCount: number;
+  /** Floating now. None until the first volley. */
+  chests: FloatingChest[];
+  /** Every chest claimed or sunk so far. */
+  claims: Claim[];
   /** Whether writing an equation earns a coin. */
   bonus: boolean;
   moveRange: number;
@@ -134,6 +143,12 @@ export interface HostView {
   /** Whether writing an equation earns a coin. */
   bonus: boolean;
   size: number;
+  /** Whether a private question about a line also counts the vaults on each side of it. */
+  sides: boolean;
+  /** How many chests float at once, and where they are. Everyone can see them. */
+  chestCount: number;
+  chests: FloatingChest[];
+  claims: Claim[];
   players: PlayerInfo[];
   scorch: Scorch[];
   storms: StormEntry[];
@@ -191,7 +206,7 @@ function seat(s: State): State {
       streamFor(`base:${s.round}:${i}`, s.seed),
       s.size,
       players.flatMap((q) => (q.base ? [q.base] : [])),
-      [...players.flatMap((q) => q.vaults), ...s.scorch.map((x) => x.from)],
+      [...players.flatMap((q) => q.vaults), ...s.scorch.map((x) => x.from), ...s.chests.map((c) => c.at)],
     );
     p.coins = START_COINS;
     p.hiding = true;
@@ -234,6 +249,13 @@ function startVolley(s: State, now: number): State {
         : null;
   return {
     ...next,
+    chests: floatChests(
+      streamFor(`treasure:${round}`, s.seed),
+      s.size,
+      s.chestCount,
+      s.chests,
+      onBoard(next).map((p) => ({ group: groupOf(p), base: p.base })),
+    ),
     phase: "plan",
     endsAt: deadline(s, now),
     storms: storm ? [...s.storms, storm] : s.storms,
@@ -250,12 +272,15 @@ function startVolley(s: State, now: number): State {
 function resolve(before: State, now: number): State {
   const s = finishHiding(before);
   const fighters = onBoard(s);
-  const { fired, log, killcams, coins, vaults, ...totals } = resolveVolley(s.round, fighters, s.plans, {
+  const { fired, log, killcams, coins, vaults, claims, ...totals } = resolveVolley(s.round, fighters, s.plans, {
     moves: s.moves,
     shields: s.shields,
     storm: stormAt(s.storms, s.round),
     size: s.size,
+    sides: s.sides,
+    chests: s.chests,
   });
+  const slotOf = (id: string) => fighters.find((p) => p.id === id)?.slot ?? 0;
   const wrote = Object.fromEntries(
     fighters.map((p) => [
       p.id,
@@ -292,6 +317,11 @@ function resolve(before: State, now: number): State {
       };
     }),
     scorch,
+    chests: s.chests.filter((c) => !claims.some((x) => x.chest === c)),
+    claims: [
+      ...s.claims,
+      ...claims.map(({ chest, by, sunk }): Claim => [s.round, ...chest.at, chest.value, by.map(slotOf), sunk ? 1 : 0]),
+    ],
     logs: Object.fromEntries(fighters.map((p) => [p.id, [...(s.logs[p.id] ?? []), ...newLog(p.id)]])),
     killcams,
     was: Object.fromEntries(
@@ -401,6 +431,10 @@ const hostView = (s: State): HostView => ({
   phase: s.phase,
   bonus: s.bonus,
   size: s.size,
+  sides: s.sides,
+  chestCount: s.chestCount,
+  chests: s.chests,
+  claims: s.claims,
   players: s.players.map(({ id, name, teamId, slot, coins, here, base, since, vaults }) => ({
     id,
     name,
@@ -425,6 +459,8 @@ interface Setup extends GameContext {
     volleys: number;
     energyPerVolley: number;
     arenaHalfSize: number;
+    scanSides: boolean;
+    treasure: number;
     intersectionHints: boolean;
     relocateRange: number;
     announceMoves: boolean;
@@ -453,6 +489,10 @@ export const fleet = {
       energy: config.energyPerVolley,
       size: config.arenaHalfSize,
       hints: config.intersectionHints,
+      sides: config.scanSides,
+      chestCount: config.treasure,
+      chests: [],
+      claims: [],
       bonus: config.equationBonus,
       moveRange: config.relocateRange,
       announceMoves: config.announceMoves,
