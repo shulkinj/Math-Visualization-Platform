@@ -72,6 +72,10 @@
   overflow-y: auto;
   color: var(--fg);
 }
+/* Big enough to tap when the words are small. */
+.eqv-spot button {
+  min-height: 40px;
+}
 /* Once a step is chosen, the list and the reasons matter more than the picture. */
 .eqv-spot.choosing {
   grid-template-rows: repeat(2, max-content);

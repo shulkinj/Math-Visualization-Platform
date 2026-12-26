@@ -374,3 +374,20 @@ test("How Many Answers? plays a worked solution, then wants the step that came t
   await expect(verdict(page)).toHaveText("Correct!");
   await teacherSees(page, /Picked a correct step/, /Found the wrong step, but not/, /Right/);
 });
+
+test("How Many Answers? can be scrolled to its top on a sideways phone, with steps big enough to tap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "how-many-answers", 6, 1, "mode=avoid&seed=75");
+  await tapSigns(page, "2"); // the work so far makes it taller
+  const cut = await page.locator(".hma-root").evaluate((root) => {
+    root.scrollTop = 0;
+    return root.getBoundingClientRect().top - root.querySelector(".hma-question")!.getBoundingClientRect().top;
+  });
+  expect(cut).toBeLessThanOrEqual(0);
+  await open(page, "how-many-answers", 6, 1, "mode=spot&seed=75");
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  for (const b of await page.locator(".eqv-spot button").all())
+    expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(39.5);
+});

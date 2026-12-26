@@ -11,7 +11,8 @@
   scrollbar-gutter: stable;
 }
 .hma-root.practice {
-  justify-content: center;
+  /* safe, or a sideways phone would cut off the top with no way to scroll to it. */
+  justify-content: safe center;
 }
 .hma-root > * {
   flex-shrink: 0;
