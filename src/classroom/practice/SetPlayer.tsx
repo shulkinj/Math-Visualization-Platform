@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, use, type ReactNode 
 import { TallStage } from "../../components/Stage";
 import { resolveParams } from "../../core/params";
 import {
+  firstOpen,
   isFinished,
   isOver,
   mistakesIn,
@@ -28,12 +29,29 @@ export interface SetPlayerProps {
   problems: unknown[];
   /** The activity's settings, as a share link holds them. */
   params?: Record<string, unknown>;
-  /** Decides whether an answer is right. In class mode the server does this. */
-  check: (index: number, response: unknown) => Promise<Checked>;
+  /** Where the student left off, if they've been here before. */
+  start?: SetProgress;
+  /** Decides whether an answer is right. Homework is checked again by the server, whose answer is the one kept. */
+  check: (index: number, response: unknown, work: WorkSoFar) => Promise<Checked>;
+  /** Hears about each hint, with how many have been taken on that problem. */
+  onHint?: (index: number, work: WorkSoFar) => void;
   /** Hears about every answer and hint. */
   onProgress?: (progress: SetProgress) => void;
+  /** Whether the work is saved, shown beside the progress and at the end. */
+  saving?: ReactNode;
+  /** The teacher's note, above the problems. */
+  note?: string;
+  /** The way out, at the top left. */
+  back?: ReactNode;
   /** Buttons for the end of the set. */
   children?: ReactNode;
+}
+
+/** What goes with an answer or a hint. */
+export interface WorkSoFar {
+  hints: number;
+  /** Time on this problem since it was last opened. Only to notice someone stuck. */
+  seconds: number;
 }
 
 const OUTCOME: Record<Outcome, string> = {
@@ -46,20 +64,32 @@ const nothing = () => {};
 const always = () => true;
 
 /** Works through a set of problems in any activity that has a practice.ts. */
-export function SetPlayer({ id, practice, problems, params, check, onProgress, children }: SetPlayerProps) {
+export function SetPlayer(props: SetPlayerProps) {
+  const { id, practice, problems, params, start, check, onHint, onProgress, saving, note, back, children } = props;
   const { meta, params: schema, Component } = use(loadVisualization(id));
   const values = useMemo(() => resolveParams(schema as ParamSchema, params), [schema, params]);
-  const [progress, setProgress] = useState(() => startSet(problems.length, practice.tries));
+  const [progress, setProgress] = useState(() => {
+    const s = start ?? startSet(problems.length, practice.tries);
+    return { ...s, index: firstOpen(s) };
+  });
   /** The last answer's result, and whether the activity is ready for it to be seen. */
   const [result, setResult] = useState<Checked | null>(null);
   const [shown, setShown] = useState(true);
   /** An answer that couldn't be checked, to send again. */
   const [unsent, setUnsent] = useState<{ response: unknown } | null>(null);
   const checking = useRef(false);
+  const openedAt = useRef(0);
 
   useEffect(() => onProgress?.(progress), [progress, onProgress]);
 
   const { index, count } = progress;
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, [index]);
+  const soFar = (hints: number): WorkSoFar => ({
+    hints,
+    seconds: Math.min(3600, Math.round((performance.now() - openedAt.current) / 1000)),
+  });
   const over = !isFinished(progress) && isOver(progress, index);
   /** Right already, but the student can go back and look for a shorter way. */
   const canShorten = over && tookLongWay(progress, index);
@@ -72,7 +102,7 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
     setUnsent(null);
     if (!canShorten) setResult(null);
     try {
-      const checked = await check(index, response);
+      const checked = await check(index, response, soFar(progress.hints[index]));
       setProgress((p) => recordAttempt(p, index, response, checked));
       // Once it's right, only a shorter way changes the verdict.
       if (!canShorten || (checked.correct && !checked.longWay)) setResult(checked);
@@ -93,12 +123,12 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
 
   if (isFinished(progress))
     return (
-      <Finished title={meta.title} progress={progress} practice={practice}>
+      <Finished title={meta.title} progress={progress} practice={practice} saving={saving}>
         {children}
       </Finished>
     );
 
-  const props: PracticeProps = {
+  const given: PracticeProps = {
     problem: problems[index],
     index,
     count,
@@ -109,7 +139,11 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
       void send(response);
     },
     showResult,
-    useHint: () => setProgress(takeHint),
+    useHint() {
+      if (over) return;
+      onHint?.(index, soFar(progress.hints[index] + 1));
+      setProgress(takeHint);
+    },
   };
   const seen = shown ? result : null;
   const nudge = seen?.mistake ? practice.mistakes[seen.mistake]?.student : undefined;
@@ -117,13 +151,16 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
   return (
     <div className="set-player">
       <header className="app-header">
+        {back}
         <h1>{meta.title}</h1>
         <span className="spacer" />
+        {saving}
         <span className="set-count">
           Problem {index + 1} of {count}
         </span>
         <Dots progress={progress} hideCurrent={!shown} />
       </header>
+      {note && <div className="viewer-prompt">{note}</div>}
       <div className="set-body">
         <TallStage value={true}>
           <Component
@@ -132,7 +169,7 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
             setParam={nothing}
             isLocked={always}
             mode="student"
-            practice={props}
+            practice={given}
           />
         </TallStage>
       </div>
@@ -183,11 +220,13 @@ function Finished({
   title,
   progress,
   practice,
+  saving,
   children,
 }: {
   title: string;
   progress: SetProgress;
   practice: AnyPractice;
+  saving?: ReactNode;
   children?: ReactNode;
 }) {
   const outcomes = Array.from({ length: progress.count }, (_, i) => outcomeAt(progress, i));
@@ -218,7 +257,8 @@ function Finished({
           </ul>
         </div>
       )}
-      <div className="row">{children}</div>
+      {saving}
+      <div className="row set-buttons">{children}</div>
     </div>
   );
 }

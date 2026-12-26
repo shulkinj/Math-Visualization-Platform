@@ -2,9 +2,7 @@ import { Link } from "react-router";
 import { Tex } from "../components/Tex";
 import { listVisualizations } from "../core/registry";
 import type { VisualizationMeta } from "../core/types";
-
-/** Only where class mode is set up (`npm run deploy:staging`), so guests elsewhere aren't sent to a dead end. */
-const SHOW_SIGN_IN = import.meta.env.DEV || import.meta.env.VITE_CLASS_MODE === "1";
+import { CLASS_MODE } from "./common";
 
 /** Teacher home: every registered visualization, grouped by topic. */
 export function Gallery() {
@@ -17,11 +15,15 @@ export function Gallery() {
     <div className="gallery">
       <header className="gallery-header">
         <h1>Math Visualizations</h1>
-        {/* Student sign-in will go beside this once it exists. */}
-        {SHOW_SIGN_IN && (
-          <Link className="button-link" to="/teach">
-            Teacher sign-in
-          </Link>
+        {CLASS_MODE && (
+          <div className="row">
+            <Link className="button-link" to="/class">
+              Student sign-in
+            </Link>
+            <Link className="button-link" to="/teach">
+              Teacher sign-in
+            </Link>
+          </div>
         )}
       </header>
       <p className="hint" style={{ fontSize: "1rem" }}>

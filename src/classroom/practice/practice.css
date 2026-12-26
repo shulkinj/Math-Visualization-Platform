@@ -81,6 +81,11 @@
   text-align: left;
 }
 
+.set-buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 /* ---- the page for trying sets out ---- */
 .lab {
   height: 100%;

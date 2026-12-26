@@ -1,4 +1,23 @@
-import { CLASS_HEADER, type ClassError, type ClassSession, type SignedOut, type Workspace } from "../core/classApi";
+import {
+  CLASS_HEADER,
+  type AssignmentDetails,
+  type AssignmentWork,
+  type Card,
+  type ClassDetail,
+  type ClassError,
+  type ClassSession,
+  type ClassSettings,
+  type Deed,
+  type DeedsSaved,
+  type NewAssignment,
+  type OverrideValues,
+  type SetWork,
+  type SignedOut,
+  type StudentHome,
+  type StudentSet,
+  type WorkPage,
+  type Workspace,
+} from "../core/classApi";
 
 /** "no-server" means this copy of the site has no class mode at all, such as one on GitHub Pages. */
 export type Problem = ClassError["error"] | "no-server" | "offline";
@@ -20,7 +39,43 @@ async function ask<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
     return { ok: false, problem: "server" };
   }
 }
+const send = <T = unknown>(path: string, body: unknown = {}) =>
+  ask<T>(path, {
+    method: "POST",
+    headers: { [CLASS_HEADER]: "1", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
 export const getSession = () => ask<ClassSession>("/api/session");
+export const signOut = () => send<SignedOut>("/api/sign-out");
+
+// ---------- Students ----------
+export const signInWithCard = (code: string) => send("/api/class/sign-in", { code });
+export const getHome = () => ask<StudentHome>("/api/class/home");
+export const openSet = (assignment: string, kind: StudentSet["kind"]) =>
+  send<StudentSet>(`/api/class/assignments/${assignment}/set`, { kind });
+export const sendDeeds = (set: string, deeds: Deed[]) => send<DeedsSaved>(`/api/class/sets/${set}/deeds`, { deeds });
+
+// ---------- Teachers. Nothing here takes a name. ----------
 export const getWorkspace = () => ask<Workspace>("/api/teach/workspace");
-export const signOut = () => ask<SignedOut>("/api/sign-out", { method: "POST", headers: { [CLASS_HEADER]: "1" } });
+export const addClass = (settings: ClassSettings) => send<{ id: string }>("/api/teach/classes", settings);
+export const getClass = (id: string) => ask<ClassDetail>(`/api/teach/classes/${id}`);
+export const editClass = (id: string, settings: ClassSettings) => send(`/api/teach/classes/${id}`, settings);
+export const addSeats = (id: string, count: number) =>
+  send<{ cards: Card[] }>(`/api/teach/classes/${id}/seats`, { count });
+export const replaceCards = (id: string, seats: string[]) =>
+  send<{ cards: Card[] }>(`/api/teach/classes/${id}/cards`, { seats });
+export const orderSeats = (id: string, seats: string[]) => send(`/api/teach/classes/${id}/order`, { seats });
+export const deleteSeats = (id: string, seats: string[]) => send(`/api/teach/classes/${id}/delete-seats`, { seats });
+export const deleteClass = (id: string) => send(`/api/teach/classes/${id}/delete`);
+export const deleteEverything = () => send("/api/teach/delete-everything");
+export const exportWork = (id: string, assignments: string[], after: string | null) =>
+  send<WorkPage>(`/api/teach/classes/${id}/export`, { assignments, after });
+export const assign = (assignment: NewAssignment) => send("/api/teach/assignments", assignment);
+export type AssignmentEdit = AssignmentDetails & AssignmentWork & Pick<NewAssignment, "targets">;
+export const editAssignment = (id: string, edit: AssignmentEdit) => send(`/api/teach/assignments/${id}`, edit);
+export const deleteAssignment = (id: string) => send(`/api/teach/assignments/${id}/delete`);
+export const getWork = (assignment: string, seat: string) =>
+  ask<SetWork[]>(`/api/teach/assignments/${assignment}/seats/${seat}`);
+export const saveOverride = (assignment: string, seat: string, values: OverrideValues & { restart: boolean }) =>
+  send(`/api/teach/assignments/${assignment}/seats/${seat}`, values);

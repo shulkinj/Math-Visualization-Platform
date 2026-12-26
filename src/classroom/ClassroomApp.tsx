@@ -1,16 +1,9 @@
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import "./classroom.css";
-import { TeachPage } from "./TeachPage";
+import { StudentApp } from "./student/StudentApp";
+import { TeachApp } from "./teach/TeachApp";
 
 /** `#/class` for students and `#/teach` for teachers. */
 export default function ClassroomApp() {
-  const { pathname } = useLocation();
-  if (pathname === "/teach") return <TeachPage />;
-  return (
-    <div className="center-message">
-      <h1>{pathname === "/class" ? "Class sign-in isn't ready yet" : "That page doesn't exist"}</h1>
-      <p>You don't need to sign in to use the activities.</p>
-      <Link to="/">See all activities</Link>
-    </div>
-  );
+  return useLocation().pathname.startsWith("/teach") ? <TeachApp /> : <StudentApp />;
 }

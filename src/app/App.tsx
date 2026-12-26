@@ -103,13 +103,23 @@ export function App() {
 /** Resets the error screen when the user navigates somewhere else. */
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
-  return <ErrorBoundary key={pathname + search}>{children}</ErrorBoundary>;
+  const at = pathname + search;
+  // Every page starts afresh at a new address, except in class mode, which would sign in and load names again.
+  const area = /^\/(class|teach)(?=\/|$)/.exec(pathname)?.[0];
+  return (
+    <ErrorBoundary key={area ?? at} at={at}>
+      {children}
+    </ErrorBoundary>
+  );
 }
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null };
+class ErrorBoundary extends Component<{ at: string; children: ReactNode }, { error: Error | null; at: string }> {
+  state = { error: null as Error | null, at: this.props.at };
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+  static getDerivedStateFromProps({ at }: { at: string }, state: { at: string }) {
+    return at === state.at ? null : { at, error: null };
   }
   render() {
     if (this.state.error) {

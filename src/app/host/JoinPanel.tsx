@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HostSession } from "../../multiplayer/hostSession";
 import { askForPlaces, isLocal, joinUrl, ownPlace, type JoinPlaces } from "../connection";
-import { QrCode } from "../QrCode";
+import { QrCode } from "../../components/QrCode";
 
 const CHECK_MS = 5000;
 
