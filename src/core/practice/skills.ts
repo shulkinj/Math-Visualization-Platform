@@ -45,6 +45,23 @@ export const SKILLS = {
     needs: ["ineq.one-step"],
     standards: ["6.EE.5", "6.EE.8"],
   },
+  // The four "order" codes are proposed, and not confirmed by the teacher yet.
+  "order.operations": {
+    name: "Work out +, −, × and ÷ in the agreed order",
+    needs: [],
+    standards: ["6.EE.2c"],
+  },
+  "order.parentheses": { name: "Work out parentheses first", needs: [], standards: ["5.OA.1"] },
+  "order.powers": {
+    name: "Know what a power belongs to",
+    needs: ["order.operations"],
+    standards: ["6.EE.1", "6.EE.2c"],
+  },
+  "order.negatives": {
+    name: "Know what a negative sign belongs to",
+    needs: ["order.operations"],
+    standards: ["6.EE.2c"],
+  },
   "frac.simplify": { name: "Simplify fractions", needs: [], standards: ["4.NF.1"] },
   "frac.add-same-size": {
     name: "Add and subtract fractions with matching pieces",

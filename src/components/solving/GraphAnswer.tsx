@@ -4,7 +4,7 @@ import { rat, type Status } from "../../core/algebra";
 import { hashString } from "../../core/math/random";
 import { graphMistake, type Graph } from "../../core/solving";
 import { GraphLine } from "./GraphLine";
-import { MarkedButton, RIGHT_MS, WRONG_MS } from "./PracticeModes";
+import { MarkedButton, RIGHT_MS, WRONG_MS } from "../practice";
 
 /** How many numbers the line shows. Few enough to tap on a phone. */
 const NUMBERS = 11;

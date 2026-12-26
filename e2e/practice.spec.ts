@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PRACTICE_SITE } from "../playwright.config";
 import { practiceIds } from "../scripts/practice-list.mjs";
+import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
 import equations from "../src/visualizations/solving-equations/practice";
 import inequalities from "../src/visualizations/solving-inequalities/practice";
 import { WRONG_STEPS, type Mode, type SolvingProblem } from "../src/core/solving";
@@ -293,4 +294,83 @@ test("option titles are colored by kind in Avoid the mistake, as the tags are in
   expect(real).not.toBe(swap);
   // A wrong option has the color of the move it looks like.
   expect(await color(titles.filter({ hasText: /Divide the (left|right) side/ }))).toBe(real);
+});
+
+/** Taps the signs in turn, by what's on them. */
+const tapSigns = async (page: Page, ...signs: string[]) => {
+  for (const s of signs) await page.locator(".hma-sign").getByText(s, { exact: true }).click();
+};
+
+test("How Many Answers? collects every answer before saying which one people agreed on", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto(`${PRACTICE_SITE}/#/v/how-many-answers`);
+  const said = page.locator(".hma-said");
+  const all = page.getByRole("button", { name: "I think that's all of them" });
+  await expect(all).toBeDisabled({ timeout: 20_000 });
+  for (const [order, words] of [
+    ["+×−", "19. That's a new answer!"],
+    ["×+−", "13. That's a new answer!"],
+    ["×−+", "13 again, but you got there a different way."],
+    ["−×+", "11. That's a new answer!"],
+  ]) {
+    await tapSigns(page, ...order);
+    await expect(said).toHaveText(words);
+    await page.getByRole("button", { name: "Try another order" }).click();
+  }
+  await all.click();
+  await expect(said).toHaveText("There's at least one more answer to find.");
+  await expect(page.getByRole("button", { name: "So which one is right?" })).toHaveCount(0);
+  await tapSigns(page, "+", "−", "×");
+  await expect(page.getByText(/that's all 4/)).toHaveCount(0); // they have to say so again
+  await all.click();
+  await expect(page.getByText(/that's all 4/)).toBeVisible();
+  await page.getByRole("button", { name: "So which one is right?" }).click();
+  await expect(page.getByText("With that agreement, 2 + 3 × 4 − 1 means 13.")).toBeInViewport();
+  await page.getByRole("button", { name: "Puzzle 3" }).click();
+  await expect(page.getByText("Nothing yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Make one" }).click();
+  await page.getByRole("button", { name: "Number 1: more" }).click();
+  await page.getByRole("button", { name: /^Sign 2/ }).click();
+  await page.getByRole("button", { name: "Play it" }).click();
+  await expect(page.getByRole("group", { name: "2 + 2 − 3 + 4", exact: true })).toBeVisible();
+  expect(seen.errors).toEqual([]);
+});
+
+test("How Many Answers? practice counts a sign tapped too early, and takes any order that means the same", async ({
+  page,
+}) => {
+  const right = (seed: number) => order.generate({ seed, mode: "avoid", level: 1, count: 1 })[0].text;
+  let seed = 1;
+  while (!/^\d+ × \d+ \+ \d+ × \d+$/.test(right(seed))) seed++;
+  await open(page, "how-many-answers", 1, 1, `mode=avoid&seed=${seed}`);
+  await tapSigns(page, "+");
+  await expect(verdict(page)).toHaveText("Not yet. One of those numbers belongs to a × or ÷ first.");
+  await expect(page.getByRole("group", { name: right(seed), exact: true })).toBeVisible(); // nothing moved
+  await page.locator(".hma-sign").last().click();
+  await page.locator(".hma-sign").first().click();
+  await tapSigns(page, "+");
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Wrong.*before multiplying/, /Right/);
+});
+
+test("How Many Answers? plays a worked solution, then wants the step that came too early and why", async ({ page }) => {
+  const [problem] = order.generate({ seed: 4, mode: "spot", level: 1, count: 1 });
+  const { step, reason } = mistakeIn(problem);
+  await open(page, "how-many-answers", 1, 1, "mode=spot&seed=4");
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  const steps = page.locator(".eqv-spot li button");
+  await expect(steps).toHaveCount(stepsOf(problem.text, problem.taps!).length);
+  const say = (r: Reason) => page.getByRole("button", { name: REASONS[r], exact: true }).click();
+  const other = step === 0 ? 1 : 0;
+  await steps.nth(other).click();
+  await say(reason);
+  await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
+  await expect(steps.nth(other)).toBeDisabled();
+  await steps.nth(step).click();
+  await say(problem.reasons!.find((r) => r !== reason)!);
+  await expect(verdict(page)).toHaveText(/^Not yet\. You found the right step/);
+  await expect(page.locator(".eqv-choices .wrong")).toBeDisabled(); // ready for another try
+  await say(reason);
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Picked a correct step/, /Found the wrong step, but not/, /Right/);
 });

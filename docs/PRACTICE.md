@@ -18,6 +18,17 @@ Run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no a
 
 Add practice only if the activity has answers that can be right or wrong.
 
+**Suggest practice modes for every new activity.** When planning one, propose which [modes](#modes) suit it and what each would look like, and let the teacher choose. Start from these questions:
+
+| Ask                                                                        | If so, suggest                                 |
+| -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Do students work something out in steps, and are there common wrong steps? | **Spot the mistake** and **Avoid the mistake** |
+| Is playing freely the point, with an idea to take away?                    | **Explore**, then a question or two            |
+| Can the same answer take more or fewer steps?                              | **Shortest path**                              |
+| Is it one quick choice, or only for exploring?                             | One way to practice, or none. Say why          |
+
+Students' clicks should be the answer wherever possible, not something they type.
+
 ## Make an activity assignable
 
 1. **`practice.ts`**, in the activity's folder: makes the problems and checks the answers. `src/core/practice/types.ts` explains each part. It can't use React, the page, the clock or `Math.random()`, because the server runs it too. `src/visualizations/flip-quest/practice.ts` is the shortest example.
@@ -44,6 +55,14 @@ Solving Equations and Solving Inequalities have the same four:
 | 2. Spot the mistake  | Watch a solution play with one wrong step                              | The step, and what went wrong                |
 | 3. Avoid the mistake | Choose moves, some of them wrong. Each shows where it leads            | Finishing. Each wrong choice counts as a try |
 | 4. Shortest path     | Look for the fewest moves. About one time in three, an option is wrong | Finishing. Extra moves are marked            |
+
+How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its guest version is already the exploring.
+
+**Spot the mistake is ready to reuse.** `SpotSteps` in `src/components/practice/` plays the steps, takes the answer and marks it. An activity gives it the steps, the wrong one and the reasons to choose from. `src/visualizations/how-many-answers/SpotGame.tsx` is a short example. When making the problems:
+
+- make exactly one step wrong, and make sure it changes the final answer
+- offer only one reason that's true, even arguably
+- share out where the mistake comes, so "it's always the first step" can't score well
 
 ### Right, the long way
 
@@ -98,4 +117,6 @@ These cover every activity with a `practice.ts`, including new ones.
 - In both solving activities, Explore always reaches the right answer, so only its questions show understanding. Three choices can be guessed, so look at several problems before deciding.
 - Avoid the mistake shows where every option leads. It tests whether students notice a wrong step, not whether they can work one out on paper.
 - Solving Inequalities doesn't cover compound inequalities, such as −2 < x ≤ 5, or absolute value.
+- How Many Answers? does the arithmetic, so practice only shows whether a student knows what to do next. A sign that isn't ready yet, such as the × in 2 × (3 + 4), doesn't count as a mistake.
+- In its Spot the mistake, the first two levels each have only one kind of mistake, so finding the step shows more there than naming the reason.
 - Flip Quest questions have three choices, so some right answers are guesses.

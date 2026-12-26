@@ -1,0 +1,281 @@
+/* How Many Answers?: one scrolling column. Question, the line of signs, what happened, then every answer found. */
+.hma-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.6em 0.8em 1.2em;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+.hma-root.practice {
+  justify-content: center;
+}
+.hma-root > * {
+  flex-shrink: 0;
+}
+.hma-root :is(p, h2, ul, ol) {
+  margin: 0;
+  padding: 0;
+  font-weight: normal;
+}
+.hma-root ul {
+  list-style: none;
+}
+.hma-root button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.hma-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hma-root button:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.hma-dim {
+  color: var(--fg-dim);
+}
+.hma-good {
+  color: var(--green);
+}
+.hma-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hma-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+}
+
+.hma-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em;
+}
+.hma-pills button {
+  width: 44px;
+  padding: 0;
+  border-radius: 22px;
+}
+.hma-pills button.wide {
+  width: auto;
+  padding: 0 1em;
+}
+.hma-pills button.active {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.hma-question {
+  text-align: center;
+  font-size: 1.15em;
+}
+
+/* ---- the line ---- */
+.hma-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-height: 1.9em;
+  /* Room above for a power. */
+  padding-top: 0.15em;
+  font-size: 2.7em;
+  line-height: 1.2;
+}
+.hma-item {
+  display: inline-flex;
+  align-items: center;
+}
+.hma-value {
+  display: inline-block;
+  padding: 0 0.15em;
+  border-radius: 0.25em;
+}
+.hma-value.made {
+  color: var(--yellow);
+}
+.hma-value.lit {
+  background: #1d3b45;
+}
+.hma-root .hma-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(44px, 1.15em);
+  min-height: max(44px, 1.15em);
+  padding: 0;
+  border-radius: 50%;
+  color: var(--blue);
+  line-height: 1;
+}
+.hma-root .hma-sign.lit {
+  border-color: var(--blue);
+  background: #1d3b45;
+}
+/* A power sits up beside its number, and a starting negative close in front of it. */
+.hma-item.pow {
+  align-self: flex-start;
+  margin: -0.2em -0.1em 0 -0.15em;
+}
+.hma-root .hma-sign.pow {
+  font-size: 0.6em;
+}
+.hma-item.neg {
+  margin-right: -0.12em;
+}
+.hma-work {
+  min-height: 1.4em;
+  text-align: center;
+  color: var(--fg-dim);
+  white-space: pre-wrap;
+}
+.hma-said {
+  min-height: 1.4em;
+  text-align: center;
+}
+.hma-said.good {
+  color: var(--green);
+}
+.hma-said.nudge {
+  color: var(--gold);
+}
+
+/* ---- what they've found ---- */
+.hma-found {
+  width: 100%;
+  max-width: 46em;
+}
+.hma-found h2 {
+  font-size: 0.9em;
+  color: var(--fg-dim);
+  text-align: center;
+  margin-bottom: 0.4em;
+}
+.hma-found > p {
+  text-align: center;
+}
+.hma-found ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+}
+.hma-found li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.4em 0.9em;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hma-found li.latest {
+  border-color: var(--green);
+}
+.hma-found strong {
+  font-weight: normal;
+  font-size: 1.6em;
+  color: var(--yellow);
+}
+.hma-hows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.hma-how {
+  white-space: nowrap;
+}
+.hma-bubble {
+  display: inline-block;
+  padding: 0.05em 0.4em;
+  border: 1.5px solid var(--blue);
+  border-radius: 1em;
+}
+.hma-how sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.hma-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  text-align: center;
+}
+.hma-agreement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 40em;
+  padding: 0.8em 1.2em;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hma-agreement h2 {
+  font-size: 1.15em;
+}
+.hma-agreement ol {
+  text-align: left;
+  padding-left: 1.4em;
+}
+.hma-here {
+  color: var(--yellow);
+}
+
+/* ---- making one ---- */
+.hma-maker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 1.9em;
+}
+.hma-maker-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.hma-dial {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+}
+.hma-dial button {
+  font-size: 0.6em;
+  padding: 0;
+}
+.hma-dial output {
+  min-width: 1.5em;
+  text-align: center;
+}
+.hma-ideas {
+  color: var(--fg-dim);
+}
+.hma-ideas ul {
+  list-style: disc;
+  padding-left: 1.2em;
+}
+
+/* ---- spot the mistake ---- */
+.hma-spot-line {
+  margin: 0;
+  font-size: 2.7em;
+  line-height: 1.2;
+  text-align: center;
+}

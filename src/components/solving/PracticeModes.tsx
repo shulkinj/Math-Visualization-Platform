@@ -1,7 +1,8 @@
 import { MotionConfig, motion } from "motion/react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { EquationView, type EquationSolver } from "../equation";
-import { Stage, useStageFont, useStageSize } from "../Stage";
+import { MarkedButton, RIGHT_MS, SpotSteps, WRONG_MS } from "../practice";
+import { Stage, useStageSize } from "../Stage";
 import { Tex, TexText } from "../Tex";
 import {
   codeOf,
@@ -26,14 +27,10 @@ import {
   type Question,
   type SolvingProblem,
   type SolvingResponse,
-  type WrongStep,
 } from "../../core/solving";
 
 /* ---------------------------------------------------------------- Explore: questions once it's solved */
 
-/** How long a right or wrong answer is shown before moving on, in ms. */
-export const RIGHT_MS = 1100;
-export const WRONG_MS = 800;
 /** Shorter for a move, because the equation is about to show the result. */
 const CHOSEN_MS = 550;
 
@@ -129,64 +126,6 @@ export function Questions({
         {right ? "Right!" : nudge && `Not quite. ${nudge}`}
       </p>
     </motion.div>
-  );
-}
-
-type Marking = "right" | "wrong" | null;
-
-/** A choice that turns green and bounces when it's right, or red and shakes when it's wrong. */
-export function MarkedButton({
-  mark,
-  moving,
-  className = "",
-  children,
-  ...rest
-}: {
-  mark: Marking;
-  /** It has just been chosen. */
-  moving: boolean;
-  className?: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-  "aria-pressed"?: boolean;
-}) {
-  return (
-    <motion.button
-      {...rest}
-      className={`${className} ${mark ?? ""}`.trim()}
-      animate={
-        !moving || !mark ? { x: 0, scale: 1 } : mark === "right" ? { scale: [1, 1.04, 1] } : { x: [0, -9, 9, -6, 6, 0] }
-      }
-      transition={{ duration: 0.45 }}
-    >
-      {children}
-      {mark && <Mark right={mark === "right"} />}
-    </motion.button>
-  );
-}
-
-/** A tick with a small burst, or a cross, drawn as if by hand. */
-function Mark({ right }: { right: boolean }) {
-  const draw = { initial: { pathLength: 0 }, animate: { pathLength: 1 } };
-  return (
-    <svg className="eqv-mark" viewBox="0 0 24 24" aria-hidden="true">
-      {right &&
-        Array.from({ length: 8 }, (_, i) => {
-          const [x, y] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
-          return (
-            <motion.circle
-              key={i}
-              r={1.6}
-              initial={{ cx: 12 + 8 * x, cy: 12 + 8 * y, opacity: 0 }}
-              animate={{ cx: 12 + 22 * x, cy: 12 + 22 * y, opacity: [0, 1, 0] }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            />
-          );
-        })}
-      <motion.path d={right ? "M5 13 L10 18 L19 6" : "M6 6 L18 18"} {...draw} transition={{ duration: 0.25 }} />
-      {!right && <motion.path d="M18 6 L6 18" {...draw} transition={{ duration: 0.2, delay: 0.2 }} />}
-    </svg>
   );
 }
 
@@ -329,9 +268,6 @@ export function PathReview({ path }: { path: Equation[] }) {
 
 /* ---------------------------------------------------------------- Spot the mistake */
 
-const FIRST_MS = 1600;
-const STEP_MS = 2600;
-
 interface SpotProps {
   practice: PracticeProps<SolvingProblem, SolvingResponse>;
   read: (text: string) => ParseResult;
@@ -350,139 +286,32 @@ export function SpotMistake(props: SpotProps) {
 function Watch({ practice, read }: SpotProps) {
   const { problem, over } = practice;
   const { width, height } = useStageSize();
-  const font = useStageFont(34, 12);
   const { start, lines } = useMemo(() => {
     const parsed = read(problem.equation);
     if (!parsed.ok) throw new Error(parsed.error);
     return { start: parsed.eq, lines: playSteps(parsed.eq, problem.steps!)! };
   }, [problem, read]);
   const wrongStep = lines.findIndex((l) => l.slip);
-  const [shown, setShown] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [triedSteps, setTriedSteps] = useState<number[]>([]);
-  const [triedReasons, setTriedReasons] = useState<WrongStep[]>([]);
-  /** The reason just chosen, while the step and the reason are marked. */
-  const [marking, setMarking] = useState<WrongStep | null>(null);
-  /** The right answer has been celebrated, so the ending can show. */
-  const [cheered, setCheered] = useState(false);
-  const finished = shown === lines.length;
-  const reason = lines[wrongStep].slip!.mistake;
-  const solved = marking === reason && picked === wrongStep;
-  const settle = useEffectEvent(() => {
-    if (solved) {
-      setCheered(true);
-      practice.showResult();
-    } else if (picked !== wrongStep) setPicked(null);
-    setMarking(null);
-  });
-  useEffect(() => {
-    if (marking === null) return;
-    const t = window.setTimeout(() => settle(), solved ? RIGHT_MS : WRONG_MS);
-    return () => window.clearTimeout(t);
-  }, [marking, solved]);
-
-  useEffect(() => {
-    if (finished) return;
-    const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? FIRST_MS : STEP_MS);
-    return () => window.clearTimeout(t);
-  }, [shown, finished]);
-
-  const ended = over && cheered;
-  const choosing = picked !== null && finished && !ended;
-
-  /** The wrong step has been found, though perhaps not explained yet. */
-  const found = ended || solved || triedReasons.length > 0;
-
-  const explain = (said: WrongStep) => {
-    if (picked === null || marking !== null || over) return;
-    if (picked === wrongStep && triedReasons.includes(said)) return;
-    setMarking(said);
-    practice.submit(
-      { moves: [], spotted: { step: picked, reason: said } },
-      { hold: picked === wrongStep && said === reason },
-    );
-    if (picked !== wrongStep) setTriedSteps((t) => [...t, picked]);
-    else if (said !== reason) setTriedReasons((t) => [...t, said]);
-  };
 
   return (
-    <div className={`eqv-root practice roomy eqv-spot${choosing ? " choosing" : ""}`} style={{ fontSize: font }}>
-      {!choosing && (
-        <div className="eqv-main">
+    <SpotSteps
+      over={over}
+      start={<Tex>{equationTex(start)}</Tex>}
+      steps={lines.map((l) => ({ said: <TexText>{l.said}</TexText>, result: <Tex>{equationTex(l.result)}</Tex> }))}
+      wrongStep={wrongStep}
+      reason={lines[wrongStep].slip!.mistake}
+      reasons={problem.reasons!.map((r) => ({ key: r, name: WRONG_STEPS[r].name }))}
+      onAnswer={(step, reason, right) => practice.submit({ moves: [], spotted: { step, reason } }, { hold: right })}
+      onCheered={practice.showResult}
+      scene={(shown) => (
+        <>
           {problem.story && <p className="eqv-story">{problem.story}</p>}
           <EquationView
             frame={{ eq: shown === 0 ? start : lines[shown - 1].result }}
             baseFont={Math.min(64, width / 6.5, height / 9)}
           />
-          <div className="eqv-caption">
-            <TexText className={shown === 0 ? "eqv-why" : undefined}>
-              {shown === 0 ? "Watch each step. One of them has a mistake." : lines[shown - 1].said}
-            </TexText>
-          </div>
-        </div>
+        </>
       )}
-      <div className="eqv-spot-steps">
-        <div className="eqv-spot-head">
-          <span role="status">
-            {ended
-              ? `Step ${wrongStep + 1}: ${WRONG_STEPS[lines[wrongStep].slip!.mistake].name.toLowerCase()}.`
-              : finished && found
-                ? `You found it: step ${wrongStep + 1}.`
-                : finished
-                  ? "Click the step with the mistake."
-                  : "Watch…"}
-          </span>
-          {finished ? (
-            <button disabled={marking !== null} onClick={() => (setShown(0), setPicked(null))}>
-              Play again
-            </button>
-          ) : (
-            <button onClick={() => setShown(lines.length)}>Skip to the end</button>
-          )}
-        </div>
-        <ol>
-          <li className="eqv-spot-start">
-            <span>Start</span>
-            <Tex>{equationTex(start)}</Tex>
-          </li>
-          {lines.slice(0, shown).map((l, i) => (
-            <li key={i}>
-              <MarkedButton
-                className={i === picked ? "picked" : ""}
-                mark={triedSteps.includes(i) ? "wrong" : found && i === wrongStep ? "right" : null}
-                moving={marking !== null && i === picked}
-                aria-pressed={i === picked}
-                disabled={!finished || over || marking !== null || triedSteps.includes(i)}
-                onClick={() => setPicked(i)}
-              >
-                <span>
-                  {i + 1}. <TexText>{l.said}</TexText>
-                </span>
-                <Tex>{equationTex(l.result)}</Tex>
-              </MarkedButton>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {choosing && (
-        <div className="eqv-ask">
-          <p className="eqv-ask-text">What went wrong in step {picked + 1}?</p>
-          <div className="eqv-choices">
-            {problem.reasons!.map((r) => (
-              <MarkedButton
-                key={r}
-                // Only the step is marked when that's what is wrong: the reason may well be the right one.
-                mark={picked !== wrongStep ? null : triedReasons.includes(r) ? "wrong" : marking === r ? "right" : null}
-                moving={marking === r}
-                disabled={picked === wrongStep && triedReasons.includes(r) && marking === null}
-                onClick={() => explain(r)}
-              >
-                {WRONG_STEPS[r].name}
-              </MarkedButton>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    />
   );
 }
