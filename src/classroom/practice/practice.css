@@ -59,6 +59,13 @@
 .set-dots i.later {
   border-color: var(--green);
 }
+/* Right, with a shorter way to find: a hole in the middle. */
+.set-dots i.long {
+  background: radial-gradient(circle, var(--bg) 0 30%, var(--green) 38%);
+}
+.set-dots i.later.long {
+  background: radial-gradient(circle, var(--green) 0 25%, transparent 33%);
+}
 .set-dots i.missed {
   border-color: var(--gold);
   background: linear-gradient(var(--gold), var(--gold)) center / 100% 2px no-repeat;

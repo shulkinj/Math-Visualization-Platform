@@ -112,10 +112,6 @@ export const EQUATION_MISTAKES: Record<string, EquationMistake> = {
     teacher: "Found the wrong step, but not what went wrong",
     student: "You found the right step. Look again at what changed.",
   },
-  "not-the-shortest-path": {
-    teacher: "Solved it, but not in the fewest moves",
-    student: "You solved it, but there's a shorter way. Start over and look for a move that does more at once.",
-  },
 };
 
 export const INEQUALITY_MISTAKES: Record<string, EquationMistake> = {
@@ -124,7 +120,6 @@ export const INEQUALITY_MISTAKES: Record<string, EquationMistake> = {
   "mixed-up-none-and-every": EQUATION_MISTAKES["mixed-up-none-and-every"],
   "gave-a-number-when-x-cancels": EQUATION_MISTAKES["gave-a-number-when-x-cancels"],
   "misnamed-the-mistake": EQUATION_MISTAKES["misnamed-the-mistake"],
-  "not-the-shortest-path": EQUATION_MISTAKES["not-the-shortest-path"],
   "picked-a-correct-step": {
     teacher: "Picked a correct step as the mistake",
     student: "That step is fine. Check each step: do the same numbers still make it true?",

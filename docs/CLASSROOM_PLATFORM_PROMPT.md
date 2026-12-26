@@ -174,7 +174,7 @@ What each activity needs:
 | `opposites-reciprocals` | `addJump`, `applyStretch`, `same` in its `logic.ts` | Generator for starting numbers; replay moves |
 | `sign-flip`, `function-explorer`, `linear-transformation` | None: these are for exploring | Assignable for **completion only**. Never feed mastery |
 
-"Fewest moves" is feedback, never part of a grade. A long correct path is correct. **One exception, chosen by the teacher:** Solving Equations' "Shortest path" mode, where finding a short path is the point.
+"Fewest moves" is feedback, never part of a grade. A long correct path is correct, in every mode, "Shortest path" included. It is saved with a separate mark, `longWay`, which mastery uses (below).
 
 ### Assignments and extra credit
 
@@ -190,6 +190,7 @@ What each activity needs:
 - Keep every attempt: problem, response, correct or not, first try or not, hints used, mistake id, mode, and time. Mastery is calculated from attempts, so the rule can change later without losing history.
 - A small skill catalogue in code: id, student-friendly name, prerequisites, and a standards code. The teacher confirmed the first codes on 2026-12-25. Propose codes for new skills, and have the teacher confirm them.
 - **Starting rule**, kept in one pure, tested function: look at the last 8 problems for a skill. First try with no hint counts 1; correct later or with a hint counts 0.5; otherwise 0. "Mastered" needs an average of at least 0.85 over at least 6 problems on at least 2 different days. "Getting there" is 0.6 or more, and anything lower is "Still learning". Fewer than 4 problems shows "Not enough yet", never a low score. Two-choice questions need twice as many problems, because of guessing.
+- **Right, the long way**, asked for by the teacher. Solving a problem correctly but inefficiently is never wrong: it scores the same as any right answer, and never lowers a grade. But a skill isn't Mastered while 3 or more of its last 8 problems were solved the long way. It shows "Getting there", with the reason: "Gets these right. Still working on shorter ways." Finding a shorter way on the same problem clears its mark. On a recheck, a long way isn't a miss, and this same rule decides. The teacher sees which problems, with the student's steps; the student sees it as what to try next. The numbers are starting values, kept with the others.
 - **Rechecking**, asked for by the teacher, also one pure, tested function. Once a skill is Mastered, it comes due again 3 weeks after its last recheck (or after it was mastered), and should be done by 5 weeks.
   - 2 or 3 fresh problems on the skill are mixed into the student's next assignment, at most 3 skills at a time, longest wait first. A holiday only delays a recheck; it never counts against anyone.
   - All right first time with no hint: still Mastered, and due again in 3 weeks. Any miss: 2 more problems on another day. If those go well it stays Mastered; otherwise it becomes "Getting there" and a practice set is suggested.
@@ -319,7 +320,7 @@ _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of th
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
 **Phase 3: Mastery and reports.** Mastery function, rechecking, teacher views, student home, and the Skills and Common mistakes tabs.
-_Done when:_ mastery tests cover too little evidence, guessing, hints, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
+_Done when:_ mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
 
 **Phase 4: Collectibles.** Ledger, shop, character, at least 20 items, teacher switch.
 _Done when:_ simultaneous earning and buying can't double-pay or overdraw, and everything works by keyboard and with reduced motion.

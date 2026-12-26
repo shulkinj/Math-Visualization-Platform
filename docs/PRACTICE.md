@@ -38,14 +38,26 @@ An activity can offer several ways to work on the same levels, so students can b
 
 Solving Equations and Solving Inequalities have the same four:
 
-| Mode                 | What students do                                                        | What counts as right                         |
-| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| 1. Explore           | Click freely, as guests do, then answer two questions                   | Both questions                               |
-| 2. Spot the mistake  | Watch a solution play with one wrong step                               | The step, and what went wrong                |
-| 3. Avoid the mistake | Choose moves, some of them wrong. Each shows where it leads             | Finishing. Each wrong choice counts as a try |
-| 4. Shortest path     | Finish in the fewest moves. About one time in three, an option is wrong | The fewest moves                             |
+| Mode                 | What students do                                                       | What counts as right                         |
+| -------------------- | ---------------------------------------------------------------------- | -------------------------------------------- |
+| 1. Explore           | Click freely, as guests do, then answer two questions                  | Both questions                               |
+| 2. Spot the mistake  | Watch a solution play with one wrong step                              | The step, and what went wrong                |
+| 3. Avoid the mistake | Choose moves, some of them wrong. Each shows where it leads            | Finishing. Each wrong choice counts as a try |
+| 4. Shortest path     | Look for the fewest moves. About one time in three, an option is wrong | Finishing. Extra moves are marked            |
 
-Inequalities add to these:
+### Right, the long way
+
+A right answer that took clearly more steps than it needed is **right**, with `longWay: true` beside it. It never counts as a mistake. It says the student is still working toward mastering the skill, and it clears if they go back and find a shorter way.
+
+| Activity                | Marked when                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shortest path           | Any extra move                                                                                                                                                                  |
+| The other solving modes | 3 or more extra moves (`LONG_WAY` in `core/solving/practice.ts`), not counting swapping the sides. The usual methods take up to two extra, such as distributing before dividing |
+| Fractions Explorer      | Any extra move, because these take so few                                                                                                                                       |
+
+An activity with paths of different lengths should set it in `check`, and give a `long` example. The tests check that ordinary good answers are almost never marked.
+
+Inequalities add to the four modes:
 
 - **A graph** in Explore and Avoid the mistake: click where the solutions start or stop, choose an open or filled circle, and shade. It's asked only when that number is whole.
 - **Stories**, the last level: choose the inequality that fits before solving. Spot the mistake shows the story with the solution.

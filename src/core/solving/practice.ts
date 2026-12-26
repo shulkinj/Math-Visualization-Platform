@@ -12,7 +12,7 @@ import {
   type Rat,
 } from "../algebra";
 import { hashString, pick, shuffle, streamFor } from "../math/random";
-import { definePractice, drawDistinct, evenMix, type PracticeModule, type SkillId } from "../practice";
+import { definePractice, drawDistinct, evenMix, type Checked, type PracticeModule, type SkillId } from "../practice";
 import { WRONG_STEPS, type EquationMistake, type WrongStep } from "./mistakes";
 import type { Choice, Question } from "./questions";
 import { equationText, looksSame, slipsAt, slipsFor, solutionText, type Slip } from "./slips";
@@ -61,6 +61,12 @@ export interface SolvingResponse {
   graph?: Graph;
 }
 
+/**
+ * Outside Shortest path, this many extra moves make a right answer "the long way". The usual methods take up to two
+ * extra: distributing before dividing, or collecting x on the left when it's quicker on the right.
+ */
+const LONG_WAY = 3;
+
 /** Far more than anyone needs, so wandering is fine but a page can't send without end. */
 const MOST_MOVES = 500;
 
@@ -80,7 +86,11 @@ const MODES: { id: Mode; label: string; about: string }[] = [
     label: "Avoid the mistake",
     about: "Solve it by choosing moves. Some of the options are common mistakes.",
   },
-  { id: "shortest", label: "Shortest path", about: "Solve it in the fewest moves. A few of the options are mistakes." },
+  {
+    id: "shortest",
+    label: "Shortest path",
+    about: "Look for the way with the fewest moves. A few of the options are mistakes.",
+  },
 ];
 
 /** What a new problem starts from. */
@@ -337,6 +347,16 @@ export function solvingPractice<Shape extends string>(
             ? "No solution"
             : "Every number works";
       const detail = `${answer}, in ${fewMoves(moves.length)}`;
+      const right = (said: string): Checked => {
+        // Turning the equation around is only tidying.
+        const needed = moves.filter((m) => m.do !== "whole" || m.key !== "swap").length;
+        const long =
+          mode === "shortest"
+            ? moves.length > problem.fewest!
+            : // Only looks for a path that much shorter, which is quick, instead of for the shortest.
+              needed > LONG_WAY && shortestPath(read(equation), Math.min(7, needed - LONG_WAY), 6000) !== null;
+        return { correct: true, skills, detail: said, ...(long && { longWay: true }) };
+      };
 
       if (problem.graph && end.kind === "solved" && end.rel) {
         if (!graph) return wrong("Not finished");
@@ -352,19 +372,13 @@ export function solvingPractice<Shape extends string>(
           .slice(0, answers?.length ?? 0)
           .map((q, i) => q.choices[answers![i]] as Choice | undefined);
         if ((answers?.length ?? 0) > questions.length || chosen.includes(undefined)) return wrong("Not finished");
-        const right = chosen.filter((c) => !c!.mistake).length;
-        const said = `${detail}. ${right} of ${questions.length} questions right`;
-        return right === questions.length
-          ? { correct: true, skills, detail: said }
-          : wrong(right === chosen.length ? "Not finished" : said, chosen.find((c) => c!.mistake)?.mistake);
+        const correct = chosen.filter((c) => !c!.mistake).length;
+        const said = `${detail}. ${correct} of ${questions.length} questions right`;
+        return correct === questions.length
+          ? right(said)
+          : wrong(correct === chosen.length ? "Not finished" : said, chosen.find((c) => c!.mistake)?.mistake);
       }
-      if (mode === "shortest") {
-        const compared = `${detail}. The fewest is ${problem.fewest}`;
-        return moves.length <= problem.fewest!
-          ? { correct: true, skills, detail: compared }
-          : wrong(compared, "not-the-shortest-path");
-      }
-      return { correct: true, skills, detail };
+      return right(mode === "shortest" ? `${detail}. The fewest is ${problem.fewest}` : detail);
     },
 
     describe: ({ equation }) => equation.replaceAll("-", "−").replaceAll("<=", "≤").replaceAll(">=", "≥"),

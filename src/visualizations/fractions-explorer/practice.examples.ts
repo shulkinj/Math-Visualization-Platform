@@ -64,6 +64,22 @@ export default definePracticeExamples(practice, {
     return out;
   },
 
+  // Splitting the first fraction and grouping it straight back changes nothing.
+  long({ problem }) {
+    const p = read(problem);
+    const detour: Move[] = [
+      { kind: "split", which: "a", k: 2 },
+      { kind: "group", which: "a", k: 2 },
+    ];
+    let s = startState(p);
+    for (const m of detour) {
+      const r = applyMove(p, s, m);
+      if (!r.ok || isDone(p, r.state)) return null;
+      s = r.state;
+    }
+    return { moves: [...detour, ...path(problem)] };
+  },
+
   misfit({ problem }, level) {
     const p = read(problem);
     const { a, b } = p;

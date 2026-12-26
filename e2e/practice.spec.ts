@@ -192,7 +192,7 @@ test("Avoid the mistake counts a wrong option, then lets you go on", async ({ pa
   await teacherSees(page, /Wrong.*Did an operation to only one side/, /Right.*in 1 move/);
 });
 
-test("Shortest path isn't right until it's the shortest", async ({ page }) => {
+test("Shortest path counts a long way as right, and lets you find a shorter one", async ({ page }) => {
   await openEquation(page, "shortest");
   await expect(page.getByText("Goal: solve it in 1 move, the fewest possible")).toBeVisible();
   const divide = async () => {
@@ -206,14 +206,17 @@ test("Shortest path isn't right until it's the shortest", async ({ page }) => {
   await option(page, /Swap the two sides/).click();
   await expect(page.locator(".eqv-step")).toHaveCount(2, { timeout: 10_000 });
   await divide();
-  await expect(verdict(page)).toHaveText(/^Not yet\. You solved it, but there's a shorter way/, { timeout: 10_000 });
+  await expect(verdict(page)).toHaveText("Correct! There's a shorter way, too.", { timeout: 10_000 });
+  await expect(page.locator(".set-dots i")).toHaveClass(/first long/);
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
   // Afterwards, not before, each move is marked as helping or extra.
   await expect(page.locator(".eqv-review li")).toHaveClass(["extra", "right"]);
   await page.getByRole("button", { name: "Restart" }).click();
   await divide();
   await expect(verdict(page)).toHaveText("Correct!", { timeout: 10_000 });
   await expect(page.locator(".eqv-review li")).toHaveClass(["right"]);
-  await teacherSees(page, /in 2 moves\. The fewest is 1/, /in 1 move\. The fewest is 1/);
+  await expect(page.locator(".set-dots i")).not.toHaveClass(/long/);
+  await teacherSees(page, /Right, the long way.*in 2 moves\. The fewest is 1/, /in 1 move\. The fewest is 1/);
 });
 
 /** Opens one inequality that fits, and says what the problem is. */

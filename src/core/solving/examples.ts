@@ -1,6 +1,7 @@
 import {
   canonKey,
   codeOf,
+  equationTex,
   globalOptions,
   itemOptions,
   playCode,
@@ -217,22 +218,20 @@ export function solvingExamples(how: How): PracticeExamples<SolvingProblem, Solv
           response: { setup: more.setup, moves: moves.slice(0, s.at), slip: s.key },
           mistake: s.mistake,
         })),
-        ...(mode === "shortest"
-          ? [
-              {
-                response: {
-                  ...more,
-                  moves: [
-                    { do: "whole", key: "swap" },
-                    { do: "whole", key: "swap" },
-                    ...shortest(equation, read),
-                  ] as MoveCode[],
-                },
-                mistake: "not-the-shortest-path",
-              },
-            ]
-          : []),
       ];
+    },
+
+    // Doubling both sides and halving them again, twice, where that comes back to the same equation.
+    long(problem) {
+      if (problem.mode === "spot") return null;
+      const there: MoveCode = { do: "scale", op: "mul", n: 2, d: 1 };
+      const back: MoveCode = { do: "scale", op: "div", n: 2, d: 1 };
+      const start = opened(read, problem.equation);
+      const doubled = playCode(start, there)?.result;
+      const again = doubled && status(doubled).kind === "solving" ? playCode(doubled, back)?.result : undefined;
+      if (!again || equationTex(again) !== equationTex(start)) return null;
+      const { moves, ...rest } = this.solve(problem);
+      return { ...rest, moves: [there, back, there, back, ...moves] };
     },
 
     misfit: how.misfit,

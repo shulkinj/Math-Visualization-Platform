@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { equationTex, parseEquation, shortestPath, status } from "../../core/algebra";
 import examples from "./practice.examples";
-import type { SolvingProblem } from "../../core/solving";
+import type { SolvingProblem, SolvingResponse } from "../../core/solving";
 import practice, { replay } from "./practice";
 
 it("only gives equations the activity's own steps can finish, within a few moves", () => {
@@ -56,4 +56,27 @@ it("accepts moves that do nothing, because the activity allows them", () => {
     { do: "whole", key: "combine" },
   ];
   expect(practice.check(p, practice.parseResponse({ moves })!)).toMatchObject({ correct: true });
+});
+
+it("calls a clearly longer solution the long way, but still right", () => {
+  const detour = [
+    { do: "scale", op: "mul", n: 2, d: 1 },
+    { do: "scale", op: "div", n: 2, d: 1 },
+  ] as const;
+  const divide = { do: "item", side: "left", at: 0, key: "iso" } as const;
+  const swap = { do: "whole", key: "swap" } as const;
+  const said = (mode: SolvingProblem["mode"], moves: SolvingResponse["moves"]) => {
+    const { correct, longWay = false } = practice.check(
+      { mode, equation: "4x = 2", skill: "eq.one-step", ...(mode === "shortest" && { fewest: 1 }) },
+      { moves },
+    );
+    return { correct, longWay };
+  };
+  // Two extra moves are ordinary, and so is any amount of turning it around.
+  expect(said("avoid", [...detour, divide])).toEqual({ correct: true, longWay: false });
+  expect(said("avoid", [swap, swap, swap, swap, divide])).toEqual({ correct: true, longWay: false });
+  expect(said("avoid", [...detour, ...detour, divide])).toEqual({ correct: true, longWay: true });
+  // Shortest path is about the count, so there any extra move is.
+  expect(said("shortest", [divide])).toEqual({ correct: true, longWay: false });
+  expect(said("shortest", [swap, swap, divide])).toEqual({ correct: true, longWay: true });
 });

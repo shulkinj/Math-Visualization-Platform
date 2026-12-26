@@ -1,5 +1,15 @@
 import { expect, it } from "vitest";
-import { isFinished, isOver, mistakesIn, nextProblem, outcomeAt, recordAttempt, startSet, takeHint } from "./session";
+import {
+  isFinished,
+  isOver,
+  mistakesIn,
+  nextProblem,
+  outcomeAt,
+  recordAttempt,
+  startSet,
+  takeHint,
+  tookLongWay,
+} from "./session";
 import { SKILLS, standardsFor, type SkillId } from "./skills";
 import type { Checked } from "./types";
 
@@ -33,6 +43,21 @@ it("counts nothing after a problem is over, or for a different problem", () => {
   expect(recordAttempt(s, 0, "a", right)).toBe(s);
   expect(recordAttempt(s, 1, "a", right)).toBe(s);
   expect(takeHint(s)).toBe(s);
+});
+
+it("counts a long way as right, and lets a shorter one replace it", () => {
+  const long: Checked = { ...right, longWay: true };
+  let s = recordAttempt(startSet(2, null), 0, "a", long);
+  expect([outcomeAt(s, 0), isOver(s, 0), tookLongWay(s, 0)]).toEqual(["first", true, true]);
+  // Looking for a shorter way can't make anything worse.
+  expect(recordAttempt(s, 0, "b", wrong)).toBe(s);
+  expect(recordAttempt(s, 0, "b", long)).toBe(s);
+  s = recordAttempt(s, 0, "c", right);
+  expect([outcomeAt(s, 0), tookLongWay(s, 0)]).toEqual(["first", false]);
+  expect(recordAttempt(s, 0, "c", right)).toBe(s);
+  // Nor is a wrong or unanswered problem a long way.
+  s = recordAttempt(nextProblem(s), 1, "d", wrong);
+  expect(tookLongWay(s, 1)).toBe(false);
 });
 
 it("counts a mistake once for each problem", () => {

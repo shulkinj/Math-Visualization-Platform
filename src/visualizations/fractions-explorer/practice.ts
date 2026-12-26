@@ -3,6 +3,7 @@ import { definePractice, drawDistinct, evenMix, type SkillId } from "../../core/
 import {
   answer,
   applyMove,
+  fewestMoves,
   gcd,
   isDone,
   isReduced,
@@ -22,7 +23,8 @@ export interface FractionProblem {
   problem: string;
 }
 /**
- * The moves on the path so far. A finished path is right however long it is. A path ending in a move the activity
+ * The moves on the path so far. A finished path is right however long it is, but one with extra moves is marked as the
+ * long way: these take so few that one extra matters. A path ending in a move the activity
  * refused is a wrong try.
  */
 export interface FractionResponse {
@@ -202,7 +204,13 @@ export default definePractice<FractionProblem, FractionResponse>({
     }
     const correct = isDone(p, state) && isReduced(answer(p));
     const steps = `${moves.length} ${moves.length === 1 ? "move" : "moves"}`;
-    return { correct, skills, detail: correct ? `Reached ${text(answer(p))} in ${steps}` : `Not finished: ${steps}` };
+    const long = correct && moves.length > 1 && fewestMoves(p, startState(p), Math.min(8, moves.length - 1)) !== null;
+    return {
+      correct,
+      skills,
+      ...(long && { longWay: true as const }),
+      detail: correct ? `Reached ${text(answer(p))} in ${steps}` : `Not finished: ${steps}`,
+    };
   },
 
   describe: ({ problem }) => (read(problem).b ? problem.replace("-", "−") : `Simplify ${problem}`),

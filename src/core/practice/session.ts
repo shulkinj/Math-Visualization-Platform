@@ -37,11 +37,22 @@ export function isOver(s: SetProgress, index: number): boolean {
   return mine.some((a) => a.checked.correct) || (s.tries !== null && mine.length >= s.tries);
 }
 
+/** Right, but only the long way so far. Separate from the outcome, because it isn't a mistake. */
+export function tookLongWay(s: SetProgress, index: number): boolean {
+  const right = attemptsAt(s, index).filter((a) => a.checked.correct);
+  return right.length > 0 && right.every((a) => a.checked.longWay);
+}
+
 export const isFinished = (s: SetProgress) => s.index >= s.count;
 
-/** Ignored once the problem is over, so a double click can't count twice. */
+/**
+ * Ignored once the problem is over, so a double click can't count twice. The exception is finding a shorter way after
+ * a long one. Anything else tried then can't count against the student.
+ */
 export function recordAttempt(s: SetProgress, index: number, response: unknown, checked: Checked): SetProgress {
-  if (index !== s.index || isFinished(s) || isOver(s, index)) return s;
+  if (index !== s.index || isFinished(s)) return s;
+  const shorter = tookLongWay(s, index) && checked.correct && !checked.longWay;
+  if (isOver(s, index) && !shorter) return s;
   const attempt = { index, response, checked, tryNumber: attemptsAt(s, index).length + 1, hints: s.hints[index] };
   return { ...s, attempts: [...s.attempts, attempt] };
 }

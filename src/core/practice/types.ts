@@ -5,6 +5,11 @@ export interface Checked {
   correct: boolean;
   /** The skills this problem gives evidence about. */
   skills: SkillId[];
+  /**
+   * Right, but with clearly more steps than it needed. It still counts as right: this only says the student is
+   * working toward mastering the skill. Each activity decides how much longer is worth pointing out.
+   */
+  longWay?: true;
   /** A recognizable error, when there is one: a key of the activity's `mistakes`. */
   mistake?: string;
   /** What the student did, in words a teacher can read. */
@@ -99,6 +104,8 @@ export interface PracticeExamples<P, R> {
   solve(problem: P): R;
   /** Wrong answers, each with the mistake it should be recognized as (null for "just wrong"). */
   wrong(problem: P): { response: R; mistake: string | null }[];
+  /** A right answer that takes the long way, or null if this problem has none. Leave out if `longWay` is never set. */
+  long?(problem: P): R | null;
   /** Why the problem is wrong for its level, or null if it fits. Work it out separately from the generator. */
   misfit(problem: P, level: number): string | null;
 }

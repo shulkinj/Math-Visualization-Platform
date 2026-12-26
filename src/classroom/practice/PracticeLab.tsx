@@ -134,7 +134,7 @@ function Lab({ id }: { id: string }) {
                   <td>{practice.describe(problems[a.index])}</td>
                   <td>{a.tryNumber}</td>
                   <td>{a.hints}</td>
-                  <td>{a.checked.correct ? "Right" : "Wrong"}</td>
+                  <td>{a.checked.longWay ? "Right, the long way" : a.checked.correct ? "Right" : "Wrong"}</td>
                   <td>{a.checked.detail}</td>
                   <td>{a.checked.mistake && practice.mistakes[a.checked.mistake].teacher}</td>
                 </tr>

@@ -51,6 +51,8 @@ export function checkSets(part: number) {
       ({ id, practice, mode, level }) => {
         const example = examplesFor.get(id)!;
         const different = new Set<string>();
+        /** Good answers that were called the long way. */
+        const ordinary: string[] = [];
         for (let seed = 0; seed < SEEDS; seed++) {
           const problems = practice.generate({ seed, level, mode, count: COUNT });
           expect(problems).toHaveLength(COUNT);
@@ -76,6 +78,13 @@ export function checkSets(part: number) {
             const checked = practice.check(problem, right);
             expect(checked, where).toMatchObject({ correct: true });
             expect(checked.mistake, where).toBeUndefined();
+            if (checked.longWay) ordinary.push(where);
+            const long = different.size % 10 === 1 && example.long?.(problem);
+            if (long) {
+              const said = practice.check(problem, practice.parseResponse(throughJson(long)));
+              expect(said, `${where}, the long way`).toMatchObject({ correct: true, longWay: true });
+              expect(said.mistake, where).toBeUndefined();
+            }
             expect(checked.skills.length, where).toBeGreaterThan(0);
             for (const s of checked.skills) expect(practice.skills, where).toContain(s);
 
@@ -90,6 +99,7 @@ export function checkSets(part: number) {
             }
           });
         }
+        expect(ordinary.length, `ordinary answers called long: ${ordinary[0]}`).toBeLessThan(different.size * 0.02);
         expect(different.size, "too few different problems").toBeGreaterThanOrEqual(20);
       },
       60_000,

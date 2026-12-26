@@ -58,7 +58,8 @@ Asked for by the teacher:
 | Choice | Notes |
 |---|---|
 | Solving Equations has four modes, each assignable separately at every level: Explore, Spot the mistake, Avoid the mistake, Shortest path | For giving students different work |
-| Shortest path marks a longer correct solution "not yet" | An exception to "fewest moves is never graded". Finding a short path is what this mode teaches |
+| A right answer that took the long way is right, in every mode, with a separate mark that the skill is still being mastered | Replaces an earlier choice, that Shortest path marked it "not yet". See [Practice](PRACTICE.md#right-the-long-way) |
+| A skill isn't Mastered while 3 or more of its last 8 problems took the long way | Confirmed by the teacher. For Phase 3, with the other mastery rules in the plan |
 | Skills are rechecked a few weeks to a month after they're mastered | The rule is in the plan, for Phase 3. It needs saved results |
 | Algebra 1 first, then Geometry and Algebra 2 | Order for new activities |
 | Standards codes confirmed | Below |

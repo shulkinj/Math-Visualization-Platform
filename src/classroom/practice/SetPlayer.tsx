@@ -10,6 +10,7 @@ import {
   recordAttempt,
   startSet,
   takeHint,
+  tookLongWay,
   type AnyPractice,
   type Checked,
   type Outcome,
@@ -60,17 +61,21 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
 
   const { index, count } = progress;
   const over = !isFinished(progress) && isOver(progress, index);
+  /** Right already, but the student can go back and look for a shorter way. */
+  const canShorten = over && tookLongWay(progress, index);
+  const closed = over && !canShorten;
 
   const send = async (response: unknown) => {
     // One at a time, so a double click can't use up two tries.
-    if (checking.current || over) return;
+    if (checking.current || closed) return;
     checking.current = true;
     setUnsent(null);
-    setResult(null);
+    if (!canShorten) setResult(null);
     try {
       const checked = await check(index, response);
       setProgress((p) => recordAttempt(p, index, response, checked));
-      setResult(checked);
+      // Once it's right, only a shorter way changes the verdict.
+      if (!canShorten || (checked.correct && !checked.longWay)) setResult(checked);
     } catch {
       setUnsent({ response });
       setShown(true);
@@ -99,7 +104,7 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
     count,
     over,
     submit(response, options) {
-      if (checking.current || over) return;
+      if (checking.current || closed) return;
       setShown(!options?.hold);
       void send(response);
     },
@@ -136,7 +141,13 @@ export function SetPlayer({ id, practice, problems, params, check, onProgress, c
           {unsent
             ? "That answer couldn't be checked. Your work is still here."
             : seen &&
-              (seen.correct ? "Correct!" : over ? "Not this time." : `Not yet. ${nudge ?? "Try something else."}`)}
+              (seen.longWay
+                ? "Correct! There's a shorter way, too."
+                : seen.correct
+                  ? "Correct!"
+                  : over
+                    ? "Not this time."
+                    : `Not yet. ${nudge ?? "Try something else."}`)}
         </span>
         {unsent && (
           <button className="primary" onClick={() => void send(unsent.response)}>
@@ -157,10 +168,12 @@ function Dots({ progress, hideCurrent = false }: { progress: SetProgress; hideCu
   const outcomes = Array.from({ length: progress.count }, (_, i): Outcome =>
     hideCurrent && i === progress.index ? "open" : outcomeAt(progress, i),
   );
+  const long = outcomes.map((o, i) => o !== "open" && tookLongWay(progress, i));
+  const label = outcomes.map((o, i) => `${i + 1}: ${OUTCOME[o]}${long[i] ? ", with a shorter way to find" : ""}`);
   return (
-    <span className="set-dots" role="img" aria-label={outcomes.map((o, i) => `${i + 1}: ${OUTCOME[o]}`).join(", ")}>
+    <span className="set-dots" role="img" aria-label={label.join(", ")}>
       {outcomes.map((o, i) => (
-        <i key={i} className={`${o}${i === progress.index ? " now" : ""}`} />
+        <i key={i} className={`${o}${long[i] ? " long" : ""}${i === progress.index ? " now" : ""}`} />
       ))}
     </span>
   );
@@ -179,6 +192,7 @@ function Finished({
 }) {
   const outcomes = Array.from({ length: progress.count }, (_, i) => outcomeAt(progress, i));
   const times = (o: Outcome) => outcomes.filter((x) => x === o).length;
+  const long = outcomes.filter((_, i) => tookLongWay(progress, i)).length;
   const nudges = mistakesIn(progress).flatMap(({ mistake }) => practice.mistakes[mistake]?.student ?? []);
   return (
     <div className="center-message set-done">
@@ -188,6 +202,12 @@ function Finished({
         {times("first")} of {progress.count} right first time
         {times("later") > 0 && `, ${times("later")} more with another try or a hint`}.
       </p>
+      {long > 0 && (
+        <p>
+          {long === 1 ? "One of your right answers has" : `${long} of your right answers have`} a shorter way to find.
+          That's the next thing to work on.
+        </p>
+      )}
       {nudges.length > 0 && (
         <div>
           <p className="hint">Worth remembering:</p>
