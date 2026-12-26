@@ -36,7 +36,9 @@ export function problemWith(from, to) {
     return "class mode's pages may import only core/, components/ and theme/";
   if (a.layer === "server" && !["core", "server"].includes(b.layer)) {
     const practice = /^src\/visualizations\/[^/]+\/practice(\.ts)?$/.test(slashes(to));
-    if (!practice) return "server/ may import only core/ and visualizations/*/practice.ts";
+    // Its tests also use each activity's sample answers.
+    const examples = isTest(from) && /^src\/visualizations\/[^/]+\/practice\.examples(\.ts)?$/.test(slashes(to));
+    if (!practice && !examples) return "server/ may import only core/ and visualizations/*/practice.ts";
   }
   if (SHARED.includes(a.layer) && ["games", "visualizations", "multiplayer", "relay"].includes(b.layer))
     return `shared code may not depend on ${b.layer}/`;

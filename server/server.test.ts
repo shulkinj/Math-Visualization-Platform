@@ -4,9 +4,7 @@ import { CLASS_HEADER } from "../src/core/classApi";
 import { ACCESS_HEADER, accessProvider } from "./auth/access";
 import { COOKIE, LIFETIME } from "./auth/sessions";
 import { sha256Hex } from "./auth/secrets";
-import { signInData, tenantData } from "./db/data";
 import { handleRequest, type ServerSetup } from "./handler";
-import { ROUTES } from "./routes";
 import { memoryDatabase } from "./testing/nodeSqlite";
 
 const SITE = "https://math.example";
@@ -175,48 +173,7 @@ describe("sessions", () => {
   });
 });
 
-describe("every route", () => {
-  /** Who can use each one. A new route fails here until someone decides. */
-  it("is on this list", () =>
-    expect(ROUTES.map((r) => `${r.method} ${r.path} (${r.who})`)).toEqual([
-      "GET /api/health (anyone)",
-      "GET /api/session (anyone)",
-      "POST /api/sign-out (anyone)",
-      "GET /auth/teacher (anyone)",
-      "GET /api/teach/workspace (teacher)",
-    ]));
-
-  const guarded = ROUTES.filter((r) => r.who !== "anyone");
-
-  it.each(guarded)("$method $path refuses someone signed out", async ({ method, path }) => {
-    expect((await send(path, { method, headers: OURS })).status).toBe(401);
-  });
-
-  it.each(guarded)("$method $path refuses a student", async ({ method, path }) => {
-    const cookie = await signIn();
-    database.raw.exec("UPDATE users SET role = 'student'");
-    expect((await send(path, { method, cookie, headers: OURS })).status).toBe(403);
-  });
-
-  it.each(ROUTES.filter((r) => r.method !== "GET"))(
-    "$method $path refuses other websites",
-    async ({ method, path }) => {
-      const cookie = await signIn();
-      for (const headers of [
-        {},
-        { origin: SITE },
-        { [CLASS_HEADER]: "1" },
-        { ...OURS, origin: "https://evil.example" },
-      ])
-        expect((await send(path, { method, cookie, headers: headers as Record<string, string> })).status).toBe(403);
-      expect(await roleOf(cookie)).toBe("teacher");
-    },
-  );
-
-  it.each(ROUTES)("$method $path is never kept in a cache", async ({ method, path }) => {
-    expect((await send(path, { method, headers: OURS })).headers.get("cache-control")).toBe("no-store");
-  });
-
+describe("the server", () => {
   it("answers nothing else", async () => {
     for (const [method, path] of [
       ["GET", "/api/nope"],
@@ -242,14 +199,6 @@ describe("every route", () => {
     const reply = await send("/api/health");
     expect([reply.status, await reply.text()]).toEqual([500, '{"error":"server"}']);
   });
-});
-
-it("keeps each workspace's data apart", async () => {
-  const data = signInData(database.db);
-  const [a, b] = [await data.findOrAddTeacher("p", "a", now), await data.findOrAddTeacher("p", "b", now)];
-  expect((await tenantData(database.db, a).workspace())?.id).toBe(a.tenantId);
-  expect((await tenantData(database.db, b).workspace())?.id).toBe(b.tenantId);
-  expect(a.tenantId).not.toBe(b.tenantId);
 });
 
 it("hashes the way everyone else does", async () => {

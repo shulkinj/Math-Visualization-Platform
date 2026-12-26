@@ -1,4 +1,4 @@
-import { signInData, type Role, type SignedIn, type StoredSession } from "../db/data";
+import { signInData, type Role, type SignedIn, type StoredSession } from "../db/signIn";
 import type { SqlDriver } from "../db/driver";
 import type { IdentityProvider } from "./provider";
 import { newToken, sha256Hex } from "./secrets";
@@ -30,7 +30,7 @@ function tokenIn(request: Request): string | null {
 export const endsAt = (s: StoredSession) =>
   Math.min(s.lastSeenAt + LIFETIME[s.role].idle, s.createdAt + LIFETIME[s.role].most);
 
-export function sessions(db: SqlDriver, provider: IdentityProvider, now: () => number) {
+export function sessions(db: SqlDriver, providers: readonly IdentityProvider[], now: () => number) {
   const data = signInData(db);
   return {
     /** Whoever sent this request, if their session is still good. */
@@ -39,7 +39,8 @@ export function sessions(db: SqlDriver, provider: IdentityProvider, now: () => n
       if (!token) return null;
       const session = await data.findSession(await sha256Hex(token));
       if (!session || endsAt(session) <= now()) return null;
-      if (session.provider !== provider.id || !(await provider.stillAllowed(session.subject))) return null;
+      const provider = providers.find((p) => p.id === session.provider);
+      if (!provider || !(await provider.stillAllowed(session.subject))) return null;
       return session;
     },
 
@@ -52,12 +53,12 @@ export function sessions(db: SqlDriver, provider: IdentityProvider, now: () => n
     },
 
     /** Always a new token, replacing any the browser already had. Returns the cookie to set. */
-    async start(request: Request, who: SignedIn, subject: string): Promise<string> {
+    async start(request: Request, who: SignedIn, provider: string, subject: string): Promise<string> {
       const token = newToken();
       const old = tokenIn(request);
       const at = now();
       await data.startSession(
-        { ...who, provider: provider.id, subject, createdAt: at, lastSeenAt: at },
+        { ...who, provider, subject, createdAt: at, lastSeenAt: at },
         await sha256Hex(token),
         old && (await sha256Hex(old)),
         at - LONGEST_IDLE,

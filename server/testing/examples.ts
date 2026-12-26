@@ -1,0 +1,14 @@
+import type { PracticeExamples } from "../../src/core/practice";
+import flipQuest from "../../src/visualizations/flip-quest/practice.examples";
+import fractions from "../../src/visualizations/fractions-explorer/practice.examples";
+import equations from "../../src/visualizations/solving-equations/practice.examples";
+import inequalities from "../../src/visualizations/solving-inequalities/practice.examples";
+
+/** Right and wrong answers to every kind of problem, for made-up students. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const practiceExamples: Record<string, PracticeExamples<any, any>> = {
+  "flip-quest": flipQuest,
+  "fractions-explorer": fractions,
+  "solving-equations": equations,
+  "solving-inequalities": inequalities,
+};

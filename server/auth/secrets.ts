@@ -1,4 +1,4 @@
-const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+export const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 /** 256 random bits. */
 export const newToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));

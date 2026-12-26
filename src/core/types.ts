@@ -59,14 +59,7 @@ export interface TextParam extends BaseParam {
   default: string;
 }
 
-export type ParamDef =
-  | NumberParam
-  | BooleanParam
-  | SelectParam
-  | ColorParam
-  | PointParam
-  | ExpressionParam
-  | TextParam;
+export type ParamDef = NumberParam | BooleanParam | SelectParam | ColorParam | PointParam | ExpressionParam | TextParam;
 
 export type ParamSchema = Record<string, ParamDef>;
 
@@ -98,6 +91,8 @@ export interface VisualizationMeta {
   renderer: "2d" | "3d";
   /** Changing the options is how you use this activity, so new student links show them unless the teacher says not to. */
   optionsForStudents?: boolean;
+  /** It has a practice.ts, so a teacher can assign it to a class. A test checks that this is right. */
+  practice?: boolean;
 }
 
 export type ViewMode = "teacher" | "student";

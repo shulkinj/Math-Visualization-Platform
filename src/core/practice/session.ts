@@ -79,3 +79,43 @@ export function mistakesIn(s: SetProgress): { mistake: string; problems: number 
     if (checked.mistake) where.set(checked.mistake, (where.get(checked.mistake) ?? new Set()).add(index));
   return [...where].map(([mistake, on]) => ({ mistake, problems: on.size })).sort((a, b) => b.problems - a.problems);
 }
+
+/** The first problem still to do, or `count` when there are none. */
+export function firstOpen(s: SetProgress): number {
+  for (let i = 0; i < s.count; i++) if (!isOver(s, i)) return i;
+  return s.count;
+}
+
+/**
+ * Records an answer to any problem, not just the current one. The server uses this: answers can arrive late or from
+ * two devices. The same rules decide what counts, so the page and the server always agree.
+ */
+export function applyAnswer(
+  s: SetProgress,
+  index: number,
+  response: unknown,
+  checked: Checked,
+  hints: number,
+): SetProgress {
+  const at = { ...applyHints(s, index, hints), index };
+  return { ...recordAttempt(at, index, response, checked), index: s.index };
+}
+
+/** Notes hints taken. The number only goes up, and not once the problem is over. */
+export const applyHints = (s: SetProgress, index: number, hints: number): SetProgress =>
+  isOver(s, index) ? s : { ...s, hints: s.hints.map((h, i) => (i === index ? Math.max(h, hints) : h)) };
+
+export function totalsOf(s: SetProgress) {
+  const all = Array.from({ length: s.count }, (_, i) => i);
+  const outcomes = all.map((i) => outcomeAt(s, i));
+  const times = (...which: Outcome[]) => outcomes.filter((o) => which.includes(o)).length;
+  return {
+    count: s.count,
+    done: s.count - times("open"),
+    correct: times("first", "later"),
+    firstTry: times("first"),
+    longWay: all.filter((i) => tookLongWay(s, i)).length,
+    answers: s.attempts.length,
+    hintsUsed: s.hints.reduce((a, b) => a + b, 0),
+  };
+}

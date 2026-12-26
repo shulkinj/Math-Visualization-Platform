@@ -17,6 +17,11 @@ it("belongs to activities that exist", () => {
   for (const id of examplesFor.keys()) expect(cases.map((c) => c.id)).toContain(id);
 });
 
+it("is announced by each activity that has it, so teachers are offered it", () => {
+  const announced = listVisualizations().filter((v) => v.practice);
+  expect(announced.map((v) => v.id).sort()).toEqual(cases.map((c) => c.id).sort());
+});
+
 describe.each(cases)("practice for $id", ({ id, practice }) => {
   const example = examplesFor.get(id)!;
 

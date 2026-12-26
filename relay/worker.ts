@@ -7,7 +7,15 @@
  * hashes, seats and times). Message contents are never stored or logged.
  */
 import { DurableObject } from "cloudflare:workers";
-import { accessProvider, d1Driver, handleRequest, withSecurityHeaders, type ServerSetup } from "../server";
+import {
+  accessProvider,
+  cardProvider,
+  d1Driver,
+  deleteExpired,
+  handleRequest,
+  withSecurityHeaders,
+  type ServerSetup,
+} from "../server";
 import { normalizeRoomCode } from "../src/multiplayer/protocol";
 import { RelayRoom, type Conn, type ConnState, type RoomRecord } from "../src/multiplayer/relayRoom";
 import { isSameOrigin } from "./sameOrigin";
@@ -21,19 +29,27 @@ interface Env {
   ACCESS_AUD?: string;
   /** Separated by commas. */
   TEACHER_EMAILS?: string;
+  /** At least 32 random characters. Class cards stop working if it changes. */
+  CARD_KEY?: string;
+  SIGN_IN_LIMIT?: RateLimit;
+  WORK_LIMIT?: RateLimit;
 }
 
 /** Kept between requests, along with the public keys it has fetched. */
 let classSetup: ServerSetup | undefined;
 
 function setupFor(env: Env): ServerSetup {
-  const { CLASS_DB, ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience, TEACHER_EMAILS } = env;
+  const { CLASS_DB, ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience, TEACHER_EMAILS, CARD_KEY } = env;
+  const limits = { "sign-in": env.SIGN_IN_LIMIT, work: env.WORK_LIMIT };
   classSetup ??= {
     db: CLASS_DB ? d1Driver(CLASS_DB) : null,
     provider:
       teamDomain && audience && TEACHER_EMAILS
         ? accessProvider({ teamDomain, audience, allowedEmails: TEACHER_EMAILS.split(",") })
         : null,
+    cards: CARD_KEY ? cardProvider(CARD_KEY) : null,
+    limits: { allow: async (what, key) => (await limits[what]?.limit({ key }))?.success ?? true },
+    addressOf: (request) => request.headers.get("CF-Connecting-IP") ?? "",
   };
   return classSetup;
 }
@@ -42,6 +58,10 @@ export default {
   async fetch(request, env): Promise<Response> {
     const response = await route(request, env);
     return response.webSocket ? response : withSecurityHeaders(response);
+  },
+  /** Once a day, where there's a class database: deletes classes whose year ended 60 days ago. */
+  async scheduled(event, env) {
+    if (env.CLASS_DB) await deleteExpired(d1Driver(env.CLASS_DB), event.scheduledTime);
   },
 } satisfies ExportedHandler<Env>;
 

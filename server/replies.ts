@@ -5,6 +5,10 @@ const STATUS: Record<ClassError["error"], number> = {
   "signed-out": 401,
   "not-allowed": 403,
   "not-found": 404,
+  "wrong-code": 403,
+  closed: 409,
+  started: 409,
+  "slow-down": 429,
   server: 500,
   "not-set-up": 503,
 };
