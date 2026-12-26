@@ -8,7 +8,8 @@ export interface Skill {
   needs: readonly string[];
   /**
    * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-   * only part of a standard. Confirmed by the teacher on 2026-12-25, except where noted.
+   * only part of a standard. Confirmed by the teacher, the order of operations ones on 2026-12-26
+   * and the rest on 2026-12-25.
    */
   standards: readonly string[];
 }
@@ -45,7 +46,6 @@ export const SKILLS = {
     needs: ["ineq.one-step"],
     standards: ["6.EE.5", "6.EE.8"],
   },
-  // The four "order" codes are proposed, and not confirmed by the teacher yet.
   "order.operations": {
     name: "Work out +, −, × and ÷ in the agreed order",
     needs: [],
