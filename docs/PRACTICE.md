@@ -1,6 +1,6 @@
 # Practice sets
 
-A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher will assign. Guests never see one.
+A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher assigns. Guests never see one.
 
 - [Try them](#try-them)
 - [Adding an activity](#adding-an-activity)
@@ -28,6 +28,7 @@ Add practice only if the activity has answers that can be right or wrong.
    - `useHint()` when they take a hint
 
    When it isn't there, change nothing.
+5. **`practice: true`** in the activity's `meta.ts`, so "Assign to a class" appears beside it. Then run `npm run practice:list`.
 
 5. Run `npm run practice:list`, which tells the server about it, then `npm test`.
 6. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.

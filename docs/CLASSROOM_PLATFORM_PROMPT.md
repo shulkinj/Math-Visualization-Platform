@@ -154,7 +154,7 @@ export default definePractice({
 ```
 
 - Use `streamFor` in `src/core/math/random.ts` for chance. Never `Math.random()` or `Date.now()`.
-- **The server decides correctness.** It creates each set, stores the generated problems with it, and runs `check` on the submitted response. The browser never sends a score. Where an activity is a series of moves, the response is the list of moves and `check` replays them.
+- **The server decides correctness.** It creates each set, stores the generated problems with it, and runs `check` on the submitted response. The browser never sends a score. It checks answers itself first, with the same code, so students get feedback without a connection; if the server disagrees, its verdict is kept and shown. Where an activity is a series of moves, the response is the list of moves and `check` replays them.
 - Stored problems make old work readable even after a generator changes.
 - `mistake` is a short id for a recognizable error, such as `added-denominators`. This is what tells a teacher something useful, so define the common ones for each activity.
 - The component gets one new optional prop, `practice` (current problem, position in the set, `submit`, `useHint`). When it's undefined, the activity behaves exactly as it does today.
@@ -178,7 +178,7 @@ What each activity needs:
 
 ### Assignments and extra credit
 
-- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved by the existing `resolveParams` and `isLocked`), a mode if the activity has modes, a level, number of problems, classes, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
+- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved **in the page** by the existing `resolveParams` and `isLocked`; the server stores them with limits on size and shape only), a mode if the activity has modes, a level, number of problems, classes, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
 - **Different work for different students:** one assignment can give chosen students another mode or level. Students see only their own, and nothing on their page says it is easier or harder.
 - Each student gets their own seed, so neighbours see different numbers. The teacher can choose one shared set instead.
 - Progress saves after every problem and resumes on another device. Submissions carry an idempotency key, survive a dropped connection, and are never counted twice.
@@ -271,7 +271,7 @@ Design for these from the start. You are not a lawyer: mark anything uncertain a
 - **COPPA, for students under 13.** The amended rule has applied in full since April 22, 2026: a written retention policy, a written security program, and no keeping data indefinitely. The FTC chose **not** to write schools' ability to consent for parents into the rule, so ask the district how it handles consent.
 - **State student-privacy laws** differ and are often stricter. Many districts require a signed data privacy agreement, even for a tool their own teacher built.
 - **Random ids are pseudonyms, not anonymity.** Records that can be linked back to a student are still protected. Only call data "de-identified" when names, ids and exact times are gone and any group smaller than 10 is hidden. Nothing in this plan needs such an export yet.
-- **Deleting.** The teacher can export or delete one student, a class, or everything. Default retention: delete student data 60 days after the school year ends. D1 keeps restorable history (30 days on the paid plan, 7 on free), so deleted data lingers that long, as do the local edition's 14 backups. State this in the privacy page. Remind the teacher that spreadsheets they saved must be deleted by hand. Keep deleted ids in `deletions` and re-apply them after any restore.
+- **Deleting.** The teacher can export or delete one student, a class, or everything. Default retention: delete student data 60 days after the school year ends. D1 keeps restorable history (30 days on the paid plan, 7 on free), so deleted data lingers that long, as do the local edition's 14 backups. State this in the privacy page. Remind the teacher that spreadsheets they saved must be deleted by hand. Keep deleted ids in `deletions` and re-apply them after any restore. A D1 restore replaces that table too, so always restore with `scripts/class-restore.mjs`, which copies it out and back.
 - Don't send student data to any AI service, and don't use it to train anything.
 - Aim for WCAG 2.1 AA. Public schools have web accessibility duties under ADA Title II; check the current deadline.
 
@@ -316,7 +316,7 @@ _Done when:_ guest tests pass, a test proves guest routes never call the server,
 **Phase 1: Practice engine, no accounts.** _Built 2026-12-25. Guide: `docs/PRACTICE.md`._ `definePractice`, the skill catalogue, the `practice` prop, a set player, and practice files for `flip-quest`, `fractions-explorer` and `solving-equations`. Try them through a development-only page.
 _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of the right difficulty; known wrong answers are marked wrong with the right mistake id; and the activities look unchanged to guests.
 
-**Phase 2: Logins, assignments, automatic saving, spreadsheets.** Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
+**Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built 2026-12-26. Not yet published to staging._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
 **Phase 3: Mastery and reports.** Mastery function, rechecking, teacher views, student home, and the Skills and Common mistakes tabs.

@@ -69,9 +69,13 @@ Games need a small server to connect everyone. Visualizations don't, and stay fu
 
 ## Class mode (unfinished)
 
-Student logins, assignments and mastery tracking are being added in phases. So far a teacher can sign in at `#/teach`, and there is nothing to do there yet. It's off on the published site, and activities, share links and games never need it.
+An optional sign-in for homework. It's off on the published site, and activities, share links and games never need it.
 
-[Practice sets](docs/PRACTICE.md), with checked answers, work for four activities so far on a development-only page. They aren't connected to accounts, and nothing is saved.
+- **Teachers**, at `#/teach`: make a class, print sign-in cards, assign a [practice set](docs/PRACTICE.md) from any of four activities, see who has finished, and download a spreadsheet.
+- **Students**, at `#/class`: sign in with the card, do the homework, and get extra practice. Every answer saves by itself, even after a lost connection.
+- **Names** stay on the teacher's computer. Online, students are seat numbers.
+
+Mastery tracking and collectibles come next. Use made-up students only for now.
 
 - [Try it or set it up](docs/CLASS_MODE_SETUP.md)
 - [The plan](docs/CLASSROOM_PLATFORM_PROMPT.md) and [decisions so far](docs/CLASS_MODE_DECISIONS.md)

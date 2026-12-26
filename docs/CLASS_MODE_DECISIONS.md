@@ -110,8 +110,38 @@ Made while building:
 - The browser remembers the roster file and reads it again at sign-in, where it can.
 - Names disappear from the page when the teacher's session ends. The list itself stays on the computer.
 
+## Choices made in Phase 2 (2026-12-26)
+
+Decided by the teacher:
+
+| Choice | Notes |
+|---|---|
+| Homework is marked by completion. Any right answer earns full points | Tries, hints and the long way are saved and shown separately, for the mastery tracker in Phase 3. A new class's gradebook starts as "done or not done" |
+| Late work is chosen for each assignment: accept it, marked late, for full points; or close at the due date | An extended date is never late |
+
+Three changes to the plan, approved by the teacher:
+
+| Choice | Why |
+|---|---|
+| Restoring uses a script that keeps the list of deletions | Cloudflare's restore replaces the whole database, that list included |
+| The browser checks answers first, and the server checks them again | Students can work without a connection. The server's verdict is kept |
+| The server stores an activity's settings without knowing what they mean | The list of settings is in each activity's page. Size and shape are still limited |
+
+Made while building:
+
+| Choice | Why |
+|---|---|
+| Extra credit counts by the percent right **first time** | With unlimited tries, everything ends up right |
+| The browser says how long ago an answer was given | Work done offline isn't late. The teacher sees "sent later" |
+| Signing in as a student ends a teacher's sign-in in that browser | One cookie holds both |
+| A seat's number is never used again | An old name can't land on a new student |
+| Codes are shown once, to print. A lost card is replaced | We keep only a scrambled version |
+| "Assign to a class" is only a link | Guest pages still never contact the server |
+| New package: `fflate`, for Excel files | Small, needs no others. Approved by the teacher |
+
 ## To settle later
 
 - Whether two-step verification in Cloudflare Access is included in the free plan. Their documentation doesn't say.
-- Cloudflare's free plan allows 10 ms of processing and 100,000 requests a day, and its database 100,000 rows written a day. Measure a full class against these before launch.
+- Cloudflare's free plan allows 10 ms of processing and 100,000 requests a day, and its database 100,000 rows written a day. Measure a full class against these before launch. By our estimate, 150 students doing 10 problems each write under 10,000 rows. Making a Shortest path set can take up to 16 ms on a laptop, so watch that one.
+- Whether Cloudflare's free plan includes the limit on sign-ins. Its documentation doesn't say. The first publish to staging will show it.
 - Security headers now stop other websites from showing this one inside a frame. Links are unaffected.
