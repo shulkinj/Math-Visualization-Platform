@@ -1,0 +1,68 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { importsIn } from "../../scripts/check-boundaries.mjs";
+import { getThumbnail, listVisualizations } from "../core/registry";
+import { groupByTopic, matchesSearch, TOPICS } from "../core/topics";
+
+const all = listVisualizations();
+const sources = import.meta.glob<string>("../visualizations/*/thumbnail.tsx", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+
+describe("topics", () => {
+  it("shows every activity exactly once", () => {
+    const shown = groupByTopic(all).flatMap((t) => t.subtopics.flatMap((s) => s.items.map((m) => m.id)));
+    expect(shown.sort()).toEqual(all.map((m) => m.id).sort());
+  });
+
+  it("keeps the order in topics.ts and leaves out empty ones", () => {
+    const [first, last] = [all.find((m) => m.topic === "Calculus")!, all.find((m) => m.topic === "Arithmetic")!];
+    expect(groupByTopic([first, last]).map((t) => t.name)).toEqual(["Arithmetic", "Calculus"]);
+    expect(groupByTopic([])).toEqual([]);
+  });
+
+  it("has no repeated names", () => {
+    for (const names of [TOPICS.map((t) => t.name), ...TOPICS.map((t) => t.subtopics)])
+      expect(new Set<string>(names).size).toBe(names.length);
+  });
+});
+
+describe("search", () => {
+  const find = (search: string) => all.filter((m) => matchesSearch(m, search)).map((m) => m.id);
+  it("looks for every word in titles, tags and subtopics", () => {
+    expect(find("")).toHaveLength(all.length);
+    expect(find("  FACTORING tiles")).toEqual(["tile-rectangles"]);
+    expect(find("inequalities")).toEqual(expect.arrayContaining(["flip-quest", "sign-flip", "solving-inequalities"]));
+    expect(find("zzz")).toEqual([]);
+  });
+});
+
+/** Every activity needs a thumbnail.tsx. Start from the one in _template. */
+describe.each(all.map((m) => m.id))("the thumbnail of %s", (id) => {
+  const thumbnail = getThumbnail(id);
+
+  it("exists, and plays for 5 seconds at most", () => {
+    expect(thumbnail, `src/visualizations/${id}/thumbnail.tsx is missing`).toBeDefined();
+    expect(thumbnail!.seconds).toBeGreaterThan(0);
+    expect(thumbnail!.seconds).toBeLessThanOrEqual(5);
+  });
+
+  it("draws every frame, moves, and stays small", () => {
+    const frames = Array.from({ length: 101 }, (_, i) => renderToStaticMarkup(<svg>{thumbnail!.draw(i / 100)}</svg>));
+    for (const frame of frames) {
+      expect(frame).not.toMatch(/NaN|Infinity|undefined/);
+      expect(frame).not.toMatch(/\sid=/); // ids would clash with other thumbnails
+      expect(frame).not.toMatch(/\s(width|height|r|rx)="-/); // the browser refuses these
+      expect(frame.length).toBeLessThan(12_000);
+    }
+    expect(new Set(frames).size).toBeGreaterThan(20);
+  });
+
+  it("imports only light things, because the home page loads it", () => {
+    const allowed = ["components/thumbnail", "core/defineVisualization", "core/easing", "theme/colors"];
+    const imports = importsIn(sources[`../visualizations/${id}/thumbnail.tsx`]);
+    expect(imports.filter((i) => !allowed.some((a) => i === `../../${a}`))).toEqual([]);
+  });
+});

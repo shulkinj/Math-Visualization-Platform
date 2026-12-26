@@ -40,10 +40,22 @@ npm run dev        # http://localhost:5173
 ## Adding a visualization
 
 1. Copy `src/visualizations/_template/` to `src/visualizations/my-new-thing/`.
-2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and fill in the title and topic.
+2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and fill in the title. Choose its `topic` and `subtopic` from [`src/core/topics.ts`](src/core/topics.ts), which sets the order of the home page. If nothing fits, add a line there.
 3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
+4. In `thumbnail.tsx`, draw its moving picture for the home page ([how](#thumbnails)). `npm test` fails without one.
 
 It shows up in the gallery automatically. Every param gets a control and is saved in share links. That's all it needs for guests. If it has right and wrong answers, plan its [practice modes](docs/PRACTICE.md#adding-an-activity) too, so it can be assigned in class mode.
+
+### Thumbnails
+
+Every activity has a small moving picture on the home page. It plays once when it scrolls into view, and again under the mouse. `draw(t)` returns what to show as `t` goes from 0 to 1, inside an SVG 160 wide and 90 high.
+
+- Show what students do in the activity, in its own colors. **Don't give away the answer** to a built-in puzzle or level.
+- Keep it to 5 seconds or less, and to one idea. It has to be readable about 130 pixels wide, on a phone.
+- It rests on `t = 1`, which is also all that people with reduced motion see. Make that a good picture by itself, and don't start blank.
+- Import only from `components/thumbnail`, `core/easing`, `core/defineVisualization` and `theme/colors`, because the home page loads every thumbnail at once.
+
+Then look at it on the home page, at full size and at phone size.
 
 **Style helpers:** `C` and `ROLE` in `src/theme/colors.ts` (Manim palette: `ROLE.iHat` is green, `ROLE.jHat` is red), `<Tex>` for LaTeX, and `useTween` + `smooth` in `src/core/animation.ts` for Manim-style animation.
 
