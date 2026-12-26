@@ -381,6 +381,16 @@ export function solvingPractice<Shape extends string>(
       return right(mode === "shortest" ? `${detail}. The fewest is ${problem.fewest}` : detail);
     },
 
+    quick({ mode, fewest, story }, correct) {
+      const reading = story ? 4 : 0;
+      // Even after skipping to the end, there are steps to read and two choices to make.
+      if (mode === "spot") return reading + 6;
+      if (!correct) return reading + 3;
+      if (mode === "shortest") return reading + 2 + 2 * (fewest ?? 1);
+      // Explore has two questions after the solving.
+      return reading + (mode === "explore" ? 10 : 6);
+    },
+
     describe: ({ equation }) => equation.replaceAll("-", "−").replaceAll("<=", "≤").replaceAll(">=", "≥"),
   });
 }

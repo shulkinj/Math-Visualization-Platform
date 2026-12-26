@@ -139,7 +139,28 @@ Made while building:
 | "Assign to a class" is only a link | Guest pages still never contact the server |
 | New package: `fflate`, for Excel files | Small, needs no others. Approved by the teacher |
 
+## Speed flags and Google Classroom (2026-12-26)
+
+Asked for by the teacher:
+
+| Choice | Notes |
+|---|---|
+| Two flags for working too fast: all right, or mostly wrong | They need different responses. Neither changes points, and students don't see them |
+| A spreadsheet tab laid out for Google Classroom | Last name first, a column for each assignment, numbers only |
+
+Made while building:
+
+| Choice | Why |
+|---|---|
+| The first flag says "Very fast, all right", not "AI" | Speed can't prove it, and this is a student record. The explanation names AI as one possibility |
+| Judged by the first answer to each problem | A quick second try is normal |
+| Times come from the student's browser | Reloading the page restarts a problem's clock, and a technical student could fake a time |
+| Classroom's tab is typed in by hand | Its help pages describe importing grades only from Google Forms quizzes |
+| In a "done or not done" class, that tab gives all the points or none | It matches the gradebook block. The teacher's own score replaces it |
+
 ## To settle later
+
+- Whether the times that count as "very fast" are right. They're estimates until real students have used them. AI tools that click slowly won't be flagged at all.
 
 - Whether two-step verification in Cloudflare Access is included in the free plan. Their documentation doesn't say.
 - Cloudflare's free plan allows 10 ms of processing and 100,000 requests a day, and its database 100,000 rows written a day. Measure a full class against these before launch. By our estimate, 150 students doing 10 problems each write under 10,000 rows. Making a Shortest path set can take up to 16 ms on a laptop, so watch that one.

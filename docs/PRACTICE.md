@@ -46,6 +46,17 @@ Solving Equations and Solving Inequalities have the same four:
 | 3. Avoid the mistake | Choose moves, some of them wrong. Each shows where it leads            | Finishing. Each wrong choice counts as a try |
 | 4. Shortest path     | Look for the fewest moves. About one time in three, an option is wrong | Finishing. Extra moves are marked            |
 
+### Surprisingly fast
+
+`quick` gives the seconds below which a first answer is surprisingly fast. The teacher sees one of two flags, and points never change:
+
+| Flag | When |
+|---|---|
+| Very fast, all right | The set is finished, at least 80% of answers were fast, and all were right the first time |
+| Rushing | At least 3 problems done, at least half of them fast, and fewer than two thirds right the first time. Guessing between two choices gets about half |
+
+The rules are in `paceFlag` (`src/core/homework.ts`). **The seconds are estimates, not measurements.** Check them against real students' times, and go low when unsure: a strong student shouldn't look suspicious.
+
 ### Right, the long way
 
 A right answer that took clearly more steps than it needed is **right**, with `longWay: true` beside it. It never counts as a mistake. It says the student is still working toward mastering the skill, and it clears if they go back and find a shorter way.

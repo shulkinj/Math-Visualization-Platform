@@ -4,6 +4,7 @@ import { dueFor, extraFor, isClosed, requiredSet, statusOf } from "../src/core/h
 import {
   applyAnswer,
   applyHints,
+  paceOf,
   totalsOf,
   type AnyPractice,
   type Checked,
@@ -160,7 +161,8 @@ export async function saveDeeds(data: StudentData, id: string, deeds: Deed[], no
     const totals = totalsOf(progress);
     const finishedAt = set.finishedAt ?? (totals.done === totals.count ? last : null);
     try {
-      await data.save(set, added, progress.hints, totals, finishedAt);
+      const pace = paceOf(practice, set.problems, [...set.attempts, ...added]);
+      await data.save(set, added, progress.hints, totals, finishedAt, pace);
       return { results };
     } catch (e) {
       // Another device saved at the same moment. Look again, and apply these to the set as it is now.

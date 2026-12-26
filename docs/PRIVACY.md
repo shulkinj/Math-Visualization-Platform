@@ -48,7 +48,7 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 **Students**
 
 - Students sign in with a code on a card. No name, email address, photo, birthday or ID number is collected. Only a scrambled version of the code is stored.
-- We store, by seat number ("Period 2, Seat 12"), on Cloudflare in the United States: each answer and whether it was right, tries, hints, roughly how long each problem took, and when it was done. Also any due date or score the teacher changed.
+- We store, by seat number ("Period 2, Seat 12"), on Cloudflare in the United States: each answer and whether it was right, tries, hints, roughly how long each problem took, and when it was done. From the times, the teacher is shown who worked surprisingly fast. No grade or automatic decision comes from that. Also any due date or score the teacher changed.
 - One cookie keeps a student signed in. It ends with the browser, after 60 minutes without use, or after 8 hours. Answers not yet sent wait in that browser, by seat, until they are.
 - To limit guessing, Cloudflare counts sign-ins by internet address for a minute. We don't store addresses.
 - A log notes when the teacher views, exports, changes or deletes records. It holds random ids, and is kept for 400 days.

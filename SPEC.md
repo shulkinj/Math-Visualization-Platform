@@ -270,6 +270,7 @@ Tests check that:
 - Each answer has a random key, and each set a version that every save must match. A resend or a second device can't count twice.
 - A set's problems are stored when it's made, so old work can be read after an activity changes. Totals are stored too, so the results table doesn't read every answer.
 - The browser says how long ago an answer was given, so work done offline isn't late. A student could lie about this, so the teacher sees "sent later" when an answer arrived over 10 minutes after.
+- `src/core/practice/pace.ts` counts surprisingly fast first answers, and `paceFlag` turns that into a flag only the teacher gets.
 - Mode, level and number of problems can't change for students who have started.
 - A request with any field the server doesn't expect is refused. No field is for a name.
 - `scripts/trial.test.ts` has 30 made-up students work over a bad connection, then compares the spreadsheet with what they did.

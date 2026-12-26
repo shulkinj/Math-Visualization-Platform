@@ -12,7 +12,7 @@ Until [the launch list](CLASS_MODE_LAUNCH.md) is done, use made-up students only
 No account is needed. Build the site, then start it:
 
 ```bash
-npm run build
+VITE_CLASS_MODE=1 npm run build
 ```
 
 ```bash

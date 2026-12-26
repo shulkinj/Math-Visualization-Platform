@@ -170,6 +170,10 @@ export interface SetSummary extends SetTotals {
   number: number;
   startedAt: number;
   finishedAt: number | null;
+  /** Problems whose first answer came surprisingly fast. */
+  fast: number;
+  /** The middle time to a first answer, or null when there's none yet. */
+  usualSeconds: number | null;
 }
 
 export interface ClassDetail extends ClassSettings {

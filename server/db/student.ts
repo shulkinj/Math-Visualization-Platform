@@ -167,11 +167,13 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
       hints: number[],
       totals: SetTotals,
       finishedAt: number | null,
+      pace: Pick<SetSummary, "fast" | "usualSeconds">,
     ) {
       await db.write([
         {
           sql: `UPDATE practice_sets SET version = CASE WHEN version = ? THEN version + 1 END, hints = ?, done = ?,
-                  correct = ?, first_try = ?, long_way = ?, answers = ?, hints_used = ?, finished_at = ?
+                  correct = ?, first_try = ?, long_way = ?, answers = ?, hints_used = ?, finished_at = ?,
+                  fast = ?, usual_seconds = ?
                  WHERE id = ? AND user_id = ?`,
           params: [
             set.version,
@@ -183,6 +185,8 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
             totals.answers,
             totals.hintsUsed,
             finishedAt,
+            pace.fast,
+            pace.usualSeconds,
             set.id,
             who.userId,
           ],

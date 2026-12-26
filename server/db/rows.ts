@@ -25,7 +25,7 @@ export const overrideFrom = (row: OverrideRow): Override => ({ ...row, excused: 
 
 export const SET = `p.id, p.assignment_id AS assignment, p.user_id AS seat, p.kind, p.number, p.count, p.done, p.correct,
   p.first_try AS firstTry, p.long_way AS longWay, p.answers, p.hints_used AS hintsUsed, p.started_at AS startedAt,
-  p.finished_at AS finishedAt`;
+  p.finished_at AS finishedAt, p.fast, p.usual_seconds AS usualSeconds`;
 export type SetRow = SetSummary;
 
 export const ATTEMPT = `t.set_id AS setId, t.key, t.problem, t.try, t.response, t.correct, t.long_way AS longWay,

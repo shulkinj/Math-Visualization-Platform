@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extraFor, gradebookValue, pointsFor, requiredSet, statusOf } from "./homework";
+import type { OverrideValues } from "./classApi";
+import { classroomValue, extraFor, gradebookValue, paceFlag, pointsFor, requiredSet, statusOf } from "./homework";
 import { applyAnswer, applyHints, firstOpen, startSet, totalsOf } from "./practice";
 
 const DUE = 1000;
@@ -34,6 +35,26 @@ describe("homework", () => {
       asPoints,
       percent,
     ]);
+  });
+
+  it("gives Google Classroom all the points or none when marked as done, unless the teacher scored it", () => {
+    const value = (o: Partial<OverrideValues> = {}) => classroomValue("done", a, { ...none, ...o }, set(4, 3), 1001);
+    expect([value(), value({ score: 8 }), value({ excused: true })]).toEqual([10, 8, "Excused"]);
+    expect([900, 1001].map((now) => classroomValue("done", a, none, set(2), now))).toEqual([null, 0]);
+  });
+
+  it.each([
+    ["all fast and all right", 10, 10, 10, "perfect"],
+    ["nearly all fast", 8, 10, 10, "perfect"],
+    ["some fast, all right", 7, 10, 10, null],
+    ["all fast, one missed", 10, 10, 9, null],
+    ["all fast and right, but not finished", 6, 6, 6, null],
+    ["guessing between two choices", 10, 10, 5, "rushing"],
+    ["fast and mostly wrong, partway", 3, 5, 1, "rushing"],
+    ["slow and mostly wrong: needs help, isn't rushing", 1, 10, 2, null],
+    ["too few to judge", 2, 2, 0, null],
+  ])("notices speed: %s", (_, fast, done, firstTry, flag) => {
+    expect(paceFlag({ fast, done, firstTry, count: 10, finishedAt: done === 10 ? 1 : null })).toBe(flag);
   });
 
   it("uses the newest set after starting over", () => {

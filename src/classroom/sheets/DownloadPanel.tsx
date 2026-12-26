@@ -8,7 +8,16 @@ import { useRoster } from "../roster/useRoster";
 import { boxDate, fromBox, useAction } from "../teach/hooks";
 import { Alert } from "../teach/parts";
 import { csvText } from "./csv";
-import { attemptsSheet, extraSheet, fileName, helpSheet, homeworkSheet, plainRows, type SheetOptions } from "./results";
+import {
+  attemptsSheet,
+  classroomSheet,
+  extraSheet,
+  fileName,
+  helpSheet,
+  homeworkSheet,
+  plainRows,
+  type SheetOptions,
+} from "./results";
 import { xlsxFile } from "./xlsx";
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -73,6 +82,7 @@ export function DownloadPanel({ detail }: { detail: ClassDetail }) {
     const o = options();
     const sheets = [
       homeworkSheet(detail, o),
+      classroomSheet(detail, o),
       extraSheet(detail, o),
       helpSheet(detail, o),
       attemptsSheet(detail, o, work, practices),
@@ -128,8 +138,9 @@ export function DownloadPanel({ detail }: { detail: ClassDetail }) {
         </button>
       </div>
       <p className="hint">
-        The first tab has a block to copy into your gradebook. The file is made in this browser. It's a student record,
-        so keep it somewhere safe, and delete it when you're done with it.
+        The first tab has a block to copy into your gradebook. “For Google Classroom” lists scores by last name, to type
+        down each column there: Classroom can't open a spreadsheet of grades. The file is made in this browser. It's a
+        student record, so keep it somewhere safe, and delete it when you're done with it.
       </p>
     </section>
   );

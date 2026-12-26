@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment, ClassDetail, GradebookForm, SetSummary } from "../../core/classApi";
-import { extraSheet, fileName, homeworkSheet, plainRows } from "./results";
+import {
+  classroomSheet,
+  extraSheet,
+  fileName,
+  homeworkSheet,
+  plainRows,
+  resultFor,
+  type SheetOptions,
+} from "./results";
 import { readXlsx } from "./testing";
 import { columnName, xlsxFile } from "./xlsx";
 
@@ -39,6 +47,7 @@ const homework = (id: string, changes: Partial<Assignment> = {}): Assignment => 
 const work = (assignment: string, seat: string, changes: Partial<SetSummary> = {}): SetSummary => ({
   ...{ id: `${assignment}${seat}${changes.number ?? 0}`, assignment, seat, kind: "required", number: 0, count: 4 },
   ...{ done: 4, correct: 4, firstTry: 2, longWay: 0, answers: 7, hintsUsed: 1, startedAt: 1, finishedAt: 2 },
+  ...{ fast: 0, usualSeconds: 20 },
   ...changes,
 });
 const detail = (gradebook: GradebookForm): ClassDetail => ({
@@ -83,6 +92,39 @@ it.each([
     [2, "", "Partly done (2 of 4)", "Not started", null, ...two],
     [4, "", "Excused", "Not started", null, ...four],
   ]);
+});
+
+it.each([
+  ["done", [10, null], [10, 10], [0, null]],
+  ["percent", [10, null], [10, 10], [2.5, null]],
+] as const)("lists numbers by last name for Google Classroom, when marked as %s", (form, three, one, two) => {
+  const d = detail(form);
+  const names: Record<number, string> = { 1: "Ana Ruiz", 2: "Lee, Bo Kai", 3: "Cy Abbott" };
+  const rows = (nameOf: SheetOptions["nameOf"]) => plainRows(classroomSheet(d, { ...options(d), nameOf }));
+  expect(rows((n) => names[n] ?? null)).toEqual([
+    ["Last name", "First name", "Seat", "A", "B"],
+    ["Due", null, null, "2027-01-15", expect.any(String)],
+    ["Points", null, null, 10, 10],
+    ["Abbott", "Cy", 3, ...three],
+    ["Lee", "Bo Kai", 2, ...two],
+    ["Ruiz", "Ana", 1, ...one],
+    ["", "", 4, "Excused", null],
+  ]);
+  expect(rows(null).slice(0, 4)).toEqual([
+    ["Seat", "A", "B"],
+    ["Due", ...["2027-01-15", expect.any(String)]],
+    ["Points", 10, 10],
+    [3, ...three],
+  ]);
+});
+
+it("flags speed in homework and extra credit, but not in work that was started over", () => {
+  const d = detail("done");
+  const flags = (...sets: SetSummary[]) => resultFor({ ...d, sets }, d.assignments[0], "s4", NOW).flags;
+  const rushed = { fast: 4, firstTry: 1 };
+  expect(flags(work("A", "s4", rushed))).toEqual(["rushing"]);
+  expect(flags(work("A", "s4"), work("A", "s4", { ...rushed, kind: "extra" }))).toEqual(["rushing"]);
+  expect(flags(work("A", "s4"), work("A", "s4", { ...rushed, number: 1 }))).toEqual([]);
 });
 
 it("keeps extra credit apart, up to the most that can count", () => {

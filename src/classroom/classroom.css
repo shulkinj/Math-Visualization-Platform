@@ -234,6 +234,21 @@
 .results td.quiet {
   color: var(--fg-dim);
 }
+.pace {
+  display: inline-block;
+  margin: 0 0.4rem;
+  padding: 0 0.5rem;
+  border: 1px solid;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.pace.perfect {
+  color: var(--blue);
+}
+.pace.rushing {
+  color: var(--gold);
+}
 .seat-table :is(th, td) {
   padding: 0.25rem 0.8rem 0.25rem 0;
   text-align: left;

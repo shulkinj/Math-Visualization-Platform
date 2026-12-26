@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DeedsSaved, SetWork, StudentHome, StudentSet } from "../src/core/classApi";
+import type { ClassDetail, DeedsSaved, SetWork, StudentHome, StudentSet } from "../src/core/classApi";
 import { PRACTICE } from "./practiceList";
 import { DAY, deed, homework, START, testSite } from "./testing/site";
 
@@ -185,6 +185,40 @@ describe("answers", () => {
       { index: 0, tryNumber: 2, checked: { correct: true } },
     ]);
     expect(work.problems).toEqual(set.problems);
+  });
+});
+
+describe("speed", () => {
+  const paced = async (seconds: number, right: boolean) => {
+    const c = await classroom({ activity: "flip-quest", mode: null, count: 4 });
+    const set = await c.site.open(c.students[0], c.hw);
+    for (let i = 0; i < 4; i++) await c.send(c.students[0], set, deed(set, i, right, { seconds }));
+    const detail = await c.site.ok<ClassDetail>(`/api/teach/classes/${c.room.id}`, c.ada);
+    return { ...c, saved: detail.sets[0] };
+  };
+
+  it("is counted for the teacher, for right and wrong answers", async () => {
+    expect((await paced(1, true)).saved).toMatchObject({ fast: 4, usualSeconds: 1, firstTry: 4 });
+    expect((await paced(1, false)).saved).toMatchObject({ fast: 4, usualSeconds: 1, firstTry: 0 });
+    expect((await paced(20, true)).saved).toMatchObject({ fast: 0, usualSeconds: 20 });
+  });
+
+  it("is judged by first answers, because a second try is often quick", async () => {
+    const c = await classroom({ count: 1 });
+    const set = await c.site.open(c.students[0], c.hw);
+    await c.send(c.students[0], set, deed(set, 0, false, { seconds: 40 }), deed(set, 0, true, { seconds: 1 }));
+    expect(c.site.raw.prepare("SELECT fast, usual_seconds FROM practice_sets").get()).toEqual({
+      fast: 0,
+      usual_seconds: 40,
+    });
+  });
+
+  it("is never told to the student, and changes nothing they see", async () => {
+    const [fast, slow] = [await paced(1, true), await paced(20, true)];
+    const [a, b] = [await fast.home(fast.students[0]), await slow.home(slow.students[0])];
+    expect(a.map((x) => ({ ...x, id: "" }))).toEqual(b.map((x) => ({ ...x, id: "" })));
+    const set = await fast.site.open(fast.students[0], fast.hw);
+    expect(JSON.stringify([a, set])).not.toMatch(/"(fast|usualSeconds|seconds)"/);
   });
 });
 

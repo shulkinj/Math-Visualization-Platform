@@ -12,5 +12,6 @@ Until every box is ticked, use made-up students only.
 - [ ] Two-step verification turned on for the Cloudflare and GitHub accounts, and required for teacher sign-in
 - [ ] Cloudflare's sign-in limits confirmed to work on the plan in use
 - [ ] A downloaded spreadsheet opened in Excel or Google Sheets and checked by the teacher
+- [ ] The "very fast" times tried by a few people who know the math well, and raised or lowered
 - [ ] A full class of made-up students fits within the Cloudflare plan's limits
 - [ ] If Google sign-in is added: IT has approved the app for students under 18

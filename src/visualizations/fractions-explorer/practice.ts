@@ -213,5 +213,8 @@ export default definePractice<FractionProblem, FractionResponse>({
     };
   },
 
+  // Simplifying can take one move. The others take several, or a count of the pieces.
+  quick: ({ problem }, correct) => (correct && read(problem).b ? 6 : 3),
+
   describe: ({ problem }) => (read(problem).b ? problem.replace("-", "−") : `Simplify ${problem}`),
 });

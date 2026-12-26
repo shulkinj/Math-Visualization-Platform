@@ -75,6 +75,38 @@ export function gradebookValue(
   return now > dueFor(a, o) ? "Not done" : null;
 }
 
+/**
+ * Something about a student's speed that a teacher may want to look into. It never changes a grade, and it's a sign,
+ * not proof: a "perfect" student may simply know the skill well.
+ */
+export type PaceFlag = "perfect" | "rushing";
+/** Too few to say anything about. */
+const FEWEST_TO_JUDGE = 3;
+
+export function paceFlag(s: Pick<SetSummary, "fast" | "done" | "count" | "firstTry" | "finishedAt">): PaceFlag | null {
+  if (s.done < FEWEST_TO_JUDGE) return null;
+  // Nearly all of them fast, and every one right the first time.
+  if (s.finishedAt !== null && s.firstTry === s.count && s.fast >= 0.8 * s.count) return "perfect";
+  // Two thirds and not half, because guessing between two choices gets about half right.
+  return s.fast >= 0.5 * s.done && s.firstTry < (2 / 3) * s.done ? "rushing" : null;
+}
+
+/**
+ * The number to type into Google Classroom, which has no "done". A class marked as done or not done gets all of the
+ * points or none.
+ */
+export function classroomValue(
+  form: GradebookForm,
+  a: Dates & Pick<Assignment, "points">,
+  o: Changes | null | undefined,
+  set: Pick<SetSummary, "answers" | "finishedAt" | "correct" | "count"> | undefined,
+  now: number,
+): string | number | null {
+  if (form !== "done" || o?.score != null) return gradebookValue("points", a, o, set, now);
+  const value = gradebookValue("done", a, o, set, now);
+  return value === "Done" ? a.points : value === "Not done" ? 0 : value;
+}
+
 /** Whether an extra set was good enough. Judged on first tries, because with enough tries everything ends up right. */
 export const countsAsExtra = (rules: ExtraCredit, s: Pick<SetSummary, "firstTry" | "count" | "finishedAt">) =>
   s.finishedAt !== null && 100 * s.firstTry >= rules.accuracy * s.count;

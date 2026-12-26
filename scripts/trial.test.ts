@@ -62,6 +62,9 @@ interface Plan {
   hints: number;
 }
 
+/** Odd seats go far too fast. */
+const secondsFor = (seat: number) => (seat % 2 ? 2 : 60);
+
 it("30 students finish over a bad connection, and the spreadsheet matches what they did", async () => {
   const { send, teacher } = site();
   const ok = async <T>(path: string, cookie: string, body?: unknown): Promise<T> => {
@@ -124,7 +127,7 @@ it("30 students finish over a bad connection, and the spreadsheet matches what t
         for (const [problem, plan] of plans.entries()) {
           const p = set.problems[problem];
           const add = (response: unknown, hints: number, said: boolean | null) =>
-            box.add({ set: set.id, problem, response, hints, seconds: 5, said });
+            box.add({ set: set.id, problem, response, hints, seconds: secondsFor(seat), said });
           for (let h = 1; h <= plan.hints; h++) add(null, h, null);
           for (let w = 0; w < plan.wrong; w++) add(wrong(p)[0].response, plan.hints, false);
           add(solve(p), plan.hints, true);
@@ -210,6 +213,9 @@ it("30 students finish over a bad connection, and the spreadsheet matches what t
     if (!twoDevices(seat)) {
       expect(help[6]).toBe(plans.filter((p) => !p.wrong && !p.hints).length);
       expect(help[8]).toBe(plans.reduce((n, p) => n + p.hints, 0));
+      const first = Number(help[6]);
+      const flag = first === COUNT ? "Very fast, all right" : first < (2 / 3) * COUNT ? "Rushing" : undefined;
+      expect(help.slice(10)).toEqual([secondsFor(seat), ...(seat % 2 ? [COUNT, ...(flag ? [flag] : [])] : [0])]);
     }
   }
 }, 60_000);

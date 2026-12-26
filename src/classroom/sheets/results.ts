@@ -1,5 +1,15 @@
 import type { Assignment, ClassDetail, HomeworkStatus, Override, SetSummary, SetWork } from "../../core/classApi";
-import { dueFor, extraFor, gradebookValue, pointsFor, requiredSet, statusOf } from "../../core/homework";
+import {
+  classroomValue,
+  dueFor,
+  extraFor,
+  gradebookValue,
+  paceFlag,
+  pointsFor,
+  requiredSet,
+  statusOf,
+  type PaceFlag,
+} from "../../core/homework";
 import type { AnyPractice } from "../../core/practice";
 import type { Cell } from "./csv";
 import type { Look, Sheet, Styled } from "./xlsx";
@@ -13,6 +23,8 @@ export interface Result {
   due: number;
   points: number | null;
   extra: ReturnType<typeof extraFor>;
+  /** About the homework and any extra credit, without repeats. */
+  flags: PaceFlag[];
 }
 
 /** One student's result on one assignment. The table, the spreadsheet and the student's page all come from this. */
@@ -28,6 +40,7 @@ export function resultFor(detail: ClassDetail, a: Assignment, seat: string, now:
     due: dueFor(a, override),
     points: pointsFor(a, override, set, now),
     extra: extraFor(a.extra, sets),
+    flags: [...new Set(sets.filter((s) => s === set || s.kind === "extra").flatMap((s) => paceFlag(s) ?? []))],
   };
 }
 
@@ -38,6 +51,19 @@ export const STATUS: Record<HomeworkStatus, { words: string; look: Look }> = {
   missing: { words: "Missing", look: "bad" },
   excused: { words: "Excused", look: "quiet" },
   "not-started": { words: "Not started", look: "quiet" },
+};
+
+export const PACE: Record<PaceFlag, { words: string; meaning: string }> = {
+  perfect: {
+    words: "Very fast, all right",
+    meaning:
+      "Nearly every answer came faster than expected, and all were right the first time. They may know this well, or something such as an AI tool may have helped. Try asking them to do one beside you.",
+  },
+  rushing: {
+    words: "Rushing",
+    meaning:
+      "At least half the answers came faster than expected, and many were wrong the first time. They may be clicking through to finish. A talk, an easier level or a fresh set may help.",
+  },
 };
 
 export const statusWords = ({ status, set }: Pick<Result, "status" | "set">) =>
@@ -102,6 +128,49 @@ export function homeworkSheet(detail: ClassDetail, options: SheetOptions): Sheet
   };
 }
 
+/** "Ana Ruiz" or "Ruiz, Ana", as Google Classroom has it: last name, then first. */
+export function splitName(name: string): [last: string, first: string] {
+  const comma = name.indexOf(",");
+  if (comma >= 0) return [name.slice(0, comma).trim(), name.slice(comma + 1).trim()];
+  const words = name.trim().split(/\s+/);
+  return [words.at(-1) ?? "", words.slice(0, -1).join(" ")];
+}
+
+/**
+ * Laid out as Google Classroom shows grades: students by last name, a column for each assignment, and numbers.
+ * Classroom can't read a spreadsheet, so the teacher types these down each column.
+ */
+export function classroomSheet(detail: ClassDetail, options: SheetOptions): Sheet {
+  const { assignments, nameOf, now } = options;
+  const students = detail.seats.map((seat) => {
+    const [last, first] = splitName(nameOf?.(seat.number) ?? "");
+    return { seat, last, first };
+  });
+  // Seats without a name go last, in the gradebook's order.
+  students.sort(
+    (a, b) => Number(!a.last) - Number(!b.last) || a.last.localeCompare(b.last) || a.first.localeCompare(b.first),
+  );
+  const names = (last: Cell | Styled, first: Cell | Styled) => (nameOf ? [last, first] : []);
+  return {
+    name: "For Google Classroom",
+    frozen: { rows: 3, columns: nameOf ? 3 : 1 },
+    widths: [...(nameOf ? [18, 18] : []), 8, ...assignments.map(() => 20)],
+    rows: [
+      [...names(head("Last name"), head("First name")), head("Seat"), ...assignments.map((a) => head(a.title))],
+      [...names("Due", null), nameOf ? null : "Due", ...assignments.map((a) => date(a.dueAt))],
+      [...names("Points", null), nameOf ? null : "Points", ...assignments.map((a) => a.points)],
+      ...students.map(({ seat, last, first }) => [
+        ...names(last, first),
+        seat.number,
+        ...assignments.map((a) => {
+          const { override, set } = resultFor(detail, a, seat.id, now);
+          return classroomValue(detail.gradebook, a, override, set, now);
+        }),
+      ]),
+    ],
+  };
+}
+
 /** Kept apart from the homework, because it can only add. */
 export function extraSheet(detail: ClassDetail, options: SheetOptions): Sheet {
   const { heads, cells, widths } = who(options);
@@ -128,8 +197,14 @@ export function helpSheet(detail: ClassDetail, options: SheetOptions): Sheet {
     detail.seats.flatMap((seat) => {
       const { set } = resultFor(detail, a, seat.id, options.now);
       if (!set?.answers) return [];
-      const { done, count, correct, firstTry, answers, hintsUsed, longWay } = set;
-      return [[...cells(seat.number), a.title, count, done, correct, firstTry, answers, hintsUsed, longWay]];
+      const { done, count, correct, firstTry, answers, hintsUsed, longWay, usualSeconds, fast } = set;
+      const flag = paceFlag(set);
+      return [
+        [
+          ...[...cells(seat.number), a.title, count, done, correct, firstTry, answers, hintsUsed, longWay],
+          ...[usualSeconds, fast, flag && PACE[flag].words],
+        ],
+      ];
     }),
   );
   const titles = [
@@ -141,11 +216,14 @@ export function helpSheet(detail: ClassDetail, options: SheetOptions): Sheet {
     "Tries in all",
     "Hints",
     "Took the long way",
+    "Usual seconds",
+    "Very fast answers",
+    "Speed",
   ];
   return {
     name: "Tries and help",
     frozen: { rows: 1, columns: 0 },
-    widths: [...widths, 30, ...titles.slice(1).map(() => 12)],
+    widths: [...widths, 30, ...titles.slice(1).map((t) => (t === "Speed" ? 20 : 12))],
     rows: [[...heads, ...titles.map(head)], ...rows],
   };
 }

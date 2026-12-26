@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Assignment, ClassDetail, SetWork } from "../../core/classApi";
-import type { AnyPractice } from "../../core/practice";
+import { paceFlag } from "../../core/homework";
+import { isFast, median, type AnyPractice } from "../../core/practice";
 import { loadPractice } from "../../core/practice/registry";
 import { getWork, saveOverride, type Reply } from "../api";
 import { useRoster } from "../roster/useRoster";
-import { describe, resultFor, statusWords } from "../sheets/results";
+import { describe, PACE, resultFor, statusWords } from "../sheets/results";
 import { plural, showTime } from "../words";
 import { boxDate, fromBox, useAction, useClassDetail } from "./hooks";
 import { Alert, Sure, Waiting } from "./parts";
@@ -54,7 +55,7 @@ export function WorkPage() {
       />
       {work?.length === 0 && <p>No work yet.</p>}
       {work?.map((s) => (
-        <Work key={s.id} set={s} practice={practice} />
+        <Work key={s.id} set={s} practice={practice} others={usualFor(detail, homework, seat, s)} />
       ))}
     </>
   );
@@ -156,7 +157,22 @@ function Changes({
   );
 }
 
-function Work({ set, practice }: { set: SetWork; practice: AnyPractice | null }) {
+/** The usual time of classmates doing the same work, if there are enough of them to compare with. */
+function usualFor(detail: ClassDetail, homework: Assignment, seat: string, set: SetWork): number | null {
+  const differs = detail.targets.filter((t) => t.assignment === homework.id).map((t) => t.seat);
+  if (set.kind === "extra" || differs.includes(seat)) return null;
+  const times = detail.sets.flatMap((s) =>
+    s.assignment === homework.id && s.kind === "required" && s.seat !== seat && !differs.includes(s.seat)
+      ? (s.usualSeconds ?? [])
+      : [],
+  );
+  return times.length < 3 ? null : median(times);
+}
+
+const howLong = (seconds: number) => (seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`);
+
+function Work({ set, practice, others }: { set: SetWork; practice: AnyPractice | null; others: number | null }) {
+  const flag = paceFlag(set);
   const mode = practice?.modes?.find((m) => m.id === set.mode)?.label;
   const level = practice?.levels.find((l) => l.id === set.level)?.label;
   const title =
@@ -173,6 +189,18 @@ function Work({ set, practice }: { set: SetWork; practice: AnyPractice | null })
           .filter(Boolean)
           .join(", ")}
       </p>
+      {set.usualSeconds !== null && (
+        <p>
+          Usually {howLong(set.usualSeconds)} to a first answer
+          {others !== null && `. The rest of the class: ${howLong(others)}`}.
+        </p>
+      )}
+      {flag && (
+        <p className="class-box">
+          <span className={`pace ${flag}`}>{PACE[flag].words}</span> {PACE[flag].meaning} Only you see this, and it
+          doesn't change points.
+        </p>
+      )}
       <div className="results">
         <table>
           <thead>
@@ -197,7 +225,10 @@ function Work({ set, practice }: { set: SetWork; practice: AnyPractice | null })
                 </td>
                 <td>{a.checked.detail}</td>
                 <td>{a.checked.mistake && (practice?.mistakes[a.checked.mistake]?.teacher ?? a.checked.mistake)}</td>
-                <td>{a.seconds < 90 ? `${a.seconds} s` : `${Math.round(a.seconds / 60)} min`}</td>
+                <td>
+                  {howLong(a.seconds)}
+                  {practice && isFast(practice, set.problems, a) && <span className="hint"> (very fast)</span>}
+                </td>
                 <td>
                   {showTime(a.answeredAt)}
                   {a.receivedAt - a.answeredAt > 10 * 60_000 && <span className="hint"> (sent later)</span>}

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Card, ClassDetail } from "../../core/classApi";
+import type { PaceFlag } from "../../core/homework";
 import { addSeats, deleteClass, deleteSeats, editClass, orderSeats, replaceCards } from "../api";
 import { pastedNames } from "../roster/rosterFile";
 import { RosterPanel } from "../roster/RosterPanel";
 import { useRoster } from "../roster/useRoster";
 import { DownloadPanel } from "../sheets/DownloadPanel";
-import { resultFor, STATUS, statusWords } from "../sheets/results";
+import { PACE, resultFor, STATUS, statusWords } from "../sheets/results";
 import { plural, showDay } from "../words";
 import { CardSheet } from "./CardSheet";
 import { useAction, useClassDetail, useTeach } from "./hooks";
@@ -118,6 +119,11 @@ function HomeworkTab({ detail, now, reload }: TabProps & { now: number }) {
                         {statusWords(r)}
                         {r.extra.counted > 0 && <span className="hint"> +{r.extra.points} extra</span>}
                         {r.override?.score != null && <span className="hint"> your score: {r.override.score}</span>}
+                        {r.flags.map((f) => (
+                          <span key={f} className={`pace ${f}`}>
+                            {PACE[f].words}
+                          </span>
+                        ))}
                       </Link>
                     </td>
                   );
@@ -141,8 +147,27 @@ function HomeworkTab({ detail, now, reload }: TabProps & { now: number }) {
           </tfoot>
         </table>
       </div>
+      <PaceKey flags={assignments.flatMap((a) => seats.flatMap((s) => resultFor(detail, a, s.id, now).flags))} />
       <DownloadPanel detail={detail} />
     </>
+  );
+}
+
+/** What the speed flags mean, when there are any. */
+function PaceKey({ flags }: { flags: PaceFlag[] }) {
+  const seen = (["perfect", "rushing"] as const).filter((f) => flags.includes(f));
+  if (!seen.length) return null;
+  return (
+    <section className="class-box">
+      {seen.map((f) => (
+        <p key={f}>
+          <span className={`pace ${f}`}>{PACE[f].words}</span> {PACE[f].meaning}
+        </p>
+      ))}
+      <p className="hint">
+        Only you see these, and they never change points. They're a sign to look closer, not proof.
+      </p>
+    </section>
   );
 }
 
