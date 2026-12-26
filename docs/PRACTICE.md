@@ -14,7 +14,7 @@ Run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no a
 
 ## Adding an activity
 
-**Nothing extra is needed.** A new activity is open to guests, can be shared by link and can be exported, all without practice sets. The guest tests find it by themselves.
+**Nothing extra is needed** beyond [the usual files](../README.md#adding-a-visualization), including its thumbnail. A new activity is open to guests, can be shared by link and can be exported, all without practice sets. The guest tests find it by themselves.
 
 Add practice only if the activity has answers that can be right or wrong.
 

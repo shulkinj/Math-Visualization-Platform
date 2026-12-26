@@ -1,4 +1,4 @@
-import type { ParamSchema, VisualizationMeta, VisualizationModule } from "./types";
+import type { ParamSchema, ThumbnailDef, VisualizationMeta, VisualizationModule } from "./types";
 
 /**
  * Declare a visualization module. Use it as the default export of
@@ -14,4 +14,9 @@ export function defineVisualization<const S extends ParamSchema>(
 /** Declare a module's metadata. Use it as the default export of src/visualizations/<id>/meta.ts. */
 export function defineMeta(meta: VisualizationMeta): VisualizationMeta {
   return meta;
+}
+
+/** Declare a home page thumbnail. Use it as the default export of src/visualizations/<id>/thumbnail.tsx. */
+export function defineThumbnail(thumbnail: ThumbnailDef): ThumbnailDef {
+  return thumbnail;
 }

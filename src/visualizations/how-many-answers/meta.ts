@@ -6,6 +6,7 @@ export default defineMeta({
   description:
     "2 + 3 × 4 − 1 doesn't say where to start. Work it out in every order you can, and see how many different answers are hiding in it.",
   topic: "Arithmetic",
+  subtopic: "Order of operations",
   tags: ["order of operations", "parentheses", "exponents", "puzzle"],
   renderer: "2d",
   practice: true,

@@ -1,18 +1,8 @@
 import { animate } from "motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { smooth } from "./easing";
 
-/** Manim's default rate function, `smooth`: a normalized sigmoid that eases in and out. */
-export function smooth(t: number, inflection = 10): number {
-  const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
-  const error = sigmoid(-inflection / 2);
-  const v = (sigmoid(inflection * (t - 0.5)) - error) / (1 - 2 * error);
-  return Math.min(1, Math.max(0, v));
-}
-
-/** Manim's `there_and_back`: goes 0 → 1 → 0. */
-export const thereAndBack = (t: number) => smooth(t < 0.5 ? 2 * t : 2 * (1 - t));
-
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export { lerp, smooth, thereAndBack } from "./easing";
 
 /**
  * A number that animates smoothly to a target, 3b1b-style.

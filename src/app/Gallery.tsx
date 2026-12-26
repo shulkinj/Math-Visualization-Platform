@@ -1,18 +1,32 @@
+import { useDeferredValue, useState } from "react";
 import { Link } from "react-router";
+import { Thumbnail } from "../components/thumbnail";
 import { Tex } from "../components/Tex";
-import { listVisualizations } from "../core/registry";
+import { getThumbnail, listVisualizations } from "../core/registry";
+import { groupByTopic, matchesSearch, type TopicName } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
 import { CLASS_MODE } from "./common";
+import "./gallery.css";
 
-/** Teacher home: every registered visualization, grouped by topic. */
+/** The most cards across, on a wide screen. gallery.css has fewer on smaller ones. */
+const COLUMNS = 4;
+const span = (cards: number) => Math.min(COLUMNS, cards);
+
+/** Kept while the page is open, so coming back from an activity finds the list as it was. */
+let last: { topic: TopicName | null; search: string } = { topic: null, search: "" };
+
+/** Teacher home: every registered visualization, by topic and subtopic (core/topics.ts). */
 export function Gallery() {
-  const byTopic = new Map<string, VisualizationMeta[]>();
-  for (const m of listVisualizations()) {
-    byTopic.set(m.topic, [...(byTopic.get(m.topic) ?? []), m]);
-  }
+  const [view, setView] = useState(last);
+  const change = (next: Partial<typeof last>) => setView((last = { ...view, ...next }));
+  const search = useDeferredValue(view.search.trim());
+
+  const found = listVisualizations().filter((m) => matchesSearch(m, search));
+  const topics = groupByTopic(found);
+  const shown = topics.filter((t) => !view.topic || t.name === view.topic);
 
   return (
-    <div className="gallery">
+    <div className="gallery home">
       <header className="gallery-header">
         <h1>Math Visualizations</h1>
         {CLASS_MODE && (
@@ -33,28 +47,67 @@ export function Gallery() {
         <Link to="/host">Host a classroom game</Link>
         <Link to="/play">Join a game</Link>
       </p>
-      {[...byTopic].map(([topic, metas]) => (
-        <section key={topic}>
-          <h2>{topic}</h2>
-          <div className="cards">
-            {metas.map((m) => (
-              <Link key={m.id} className="card" to={`/v/${m.id}`}>
-                <h3>{m.title}</h3>
-                <p>{m.description}</p>
-                {m.tags && m.tags.length > 0 && (
-                  <div className="tags">
-                    {m.tags.map((t) => (
-                      <span className="tag" key={t}>
-                        {t}
-                      </span>
+
+      <div className="home-bar">
+        <div className="home-topics" role="group" aria-label="Topic">
+          <button aria-pressed={!view.topic} onClick={() => change({ topic: null })}>
+            All <span>{found.length}</span>
+          </button>
+          {groupByTopic(listVisualizations()).map(({ name }) => (
+            <button key={name} aria-pressed={view.topic === name} onClick={() => change({ topic: name })}>
+              {name} <span>{topics.find((t) => t.name === name)?.count ?? 0}</span>
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          aria-label="Search activities"
+          placeholder="Search activities"
+          value={view.search}
+          onChange={(e) => change({ search: e.target.value })}
+        />
+      </div>
+
+      {shown.length === 0 && (
+        <p role="status">
+          No activities found{view.topic && ` in ${view.topic}`}.{" "}
+          <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
+        </p>
+      )}
+      <div className="home-grid" data-span={COLUMNS}>
+        {shown.map((topic) => (
+          <section key={topic.name} data-span={span(topic.count)}>
+            <h2>{topic.name}</h2>
+            <div className="home-grid" data-span={span(topic.count)}>
+              {topic.subtopics.map(({ name, items }) => (
+                <section key={name} data-span={span(items.length)}>
+                  <h3>{name}</h3>
+                  <div className="home-grid" data-span={span(items.length)}>
+                    {items.map((m) => (
+                      <ActivityCard key={m.id} meta={m} />
                     ))}
                   </div>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
+                </section>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function ActivityCard({ meta }: { meta: VisualizationMeta }) {
+  const [plays, setPlays] = useState(0);
+  const thumbnail = getThumbnail(meta.id);
+  const replay = () => setPlays((n) => n + 1);
+  return (
+    <Link className="activity" to={`/v/${meta.id}`} onMouseEnter={replay} onFocus={replay}>
+      <div className="activity-picture">{thumbnail && <Thumbnail thumbnail={thumbnail} replay={plays} />}</div>
+      <div className="activity-words">
+        <h4>{meta.title}</h4>
+        <p>{meta.description}</p>
+      </div>
+    </Link>
   );
 }

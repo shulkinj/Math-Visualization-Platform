@@ -59,12 +59,13 @@ Guest use means everything except class mode (section 12), and it is permanent.
     ├── main.tsx                  # bootstraps router
     ├── app/                      # pages
     │   ├── App.tsx               # routes
-    │   ├── Gallery.tsx           # teacher home: list of visualizations
+    │   ├── Gallery.tsx           # teacher home: visualizations by topic and subtopic, with search
     │   └── Viewer.tsx            # renders one viz + controls + share
     ├── core/                     # framework code; visualizations depend on this, never the reverse
     │   ├── types.ts              # VisualizationModule, param schema types
     │   ├── defineVisualization.ts
-    │   ├── registry.ts           # auto-discovers src/visualizations/*/{meta.ts,index.tsx}
+    │   ├── registry.ts           # auto-discovers src/visualizations/*/{meta.ts,index.tsx,thumbnail.tsx}
+    │   ├── topics.ts             # the home page's topics and subtopics, in order
     │   ├── params.ts             # defaults, validation, coercion
     │   ├── share.ts              # encode/decode share links (+ unlock code)
     │   ├── expression.ts         # mathjs wrapper for teacher-typed functions
@@ -80,7 +81,8 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   └── theme.css             # CSS variables, Mafs overrides, fonts
     └── visualizations/           # ONE FOLDER PER VISUALIZATION
         ├── _template/            # copy this to start a new one (ignored by registry)
-        │   ├── meta.ts           # title, topic, tags (loaded eagerly for the gallery)
+        │   ├── meta.ts           # title, topic, subtopic, tags (loaded eagerly for the gallery)
+        │   ├── thumbnail.tsx     # small moving picture for the gallery (loaded eagerly)
         │   └── index.tsx         # params + component (lazy-loaded when opened)
         ├── linear-transformation/
         └── function-explorer/
@@ -88,7 +90,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
 
 ## 5. The visualization module contract
 
-Every folder in `src/visualizations/<id>/` has two files. `meta.ts` is small and loaded eagerly so the gallery can list everything without downloading every module:
+Every folder in `src/visualizations/<id>/` has three files. `meta.ts` is small and loaded eagerly so the gallery can list everything without downloading every module:
 
 ```ts
 // meta.ts
@@ -96,7 +98,8 @@ export default defineMeta({
   id: "linear-transformation",       // must equal folder name; used in URLs
   title: "Linear Transformations",
   description: "See a 2×2 matrix as a transformation of the plane.",
-  topic: "Linear Algebra",
+  topic: "Linear Algebra",           // topic and subtopic come from core/topics.ts
+  subtopic: "Matrices & transformations",
   tags: ["matrix", "vectors"],
   renderer: "2d",                     // "2d" | "3d"
 });
@@ -119,6 +122,18 @@ export default defineVisualization({
 });
 ```
 
+`thumbnail.tsx` draws the activity's picture on the home page, as a function of time:
+
+```tsx
+// thumbnail.tsx
+export default defineThumbnail({
+  seconds: 4,                          // 5 at most
+  draw: (t) => <circle cx={20 + 120 * t} cy={45} r={4} />,  // t from 0 to 1, in a 160 × 90 SVG
+});
+```
+
+It is **required**, and `src/app/gallery.test.tsx` checks every one. What makes a good one: [README](README.md#thumbnails).
+
 Rules:
 - **Params are the only state that is shared.** Whatever is in `params` gets serialized into the share link, and nothing else does. Transient state such as animation progress stays inside the component.
 - The **Controls panel is generated** from the schema, so modules don't build their own sliders unless they want to. `point` params are meant to be dragged on the canvas, through `setParam`.
@@ -135,7 +150,7 @@ Rules:
 
 | Route | Purpose |
 |---|---|
-| `#/` | Gallery: every registered visualization, grouped by topic |
+| `#/` | Gallery: every registered visualization, grouped by topic and subtopic, with search |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
 
@@ -193,7 +208,7 @@ type SharePayload = {
 
 ## 10. Acceptance criteria for v0.1
 - `npm run build` succeeds with no type errors.
-- Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file.
+- Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file, unless it needs a new subtopic.
 - A share link reproduces the exact params, and locked params can't be changed in student mode.
 - An exported `.html` opens from the desktop with no network connection.
 - No network requests to any origin other than the site's own.

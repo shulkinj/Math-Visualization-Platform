@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { PaletteColor } from "../theme/colors";
 import type { PracticeProps } from "./practice/types";
+import type { TopicPlace } from "./topics";
 
 // ---------- Parameter schema ----------
 
@@ -81,18 +82,31 @@ export type ParamValues<S extends ParamSchema> = { [K in keyof S]: ParamValue<S[
 
 // ---------- Visualization module ----------
 
-export interface VisualizationMeta {
+/** `topic` and `subtopic` say where it goes on the home page. core/topics.ts lists them. */
+export type VisualizationMeta = TopicPlace & {
   /** Must equal the folder name. Used in URLs, so never rename it after sharing. */
   id: string;
   title: string;
   description: string;
-  topic: string;
+  /** Words to find it by in the home page's search, beyond its title and description. */
   tags?: string[];
   renderer: "2d" | "3d";
   /** Changing the options is how you use this activity, so new student links show them unless the teacher says not to. */
   optionsForStudents?: boolean;
   /** It has a practice.ts, so a teacher can assign it to a class. A test checks that this is right. */
   practice?: boolean;
+};
+
+// ---------- Home page thumbnail ----------
+
+export interface ThumbnailDef {
+  /** How long it plays, at most 5. */
+  seconds: number;
+  /**
+   * What to draw at `t`, which goes from 0 to 1, inside an SVG 160 wide and 90 high.
+   * It rests on `t = 1`, so that has to be a good picture by itself. Don't use hooks or element ids.
+   */
+  draw: (t: number) => ReactNode;
 }
 
 export type ViewMode = "teacher" | "student";

@@ -1,4 +1,4 @@
-import type { AnyVisualization, VisualizationMeta } from "./types";
+import type { AnyVisualization, ThumbnailDef, VisualizationMeta } from "./types";
 
 /*
  * Auto-discovery. Every folder in src/visualizations/ that has meta.ts and
@@ -6,12 +6,17 @@ import type { AnyVisualization, VisualizationMeta } from "./types";
  *
  * meta.ts is loaded eagerly so the gallery can list everything. index.tsx is
  * loaded lazily, so heavy modules (e.g. 3D) only download when opened.
+ * thumbnail.tsx is eager too, so it must stay small (src/app/gallery.test.tsx checks).
  *
  * The standalone export build rewrites the "*" in these globs to a single id
  * (see vite.standalone.config.ts), so an exported file contains one module.
  */
 const metaFiles = import.meta.glob<VisualizationMeta>(
   ["../visualizations/*/meta.ts", "!../visualizations/_*/**"],
+  { eager: true, import: "default" },
+);
+const thumbnailFiles = import.meta.glob<ThumbnailDef>(
+  ["../visualizations/*/thumbnail.tsx", "!../visualizations/_*/**"],
   { eager: true, import: "default" },
 );
 const moduleLoaders = import.meta.glob<AnyVisualization>(
@@ -30,6 +35,8 @@ for (const [path, meta] of Object.entries(metaFiles)) {
   metas.set(folder, { ...meta, id: folder });
 }
 
+const thumbnails = new Map(Object.entries(thumbnailFiles).map(([path, t]) => [folderOf(path), t]));
+
 const loaders = new Map<string, () => Promise<AnyVisualization>>();
 for (const [path, load] of Object.entries(moduleLoaders)) loaders.set(folderOf(path), load);
 
@@ -41,6 +48,10 @@ export function listVisualizations(): VisualizationMeta[] {
 
 export function getMeta(id: string): VisualizationMeta | undefined {
   return metas.get(id);
+}
+
+export function getThumbnail(id: string): ThumbnailDef | undefined {
+  return thumbnails.get(id);
 }
 
 const cache = new Map<string, Promise<AnyVisualization>>();
