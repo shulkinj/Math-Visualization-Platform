@@ -8,4 +8,5 @@ export default defineMeta({
   topic: "Algebra",
   tags: ["inequalities", "negative numbers", "number line", "puzzle"],
   renderer: "2d",
+  practice: true,
 });

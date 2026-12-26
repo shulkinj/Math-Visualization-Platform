@@ -34,7 +34,12 @@ export async function startLocalWorker({ state, port }) {
   const access = await startPretendAccess({ port: port ?? (await freePort()), workerPort });
   const args = ["dev", "--local", "--env", "local", "--ip", "127.0.0.1", "--port", String(workerPort)];
   args.push("--inspector-port", String(await freePort()), "--persist-to", state);
-  const vars = { ACCESS_TEAM_DOMAIN: access.issuer, ACCESS_AUD: AUDIENCE, TEACHER_EMAILS: TEACHER };
+  const vars = {
+    ACCESS_TEAM_DOMAIN: access.issuer,
+    ACCESS_AUD: AUDIENCE,
+    TEACHER_EMAILS: TEACHER,
+    CARD_KEY: "made-up-key-for-this-computer-only",
+  };
   for (const [name, value] of Object.entries(vars)) args.push("--var", `${name}:${value}`);
   const wrangler = spawn(process.execPath, [wranglerBin, ...args], {
     cwd: root,

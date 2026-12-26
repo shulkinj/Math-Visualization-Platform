@@ -1,15 +1,26 @@
 import { CLASS_HEADER } from "../src/core/classApi";
+import type { CardProvider } from "./auth/cards";
 import type { IdentityProvider } from "./auth/provider";
 import { sessions } from "./auth/sessions";
-import { tenantData } from "./db/data";
 import type { SqlDriver } from "./db/driver";
+import { signInData } from "./db/signIn";
+import { studentData } from "./db/student";
+import { teacherData } from "./db/teacher";
+import type { Limits } from "./limits";
 import { fail, redirect } from "./replies";
-import { ROUTES } from "./routes";
+import { ROUTES, type Ask, type Ready } from "./routes";
+import { readBody, Refused } from "./shape";
 
 export interface ServerSetup {
   /** Null while class mode isn't set up on this site. Everything else on the site still works. */
   db: SqlDriver | null;
+  /** How teachers sign in. */
   provider: IdentityProvider | null;
+  /** How students sign in. Without it, there can be no classes. */
+  cards?: CardProvider | null;
+  limits?: Limits;
+  /** Where a request came from. Used only to count sign-ins for a minute, and never kept. */
+  addressOf?: (request: Request) => string;
   now?: () => number;
 }
 
@@ -18,25 +29,62 @@ export async function handleRequest(request: Request, setup: ServerSetup): Promi
   const { pathname } = new URL(request.url);
   try {
     return await answer(request, pathname, setup);
-  } catch {
+  } catch (e) {
+    if (e instanceof Refused) return fail(e.error);
     // Not logged: an error can carry a query's values.
     return pathname.startsWith("/auth/") ? redirect("/#/teach?problem=try-again") : fail("server");
   }
 }
 
-async function answer(request: Request, path: string, { db, provider, now = Date.now }: ServerSetup) {
-  const route = ROUTES.find((r) => r.path === path && r.method === request.method);
-  if (!route) return fail("not-found");
+/** The route for a request, with the ids from its address. `:name` in a route's path stands for one. */
+function findRoute(method: string, path: string) {
+  const parts = path.split("/");
+  for (const route of ROUTES) {
+    const wanted = route.path.split("/");
+    if (route.method !== method || wanted.length !== parts.length) continue;
+    const ids: Record<string, string> = {};
+    const fits = wanted.every((w, i) => {
+      if (!w.startsWith(":")) return w === parts[i];
+      ids[w.slice(1)] = parts[i];
+      return /^[0-9a-f-]{36}$/.test(parts[i]);
+    });
+    if (fits) return { route, ids };
+  }
+  return null;
+}
+
+async function answer(request: Request, path: string, setup: ServerSetup) {
+  const { db, provider, cards = null, limits, addressOf = () => "", now = Date.now } = setup;
+  const found = findRoute(request.method, path);
+  if (!found) return fail("not-found");
   if (request.method !== "GET" && !isFromOurPages(request)) return fail("not-allowed");
   if (!db || !provider) return path.startsWith("/auth/") ? redirect("/#/teach") : fail("not-set-up");
 
-  const ready = { db, provider, now, sessions: sessions(db, provider, now) };
-  if (route.who === "anyone") return route.run(request, ready);
+  const { route, ids } = found;
+  const at = now();
+  const ready: Ready = {
+    people: signInData(db),
+    provider,
+    get cards() {
+      if (!cards) throw new Refused("not-set-up");
+      return cards;
+    },
+    sessions: sessions(db, cards ? [provider, cards] : [provider], now),
+    async limit(what, key) {
+      if (limits && !(await limits.allow(what, key))) throw new Refused("slow-down");
+    },
+    address: addressOf(request),
+  };
+  const ask: Ask = { request, ids, now: at, body: (shape) => readBody(request, shape) };
+  if (route.who === "anyone") return route.run(ask, ready);
 
   const session = await ready.sessions.current(request);
   if (!session) return fail("signed-out");
   if (session.role !== route.who) return fail("not-allowed");
-  return route.run(tenantData(db, session), await ready.sessions.touch(request, session), request);
+  await ready.sessions.touch(request, session);
+  if (route.who === "teacher") return route.run(teacherData(db, session, at), ask, ready);
+  if (route.method !== "GET") await ready.limit("work", session.userId);
+  return route.run(studentData(db, session, at), ask, ready);
 }
 
 /** Browsers always send Origin with a request that changes something, and other sites can't add our header. */

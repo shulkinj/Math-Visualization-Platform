@@ -15,4 +15,5 @@ export default defineMeta({
     "dividing fractions",
   ],
   renderer: "2d",
+  practice: true,
 });

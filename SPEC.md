@@ -238,7 +238,7 @@ If a game needs something inside a visualization, move it to `core/` or `compone
 
 ## 12. Class mode
 
-Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** the server, its database, teacher sign-in, and practice sets that aren't connected to accounts yet.
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets.
 
 ### Guest use is protected
 Tests check that:
@@ -258,11 +258,27 @@ Tests check that:
 | `server/migrations/` | The tables. Never edit one that has been used; add another |
 | `relay/worker.ts` | Runs it on Cloudflare, with a D1 database |
 | `scripts/pretend-access.mjs` | Stands in for Cloudflare's sign-in on this computer |
+| `src/core/homework.ts` | What work comes to: done, late, points, extra credit. The server, the table and the spreadsheet all use it |
+| `server/work.ts` | Makes sets, and checks and saves answers |
+| `src/classroom/student/outbox.ts` | Keeps each answer in the browser until the server has it |
+| `src/classroom/roster/` | Students' names. Nothing in it may send anything |
+| `src/classroom/sheets/` | Spreadsheets, made in the teacher's browser |
+| `scripts/class-restore.mjs` | Restores the database without bringing deleted students back |
+
+### Homework
+- **The browser checks an answer at once, so students can work offline. The server checks it again, and its verdict is kept.** If they differ, the page loads the set again.
+- Each answer has a random key, and each set a version that every save must match. A resend or a second device can't count twice.
+- A set's problems are stored when it's made, so old work can be read after an activity changes. Totals are stored too, so the results table doesn't read every answer.
+- The browser says how long ago an answer was given, so work done offline isn't late. A student could lie about this, so the teacher sees "sent later" when an answer arrived over 10 minutes after.
+- `src/core/practice/pace.ts` counts surprisingly fast first answers, and `paceFlag` turns that into a flag only the teacher gets.
+- Mode, level and number of problems can't change for students who have started.
+- A request with any field the server doesn't expect is refused. No field is for a name.
+- `scripts/trial.test.ts` has 30 made-up students work over a bad connection, then compares the spreadsheet with what they did.
 
 ### Practice sets
 Guide: `docs/PRACTICE.md`.
 - An activity's `practice.ts` makes problems from a seed and checks answers. It is plain code, so the browser and the server run the same file.
-- **The checker decides correctness, from the student's response.** The page never sends a score. `SetPlayer` is given the checker, so class mode can use the server's.
+- **The checker decides correctness, from the student's response.** The page never sends a score. `SetPlayer` is given the checker, and the server checks homework again.
 - `src/core/practice/` holds the types, the skill catalogue and a set's progress. `src/classroom/practice/` holds the player.
 - `server/practiceList.ts` is written by `npm run practice:list`, because the Worker's bundle can't find files by itself.
 - An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations and Solving Inequalities have four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
@@ -271,15 +287,17 @@ Guide: `docs/PRACTICE.md`.
 
 ### Security
 - Teachers sign in through Cloudflare Access. The server checks its signed token and its own list of teachers.
-- Sessions are random 256-bit tokens in a `__Host-` cookie, stored hashed. Teachers' end after 30 minutes idle or 8 hours.
+- Sessions are random 256-bit tokens in a `__Host-` cookie, stored hashed. Teachers' end after 30 minutes idle, students' after 60, and both after 8 hours.
+- A card's code has 12 characters (59 bits), stored only as a hash made with the secret `CARD_KEY`. Replacing a card ends its sessions.
+- Sign-in and saving are limited per minute, by address and by seat. Addresses aren't kept.
 - Requests that change something need this site's `Origin` and a custom header.
 - `server/headers.ts` holds the security headers for the whole site. The build copies them to `dist/_headers`. A 3D module that loads workers or textures may need the policy widened.
 
 ### Routes
 | Route | Purpose |
 |---|---|
-| `#/teach` | Teacher |
-| `#/class` | Student. Not built yet |
+| `#/teach`, `#/teach/class/:id`, `#/teach/assign` | Teacher |
+| `#/class`, `#/class/a/:assignment` | Student. A card's QR code opens `#/class?card=…`, and the code is removed from the address at once |
 | `#/dev/practice` | Trying practice sets. Development only |
 | `/auth/teacher` | Where Cloudflare Access hands over to us |
-| `/api/health`, `/api/session`, `/api/sign-out`, `/api/teach/*` | The server |
+| `/api/health`, `/api/session`, `/api/sign-out`, `/api/teach/*`, `/api/class/*` | The server |

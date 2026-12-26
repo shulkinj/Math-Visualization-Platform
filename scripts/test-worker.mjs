@@ -12,7 +12,7 @@ let status = 1;
 let worker;
 try {
   worker = await startLocalWorker({ state });
-  const vitest = [join(root, "node_modules/vitest/vitest.mjs"), "run", "relay", "server"];
+  const vitest = [join(root, "node_modules/vitest/vitest.mjs"), "run", "relay", "server", "scripts/trial"];
   // Not spawnSync: the pretend Access runs in this process and has to keep answering.
   const tests = spawn(process.execPath, vitest, {
     cwd: root,

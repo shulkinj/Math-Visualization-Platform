@@ -8,4 +8,5 @@ export default defineMeta({
   topic: "Algebra",
   tags: ["inequalities", "inverse operations", "number line", "like terms", "distributing"],
   renderer: "2d",
+  practice: true,
 });

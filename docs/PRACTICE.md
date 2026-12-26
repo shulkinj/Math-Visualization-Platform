@@ -1,6 +1,6 @@
 # Practice sets
 
-A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher will assign. Guests never see one.
+A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher assigns. Guests never see one.
 
 - [Try them](#try-them)
 - [Adding an activity](#adding-an-activity)
@@ -39,6 +39,7 @@ Students' clicks should be the answer wherever possible, not something they type
    - `useHint()` when they take a hint
 
    When it isn't there, change nothing.
+5. **`practice: true`** in the activity's `meta.ts`, so "Assign to a class" appears beside it. Then run `npm run practice:list`.
 
 5. Run `npm run practice:list`, which tells the server about it, then `npm test`.
 6. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
@@ -63,6 +64,17 @@ How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its g
 - make exactly one step wrong, and make sure it changes the final answer
 - offer only one reason that's true, even arguably
 - share out where the mistake comes, so "it's always the first step" can't score well
+
+### Surprisingly fast
+
+`quick` gives the seconds below which a first answer is surprisingly fast. The teacher sees one of two flags, and points never change:
+
+| Flag | When |
+|---|---|
+| Very fast, all right | The set is finished, at least 80% of answers were fast, and all were right the first time |
+| Rushing | At least 3 problems done, at least half of them fast, and fewer than two thirds right the first time. Guessing between two choices gets about half |
+
+The rules are in `paceFlag` (`src/core/homework.ts`). **The seconds are estimates, not measurements.** Check them against real students' times, and go low when unsure: a strong student shouldn't look suspicious.
 
 ### Right, the long way
 

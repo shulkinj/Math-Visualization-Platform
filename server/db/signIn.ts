@@ -1,8 +1,8 @@
 /**
- * The only code that writes SQL. Everything about a class goes through `tenantData`, which needs a signed-in
- * user and limits every query to their tenant. `signInData` is the exception, for before we know who it is.
+ * This folder is the only code that writes SQL. Everything about a class goes through `teacherData` or `studentData`,
+ * which need a signed-in user and limit every query to what's theirs. `signInData` is the exception, for before we
+ * know who it is.
  */
-import type { Workspace } from "../../src/core/classApi";
 import type { SqlDriver } from "./driver";
 
 export type Role = "teacher" | "student";
@@ -33,6 +33,12 @@ export function signInData(db: SqlDriver) {
   };
 
   return {
+    /** The student with this card, or null if no card has that code. */
+    findStudent: async (provider: string, subject: string): Promise<SignedIn | null> => {
+      const found = await findIdentity(provider, subject);
+      return found?.role === "student" ? found : null;
+    },
+
     /** True if the tables are there. */
     async ready(): Promise<boolean> {
       await db.all("SELECT id FROM tenants LIMIT 1", []);
@@ -85,11 +91,14 @@ export function signInData(db: SqlDriver) {
       ]);
     },
 
+    /** Also needs the identity they signed in with, so replacing a card ends its sessions. */
     async findSession(tokenHash: string): Promise<StoredSession | null> {
       const rows = await db.all<StoredSession>(
         `SELECT s.user_id AS userId, s.tenant_id AS tenantId, u.role AS role, s.provider AS provider,
                 s.subject AS subject, s.created_at AS createdAt, s.last_seen_at AS lastSeenAt
-           FROM sessions s JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+           FROM sessions s
+           JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+           JOIN identities i ON i.provider = s.provider AND i.subject = s.subject AND i.user_id = s.user_id
           WHERE s.token_hash = ?`,
         [tokenHash],
       );
@@ -105,16 +114,3 @@ export function signInData(db: SqlDriver) {
     },
   };
 }
-
-export function tenantData(db: SqlDriver, who: SignedIn) {
-  return {
-    async workspace(): Promise<Workspace | null> {
-      const rows = await db.all<Workspace>("SELECT id, created_at AS createdAt FROM tenants WHERE id = ?", [
-        who.tenantId,
-      ]);
-      return rows[0] ?? null;
-    },
-  };
-}
-
-export type TenantData = ReturnType<typeof tenantData>;

@@ -42,6 +42,7 @@ describe("folder boundaries", () => {
     ["src/multiplayer/x.ts", "src/classroom/api"],
     ["relay/worker.ts", "src/classroom/api"],
     ["server/x.ts", "src/visualizations/a/logic"],
+    ["server/x.ts", "src/visualizations/a/practice.examples"],
     ["server/x.ts", "src/components/Tex"],
     ["server/x.ts", "relay/sameOrigin"],
   ])("%s may not import %s", (from, to) => expect(problemWith(from, to)).toBeTruthy());

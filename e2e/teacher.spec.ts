@@ -43,5 +43,5 @@ test("a site without class mode says so", async ({ page }) => {
   await page.goto(`${LOCAL_SITE}/#/teach`);
   await expect(page.getByRole("heading", { name: "Class mode isn't available here" })).toBeVisible();
   await page.goto(`${LOCAL_SITE}/#/class`);
-  await expect(page.getByRole("heading", { name: "Class sign-in isn't ready yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Class mode isn't available here" })).toBeVisible();
 });

@@ -4,3 +4,4 @@ export * from "./skills";
 export * from "./definePractice";
 export * from "./generate";
 export * from "./session";
+export * from "./pace";

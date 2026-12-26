@@ -336,6 +336,13 @@ export default definePractice<OrderProblem, OrderResponse>({
       : { correct: false, skills, detail: "Didn't finish" };
   },
 
+  quick({ mode, text }, correct) {
+    // Even after skipping to the end, there are steps to read and two choices to make.
+    if (mode === "spot") return 6;
+    // A tap for each sign. A wrong first answer can be a single tap.
+    return correct ? 2 + lineOf(text).filter((x) => ["two", "neg", "pow"].includes(x.kind)).length : 2;
+  },
+
   describe: (p) =>
     p.mode === "spot"
       ? `${p.text}, worked out as ${stepsOf(p.text, p.taps!)

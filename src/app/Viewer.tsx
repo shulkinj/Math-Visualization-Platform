@@ -6,10 +6,16 @@ import { resolveParams } from "../core/params";
 import { getMeta, loadVisualization } from "../core/registry";
 import { decodeShare, hashUnlockCode, isLocked, type SharePayload } from "../core/share";
 import type { ParamSchema, ParamValues } from "../core/types";
-import { NotFound, STANDALONE_ID } from "./common";
+import { CLASS_MODE, NotFound, STANDALONE_ID } from "./common";
 
 /** The same screens as in theme.css: phones, either way up, and small windows. */
 const SMALL_SCREEN = "(max-width: 800px), (max-height: 500px)";
+
+/** Null in a standalone file and where class mode is off. Written out so that the standalone build drops it. */
+const canAssign =
+  !import.meta.env.VITE_STANDALONE_ID && CLASS_MODE
+    ? (id: string, share: string) => `#/teach/assign?activity=${encodeURIComponent(id)}&s=${share}`
+    : null;
 
 export function Viewer() {
   const { id = "" } = useParams();
@@ -90,30 +96,51 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
   return (
     <div className="viewer">
       <header className="app-header">
-        {mode === "teacher" && !STANDALONE_ID && <Link to="/" className="app-back">← All</Link>}
+        {mode === "teacher" && !STANDALONE_ID && (
+          <Link to="/" className="app-back">
+            ← All
+          </Link>
+        )}
         <h1>{mod.meta.title}</h1>
         <span className="spacer" />
         {mode === "teacher" && <span className="hint app-topic">{mod.meta.topic}</span>}
         {hasPanel && (
-          <button className="options-toggle" aria-expanded={open} aria-controls="options" onClick={() => setOpen(!open)}>
+          <button
+            className="options-toggle"
+            aria-expanded={open}
+            aria-controls="options"
+            onClick={() => setOpen(!open)}
+          >
             {open ? "Hide options" : "Options"}
           </button>
         )}
       </header>
       {payload?.t && <div className="viewer-prompt">{payload.t}</div>}
       <div className="viewer-body">
-        <ModuleComponent params={values as ParamValues<ParamSchema>} setParam={setParam} isLocked={locked} mode={mode} />
+        <ModuleComponent
+          params={values as ParamValues<ParamSchema>}
+          setParam={setParam}
+          isLocked={locked}
+          mode={mode}
+        />
         {hasPanel && (
           // Hidden rather than removed, so a half-made student link is still there afterwards.
           <aside className="side-panel" id="options" aria-label="Options" hidden={!open}>
-            {mode === "teacher" && <p className="hint" style={{ margin: 0 }}>{mod.meta.description}</p>}
-            <Controls
-              schema={controls}
-              values={values}
-              onChange={setParam}
-              isLocked={locked}
-            />
-            {mode === "teacher" && <SharePanel id={id} showOptions={mod.meta.optionsForStudents ?? false} schema={schema} values={values as ParamValues<ParamSchema>} />}
+            {mode === "teacher" && (
+              <p className="hint" style={{ margin: 0 }}>
+                {mod.meta.description}
+              </p>
+            )}
+            <Controls schema={controls} values={values} onChange={setParam} isLocked={locked} />
+            {mode === "teacher" && (
+              <SharePanel
+                id={id}
+                assignUrl={canAssign && mod.meta.practice ? (s) => canAssign(id, s) : undefined}
+                showOptions={mod.meta.optionsForStudents ?? false}
+                schema={schema}
+                values={values as ParamValues<ParamSchema>}
+              />
+            )}
           </aside>
         )}
       </div>

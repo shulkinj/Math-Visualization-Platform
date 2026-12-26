@@ -90,5 +90,8 @@ export default definePractice<FlipProblem, FlipResponse>({
     };
   },
 
+  // One click, but there are two numbers, a symbol and a move to read first.
+  quick: () => 3,
+
   describe: (p) => `${show(p.a)} ${symbol(p)} ${show(p.b)}, ${move(p)}`,
 });

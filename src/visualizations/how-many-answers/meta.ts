@@ -8,4 +8,5 @@ export default defineMeta({
   topic: "Arithmetic",
   tags: ["order of operations", "parentheses", "exponents", "puzzle"],
   renderer: "2d",
+  practice: true,
 });

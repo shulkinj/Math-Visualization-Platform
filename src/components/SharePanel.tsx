@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { diffFromDefaults } from "../core/params";
 import { describeSettings, linksAsText, loadSavedLinks, storeSavedLinks, type SavedLink } from "../core/savedLinks";
-import { buildShareUrl, hashUnlockCode, type SharePayload } from "../core/share";
+import { buildShareUrl, encodeShare, hashUnlockCode, type SharePayload } from "../core/share";
 import type { ParamSchema, ParamValues } from "../core/types";
 
 interface SharePanelProps {
@@ -10,10 +10,12 @@ interface SharePanelProps {
   values: ParamValues<ParamSchema>;
   /** Whether students see the options unless the teacher says otherwise. */
   showOptions: boolean;
+  /** Where to assign this activity to a class, where that's possible. */
+  assignUrl?: (share: string) => string;
 }
 
 /** Teacher-only: build a student link from the current params. */
-export function SharePanel({ id, schema, values, showOptions }: SharePanelProps) {
+export function SharePanel({ id, schema, values, showOptions, assignUrl }: SharePanelProps) {
   const [lockAll, setLockAll] = useState(false);
   const [locked, setLocked] = useState<string[]>([]);
   const [hide, setHide] = useState(!showOptions);
@@ -23,15 +25,17 @@ export function SharePanel({ id, schema, values, showOptions }: SharePanelProps)
   const [saved, setSaved] = useState<SavedLink[]>(() => loadSavedLinks(id));
   const [label, setLabel] = useState("");
 
-  const url = useMemo(() => {
+  const share = useMemo(() => {
     const payload: SharePayload = { v: 1, p: diffFromDefaults(schema, values) };
     if (lockAll) payload.lock = ["*"];
     else if (locked.length) payload.lock = locked;
     if (hide) payload.hide = true;
     if (prompt.trim()) payload.t = prompt.trim();
     if (code.trim()) payload.code = hashUnlockCode(code, id);
-    return buildShareUrl(id, payload);
+    return payload;
   }, [id, schema, values, lockAll, locked, hide, prompt, code]);
+
+  const url = useMemo(() => buildShareUrl(id, share), [id, share]);
 
   /** Copies text and briefly marks which button did it. */
   const copy = async (text: string, which: string) => {
@@ -86,7 +90,12 @@ export function SharePanel({ id, schema, values, showOptions }: SharePanelProps)
       </div>
       <div className="control">
         <label className="row">
-          <input type="checkbox" checked={!hide && !lockAll} disabled={lockAll} onChange={(e) => setHide(!e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!hide && !lockAll}
+            disabled={lockAll}
+            onChange={(e) => setHide(!e.target.checked)}
+          />
           Give students the options
         </label>
         <div className="hint">
@@ -97,12 +106,19 @@ export function SharePanel({ id, schema, values, showOptions }: SharePanelProps)
       </div>
       <div className="control">
         <div className="control-label">Prompt for students (optional)</div>
-        <input type="text" value={prompt} placeholder="e.g. What happens when det = 0?" onChange={(e) => setPrompt(e.target.value)} />
+        <input
+          type="text"
+          value={prompt}
+          placeholder="e.g. What happens when det = 0?"
+          onChange={(e) => setPrompt(e.target.value)}
+        />
       </div>
       <div className="control">
         <div className="control-label">Unlock code (optional)</div>
         <input type="text" value={code} placeholder="e.g. period3" onChange={(e) => setCode(e.target.value)} />
-        <div className="hint">Students type this to open the link. It keeps casual visitors out, but it isn't real security.</div>
+        <div className="hint">
+          Students type this to open the link. It keeps casual visitors out, but it isn't real security.
+        </div>
       </div>
       <input className="share-link" type="text" readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row" style={{ marginTop: "0.5rem" }}>
@@ -113,12 +129,18 @@ export function SharePanel({ id, schema, values, showOptions }: SharePanelProps)
           Preview as student
         </a>
       </div>
+      {assignUrl && (
+        // Only a link: this page never contacts the class server itself.
+        <p>
+          <a href={assignUrl(encodeShare(share))}>Assign to a class</a>
+        </p>
+      )}
 
       <div className="control saved-links">
         <div className="control-label">Different links for different students</div>
         <div className="hint">
-          Set up an example, save its link with a name, then change the settings and save another. Each student or
-          group gets their own link to the same activity. Saved in this browser only.
+          Set up an example, save its link with a name, then change the settings and save another. Each student or group
+          gets their own link to the same activity. Saved in this browser only.
         </div>
         <div className="row" style={{ marginTop: "0.4rem" }}>
           <input

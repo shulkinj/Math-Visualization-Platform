@@ -17,6 +17,11 @@ it("belongs to activities that exist", () => {
   for (const id of examplesFor.keys()) expect(cases.map((c) => c.id)).toContain(id);
 });
 
+it("is announced by each activity that has it, so teachers are offered it", () => {
+  const announced = listVisualizations().filter((v) => v.practice);
+  expect(announced.map((v) => v.id).sort()).toEqual(cases.map((c) => c.id).sort());
+});
+
 describe.each(cases)("practice for $id", ({ id, practice }) => {
   const example = examplesFor.get(id)!;
 
@@ -55,6 +60,17 @@ describe.each(cases)("practice for $id", ({ id, practice }) => {
           for (const { mistake } of example.wrong(problem)) if (mistake) seen.add(mistake);
     expect([...seen].sort()).toEqual(Object.keys(practice.mistakes).sort());
   }, 60_000);
+
+  it("says what is surprisingly fast for every problem", () => {
+    for (const { mode, level } of setsOf(practice))
+      for (const problem of practice.generate({ seed: 1, level, mode, count: 6 })) {
+        const [right, wrong] = [practice.quick(problem, true), practice.quick(problem, false)];
+        expect(wrong).toBeGreaterThanOrEqual(2);
+        expect(right).toBeGreaterThanOrEqual(wrong);
+        // Someone good at this must not look suspicious.
+        expect(right).toBeLessThan(30);
+      }
+  });
 
   it("copes with anything sent as a response", () => {
     const problem = practice.generate({ seed: 1, level: practice.levels[0].id, count: 1 })[0];

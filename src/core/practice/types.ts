@@ -65,6 +65,12 @@ export interface PracticeModule<P = unknown, R = unknown> {
   /** Turns untrusted JSON into a response, or null if it isn't one. */
   parseResponse(raw: unknown): R | null;
   check(problem: P, response: R): Checked;
+  /**
+   * A first answer in fewer seconds than this is surprisingly fast, even for someone who knows the skill well: hardly
+   * time to read the problem and click. Teachers see it as a sign of rushing or outside help, so when unsure, go low.
+   * A right answer may need more clicks than a wrong one, which can end at the first bad choice.
+   */
+  quick(problem: P, correct: boolean): number;
   /** The problem in a few plain words, for a teacher's table. */
   describe(problem: P): string;
 }

@@ -36,6 +36,10 @@
           "migrations_dir": "server/migrations",
         },
       ],
+      "ratelimits": [
+        { "name": "SIGN_IN_LIMIT", "namespace_id": "101", "simple": { "limit": 300, "period": 60 } },
+        { "name": "WORK_LIMIT", "namespace_id": "102", "simple": { "limit": 120, "period": 60 } },
+      ],
     },
     // A private copy of the site for trying things out, with made-up students only.
     "staging": {
@@ -52,6 +56,12 @@
           "migrations_dir": "server/migrations",
         },
       ],
+      "ratelimits": [
+        { "name": "SIGN_IN_LIMIT", "namespace_id": "201", "simple": { "limit": 300, "period": 60 } },
+        { "name": "WORK_LIMIT", "namespace_id": "202", "simple": { "limit": 120, "period": 60 } },
+      ],
+      // Every day at 08:00 UTC, which is night in Michigan: deletes classes whose year is over.
+      "triggers": { "crons": ["0 8 * * *"] },
     },
   },
 }
