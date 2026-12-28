@@ -1,5 +1,5 @@
 /**
- * Practice bots and the simulator's bots. Each is a function of its own player view and some seeded chance, so it knows
+ * The bots and the simulator's bots. Each is a function of its own player view and some seeded chance, so it knows
  * no more than a student in its seat: the map, everyone's reach, the zone, and its teammates' locked claims. It guesses
  * what rivals will do from how much land they could reach, never from what they've chosen.
  */
@@ -49,7 +49,7 @@ export function botOf(seat: number, seed: number): Style & { skill: Skill } {
   return { skill: SKILLS[(seat + offset) % 3], wary: rng(), gems: rng() };
 }
 
-/** How long before a practice bot locks in, on the game's clock. Never at once, and sharp ones aren't always first. */
+/** How long before a bot locks in, on the game's clock. Never at once, and sharp ones aren't always first. */
 export function thinkMs(skill: Skill = "average", claimMs: number, rng: () => number): number {
   const slow = { novice: 0.9, average: 1, sharp: 1.1 }[skill];
   // Two numbers added together, so most bots are near the middle and a few are quick or slow.

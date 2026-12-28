@@ -1,0 +1,17 @@
+/* The link is larger than the moon, so that it's easy to tap. */
+.home-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -7px;
+}
+.home-link svg {
+  width: 30px;
+  height: 30px;
+  transition: filter 0.3s;
+}
+.home-link:is(:hover, :focus-visible) svg {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--butter) 55%, transparent));
+}

@@ -4,6 +4,7 @@ export default defineGameMeta({
   id: "life-wars",
   title: "Life Wars",
   blurb: "Plant 8 cells in secret, then watch them grow, fade and spread into everyone else's.",
+  genres: ["Strategy", "Party"],
   subject: "Logic",
   topic: "Conway's Game of Life",
   minPlayers: 2,
@@ -11,7 +12,8 @@ export default defineGameMeta({
   maxPlayersPerPod: 40,
   supportsTeams: true,
   estimatedMinutes: 15,
-  solo: { bots: 7, show: ["rounds", "generations"], config: { colors: "off", autoAdvance: true } },
+  mainOptions: ["rounds", "generations", "colors"],
+  solo: { bots: 7, config: { colors: "off" } },
   debriefPrompts: [
     "Which small patterns never change? Why?",
     "Which patterns repeat themselves? How often?",

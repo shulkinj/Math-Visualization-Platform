@@ -160,7 +160,7 @@ Made while building:
 
 ## The site plan (2026-12-28)
 
-Decided by the teacher. Not built yet; see the [roadmap](ROADMAP.md).
+Decided by the teacher. The three sections and open practice are built. The rest is Phases 2.1 to 2.3 of [the plan](CLASSROOM_PLATFORM_PROMPT.md#phases), which now includes all of this.
 
 | Choice | Notes |
 |---|---|
@@ -172,8 +172,27 @@ Decided by the teacher. Not built yet; see the [roadmap](ROADMAP.md).
 | Work done as a guest can be added after signing in | As practice. The teacher chooses whether it counts as homework |
 | Unsent answers are cleared from a shared computer after 7 days | The student is warned first |
 | Google sign-in waits for full-time classroom use | Class cards do the job until then |
+| Each game has one card and one page, with a large switch for On your own or With your class | Built 2026-12-28. Bots can join either way. The Play page's filters are kinds of games, and its search finds the math. [How it works](MULTIPLAYER.md#play-against-bots) |
+| Skill levels are shown as moon phases | Always with the level's name |
+| Each student gets an avatar to dress and upgrade | It starts as the cat. Paid for with lunes, the site's moon coins, from activities, practice and class games |
+| Class games pay lunes through a one-time code | Each player's screen shows one at the end, and they enter it on My work. The game never learns who anyone is |
+| Class pages have a Hide names switch | For projecting |
+| Students can ask for a nickname, and it shows nowhere until the teacher approves it | Built 2026-12-28. On the student's page and in games |
+
+Made while building nicknames:
+
+| Choice | Why |
+|---|---|
+| An approved nickname stays in use while a new one waits | Asking for a change shouldn't lose it |
+| The teacher's answer names the nickname they saw | If the student changed it a second earlier, nothing unseen is approved |
+| A refused nickname is deleted, and isn't written in the log | It may be somebody's real name, or rude |
+| No two approved nicknames in a class are the same, whatever the capitals | They'd be mixed up in a game |
+| A random pass proves a nickname in a game | Games still never use the sign-in, and nobody can borrow someone else's |
 
 ## To settle later
+
+- The one value a standard gets in the gradebook. It starts as the lowest of its skills. A later phase can offer each class a choice.
+- Whether the person who opens a room for friends should be able to play too.
 
 - Whether the times that count as "very fast" are right. They're estimates until real students have used them. AI tools that click slowly won't be flagged at all.
 

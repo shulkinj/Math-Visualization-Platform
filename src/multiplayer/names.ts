@@ -1,6 +1,5 @@
 import { pick, shuffle } from "../core/math";
-import { NAME_LENGTH } from "./protocol";
-import { isClean } from "./wordFilter";
+import { sameName, tidyName, type NameResult } from "../core/nickname";
 
 export type NameMode = "generated" | "custom";
 
@@ -35,18 +34,12 @@ const isGenerated = (name: string) => {
   return rest.length === 0 && ADJECTIVES.includes(a) && ANIMALS.includes(b);
 };
 
-export type NameResult = { ok: true; name: string } | { ok: false; why: string };
-
 /** Decide whether a student may use a name. `taken` holds the other names in the room. */
 export function checkName(raw: unknown, mode: NameMode, taken: Iterable<string>): NameResult {
-  if (typeof raw !== "string") return { ok: false, why: "Pick a name first." };
-  const name = raw.normalize("NFKC").replace(/\s+/g, " ").trim();
-  if (mode === "generated" && !isGenerated(name)) return { ok: false, why: "Pick one of the names on the list." };
-  if (name.length < NAME_LENGTH.min || name.length > NAME_LENGTH.max)
-    return { ok: false, why: `Names are ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters long.` };
-  if (!/^[\p{L}\p{M}\p{N} .'&-]+$/u.test(name)) return { ok: false, why: "Use only letters, numbers, spaces and &." };
-  if (!isClean(name)) return { ok: false, why: "Please choose a different name." };
-  const same = name.toLowerCase();
-  for (const t of taken) if (t.toLowerCase() === same) return { ok: false, why: "Someone already has that name." };
-  return { ok: true, name };
+  const tidy = tidyName(raw);
+  if (mode === "generated" && typeof raw === "string" && !(tidy.ok && isGenerated(tidy.name)))
+    return { ok: false, why: "Pick one of the names on the list." };
+  if (!tidy.ok) return tidy;
+  for (const t of taken) if (sameName(t, tidy.name)) return { ok: false, why: "Someone already has that name." };
+  return tidy;
 }

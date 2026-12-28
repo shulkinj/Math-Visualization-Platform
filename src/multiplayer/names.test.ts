@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../core/math";
+import { NAME_LENGTH } from "../core/nickname";
+import { isClean } from "../core/wordFilter";
 import { checkName, generateName, nameChoices } from "./names";
 import { splitIntoPods } from "./pods";
-import { NAME_LENGTH } from "./protocol";
-import { isClean } from "./wordFilter";
 
 describe("names", () => {
   it("generates names that fit and pass every check", () => {

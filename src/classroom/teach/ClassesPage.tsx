@@ -47,6 +47,11 @@ export function ClassesPage() {
                   <Link to={`/teach/class/${c.id}`}>{c.label}</Link>
                 </h3>
                 <p className="hint">{plural(c.seats, "student")}</p>
+                {c.waiting > 0 && (
+                  <p>
+                    <Link to={`/teach/class/${c.id}?tab=students`}>{plural(c.waiting, "nickname")} to check</Link>
+                  </p>
+                )}
                 {deletedOn - now < 14 * DAY && (
                   <p className="control-error">
                     This class will be deleted on {showDay(deletedOn)}. Download its spreadsheet now, or change its last

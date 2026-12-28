@@ -8,6 +8,7 @@ import type { TeacherData } from "./db/teacher";
 import type { PER_MINUTE } from "./limits";
 import { PRACTICE } from "./practiceList";
 import { json as reply, redirect } from "./replies";
+import { tidyName } from "../src/core/nickname";
 import * as is from "./shape";
 import { homeFor, newSeed, openSet, saveDeeds } from "./work";
 
@@ -58,7 +59,7 @@ const DONE = { ok: true };
 const MOST_SEATS = 60;
 const DAY = 86_400_000;
 
-// ---------- What each request may contain. There's no field for a name. ----------
+// ---------- What each request may contain. There's no field for a name, only for a nickname. ----------
 
 const seats = is.list(is.id, MOST_SEATS, 1);
 const classSettings = {
@@ -97,6 +98,14 @@ const deeds = is.object({
       ago: is.whole(0, 30 * DAY),
     }),
     30,
+    1,
+  ),
+});
+
+const nicknames = is.object({
+  answers: is.list(
+    is.object({ seat: is.id, nickname: is.text(40, 1), decision: is.oneOf("approve", "refuse", "remove") }),
+    MOST_SEATS,
     1,
   ),
 });
@@ -198,6 +207,23 @@ export const ROUTES: Route[] = [
       reply<DeedsSaved>(await saveDeeds(data, ids.set, (await body(deeds)).deeds, now)),
   },
 
+  {
+    // Asks the teacher for a nickname, or with null, takes the asking back.
+    method: "POST",
+    path: "/api/class/nickname",
+    who: "student",
+    run: async (data, { body }) => {
+      const { nickname } = await body(is.object({ nickname: is.orNull(is.text(100)) }));
+      if (nickname === null) await data.withdrawNickname();
+      else {
+        const tidy = tidyName(nickname);
+        if (!tidy.ok) throw new is.Refused("bad-nickname");
+        await data.proposeNickname(tidy.name);
+      }
+      return reply(DONE);
+    },
+  },
+
   // ---------- Teachers ----------
   {
     method: "GET",
@@ -254,6 +280,15 @@ export const ROUTES: Route[] = [
     who: "teacher",
     run: async (data, { ids, body }) => {
       await data.reorder(ids.class, (await body(is.object({ seats }))).seats);
+      return reply(DONE);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/teach/classes/:class/nicknames",
+    who: "teacher",
+    run: async (data, { ids, body }) => {
+      await data.decideNicknames(ids.class, (await body(nicknames)).answers);
       return reply(DONE);
     },
   },

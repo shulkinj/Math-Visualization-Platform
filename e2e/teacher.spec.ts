@@ -14,7 +14,12 @@ test("a teacher signs in and out", async ({ page, context }) => {
 
   const [cookie] = await context.cookies();
   expect(cookie).toMatchObject({ name: "__Host-class", httpOnly: true, secure: true, sameSite: "Lax", expires: -1 });
-  expect(await page.evaluate(() => [document.cookie, localStorage.length, sessionStorage.length])).toEqual(["", 0, 0]);
+  // Scripts can't read the sign-in anywhere. The one thing kept is the approved nicknames, for games: other tests share
+  // this teacher, so there may be some.
+  const kept = await page.evaluate(() => ({ cookie: document.cookie, ...sessionStorage, ...localStorage }));
+  expect(Object.keys(kept).filter((k) => k !== "mvp.nicknames")).toEqual(["cookie"]);
+  expect(kept.cookie).toBe("");
+  expect(JSON.stringify(kept)).not.toContain(cookie.value);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByText("Signed out of the pretend sign-in")).toBeVisible();

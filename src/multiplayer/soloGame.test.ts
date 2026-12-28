@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { streamFor } from "../core/math";
-import { listGames, loadGame } from "./registry";
+import { loadGame } from "./registry";
 import { SoloGame } from "./soloGame";
 import { toyGame } from "./testing/toyGame";
 
@@ -9,7 +9,7 @@ afterEach(() => void vi.useRealTimers());
 
 const start = async (config: object = {}) => {
   const def = await loadGame("slope-snipers");
-  const solo = new SoloGame({ def, config: { timer: "off", tutorial: false, ...config }, bots: 3, level: "medium", seed: 5 }); // prettier-ignore
+  const solo = new SoloGame({ def, config: { timer: "off", tutorial: false, ...config }, bots: { count: 3, skill: "medium" }, seed: 5 }); // prettier-ignore
   solo.run();
   return solo;
 };
@@ -62,34 +62,24 @@ describe("playing alone", () => {
   });
 
   it("falls back to the simulator's bots for a game without its own", () => {
-    const solo = new SoloGame({ def: toyGame, config: {}, bots: 2, level: "easy", seed: 1 });
+    const solo = new SoloGame({ def: toyGame, config: {}, bots: { count: 2, skill: "easy" }, seed: 1 });
     solo.run();
     const before = solo.getVersion();
     vi.advanceTimersByTime(5000);
     expect(solo.getVersion()).toBeGreaterThan(before);
     solo.stop();
   });
-
-  it("is only offered with options that exist", async () => {
-    for (const { id, solo } of listGames()) {
-      if (!solo) continue;
-      const { config } = await loadGame(id);
-      for (const key of [...(solo.show ?? []), ...Object.keys(solo.config ?? {}), ...Object.keys(solo.leaveOut ?? {})])
-        expect(config, `${id} has no option "${key}"`).toHaveProperty(key);
-    }
-  });
 });
 
-describe("practicing with a game's own bots", () => {
+describe("playing alone with a game's own bots", () => {
   /** Only what the person does is played here. Everything else has to happen by itself. */
   for (const id of ["half-plane-land-grab", "fake-equivalents"])
     it(`${id} runs from start to finish with nobody at the teacher's controls`, async () => {
       const def = await loadGame(id);
       const solo = new SoloGame({
         def,
-        config: { practice: true, autoAdvance: true, rounds: 2, bots: 3 },
-        bots: 0,
-        level: "medium",
+        config: { autoAdvance: true, rounds: 2 },
+        bots: { count: 3, skill: "medium" },
         seed: 3,
       });
       solo.run();
@@ -112,9 +102,8 @@ describe("practicing with a game's own bots", () => {
     const def = await loadGame("half-plane-land-grab");
     const solo = new SoloGame({
       def,
-      config: { practice: true, autoAdvance: true },
-      bots: 0,
-      level: "medium",
+      config: { autoAdvance: true },
+      bots: { count: 3, skill: "medium" },
       seed: 4,
     });
     solo.run();
@@ -129,7 +118,7 @@ describe("practicing with a game's own bots", () => {
 
   it("passes on what the game says to the person", async () => {
     const def = await loadGame("half-plane-land-grab");
-    const solo = new SoloGame({ def, config: { practice: true }, bots: 0, level: "medium", seed: 4 });
+    const solo = new SoloGame({ def, config: {}, bots: { count: 3, skill: "medium" }, seed: 4 });
     while (!solo.phase.choosing) solo.skip();
     const { claim } = def.botAction(solo.view, streamFor("me", 1)) as { claim: { planes: unknown[] } };
     solo.act({ type: "lock", round: 1, claim: { ...claim, planes: [claim.planes[0], claim.planes[0]] } });

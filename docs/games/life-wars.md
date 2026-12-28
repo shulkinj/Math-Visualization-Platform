@@ -15,9 +15,9 @@ Everyone has a small zone on one shared board. Each round, everyone secretly pla
 
 ### Before class
 
-1. Open `#/host` and pick **Life Wars**.
+1. Open `#/play`, choose **Life Wars**, and pick **With your class**.
 2. The usual settings are a good start. With 8 or more players, everyone is put into 4 teams, so the board has 4 colors to follow instead of 40.
-3. To try it alone, open it under **On your own** on the Play page, with 7 bots unless you change that.
+3. To try it alone, pick **On your own** and press **Play**. You play against 7 bots unless you change that. With a small class, add bots.
 
 ### During the game
 

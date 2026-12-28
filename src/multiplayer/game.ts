@@ -2,15 +2,17 @@
 import type { ComponentType } from "react";
 import type { TopicName } from "../core/topics";
 import type { ParamSchema, ParamValues } from "../core/types";
+import type { GenreName } from "./genres";
 
 export interface GameMeta {
   /** Must equal the folder name. Used in URLs. */
   id: string;
   title: string;
   blurb: string;
-  /** Where it goes on the Play page, which has the same subjects as Learn and Practice (core/topics.ts). */
+  /** What kind of game it is, best first (genres.ts). The first is where it goes on the Play page. */
+  genres: readonly [GenreName, ...GenreName[]];
+  /** Its math, for the Play page's search: a subject from core/topics.ts, and a few words on the card. */
   subject: TopicName;
-  /** What it's about, in a few words. */
   topic: string;
   minPlayers: number;
   /** The platform splits the class into pods of up to this many. Each pod plays its own copy of the game. */
@@ -18,17 +20,17 @@ export interface GameMeta {
   estimatedMinutes: number;
   /** The teacher may split the class into teams. Each player's `teamId` is then their team's name. */
   supportsTeams?: boolean;
-  /** Set this to let one person play against bots, with no room or server. Best along with `soloAction`. */
+  /** The two to four options that matter most. The setup page folds the others away. */
+  mainOptions: string[];
+  /** What's different for one person alone with bots. Every game can be played that way. */
   solo?: SoloSetup;
   /** Discussion questions the teacher can put on the screen. */
   debriefPrompts: string[];
 }
 
 export interface SoloSetup {
-  /** How many bots to suggest. */
-  bots: number;
-  /** Options to show up front. The others are folded away. */
-  show?: string[];
+  /** How many bots to suggest. Otherwise 3. */
+  bots?: number;
   /** Options that start out different from a class game. */
   config?: Record<string, unknown>;
   /** Choices of a select option that need a teacher. */
@@ -36,6 +38,8 @@ export interface SoloSetup {
 }
 
 export type BotLevel = "easy" | "medium" | "hard";
+/** What the setup page offers. In a mix, there are some of each. */
+export type BotSkill = BotLevel | "mixed";
 
 export interface GamePlayer {
   id: string;
@@ -89,16 +93,9 @@ export interface PhaseInfo {
   label: string;
   /** Game-clock time when the phase ends by itself, or null for no limit. A generous cap, never a race. */
   endsAt: number | null;
-  /** Set while players are choosing. Someone practicing alone can skip ahead in every other phase. */
+  /** Set while players are choosing. Someone playing alone can skip ahead in every other phase. */
   choosing?: boolean;
 }
-
-/**
- * A game with an on/off option called `practice` brings its own bots. With it on, one person can play in the
- * teacher's tab, with no room. If it also has an option called `autoAdvance`, that's turned on, so the game runs itself.
- */
-export const isPractice = (config: ParamSchema, values: Record<string, unknown>) =>
-  config.practice?.type === "boolean" && values.practice === true;
 
 /**
  * A game's rules. Everything here is pure: no Date.now(), Math.random(), timers, network or DOM.
@@ -112,7 +109,12 @@ export interface GameDefinition<
   HostView = unknown,
 > {
   meta: GameMeta;
-  /** Options the teacher sets before the game, in the same form as a visualization's params. */
+  /**
+   * Options set before the game, in the same form as a visualization's params. Three names are special:
+   * - `bots` (a number, 0 by default) and `botSkill` (mixed, novice, average or sharp) are for a game that brings its
+   *   own bots. The platform fills them in, and never shows them with the others. See bots.ts.
+   * - `autoAdvance` is for a game that waits for the teacher. It's always on for someone alone.
+   */
   config: S;
   /** The largest pod for these options, if it isn't always `meta.maxPlayersPerPod`. */
   podSize?(config: ParamValues<S>): number;
@@ -150,7 +152,7 @@ export interface GameDefinition<
   botAction(view: PlayerView, rng: () => number): Action | null;
   /**
    * How a bot plays against a person, or null to wait. Like `botAction`, but it should play sensibly and fit its
-   * level. It gets a student's view and nothing else, so it can't cheat. Without this, solo bots use `botAction`.
+   * level. It gets a student's view and nothing else, so it can't cheat. Without this, bots use `botAction`.
    */
   soloAction?(view: PlayerView, bot: { me: string; level: BotLevel; rng: () => number }): Action | null;
   /**

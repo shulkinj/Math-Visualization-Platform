@@ -2,10 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { Link, Route, Routes } from "react-router";
 import { SiteFooter } from "../../components/SiteFooter";
 import type { StudentAssignment, StudentHome } from "../../core/classApi";
+import { saveMine } from "../../core/nicknamePass";
 import { getHome, sendDeeds, signOut, type Problem } from "../api";
 import { tellOtherTabs, useSession } from "../useSession";
 import { plural, PROBLEMS, showTime } from "../words";
 import { Outbox } from "./outbox";
+import { Nickname } from "./Nickname";
 import { SignIn } from "./SignIn";
 import { Saving } from "./Saving";
 import { useOutbox } from "./useOutbox";
@@ -26,6 +28,8 @@ export function StudentApp() {
     if (!reply.ok) return setProblem(reply.problem);
     setProblem(null);
     setHome(reply.data);
+    // For games in this browser, which never ask who is signed in.
+    saveMine(reply.data.nickname.approved);
   }, []);
 
   const signedIn = state.is === "signed-in";
@@ -34,6 +38,12 @@ export function StudentApp() {
       if (signedIn) await load();
     })();
   }, [signedIn, load]);
+
+  // Nobody's nickname is left for the next person.
+  const signedOut = state.is === "problem" && (state.problem === "signed-out" || state.problem === "not-allowed");
+  useEffect(() => {
+    if (signedOut) saveMine(null);
+  }, [signedOut]);
 
   const id = home?.id ?? null;
   const outbox = useMemo(
@@ -75,8 +85,7 @@ export function StudentApp() {
   if (state.is === "loading") return loading;
   const working = home !== null && outbox !== null;
   if (state.is === "problem" && !working) {
-    if (state.problem === "signed-out" || state.problem === "not-allowed")
-      return <SignIn onSignedIn={() => void check()} />;
+    if (signedOut) return <SignIn onSignedIn={() => void check()} />;
     return <Trouble problem={state.problem} retry={() => void check()} />;
   }
   if (!working) return problem ? <Trouble problem={problem} retry={() => void load()} /> : loading;
@@ -101,11 +110,7 @@ export function StudentApp() {
       <Route
         path="*"
         element={
-          state.is === "problem" && (state.problem === "signed-out" || state.problem === "not-allowed") ? (
-            <SignIn onSignedIn={left} />
-          ) : (
-            <Home home={home} outbox={outbox} onLeft={left} reload={load} />
-          )
+          signedOut ? <SignIn onSignedIn={left} /> : <Home home={home} outbox={outbox} onLeft={left} reload={load} />
         }
       />
     </Routes>
@@ -164,7 +169,14 @@ function Home({
         <span className="spacer" />
         <Saving outbox={outbox} quiet />
         <span>
-          You're <b>Seat {home.seat}</b>
+          You're{" "}
+          {home.nickname.approved ? (
+            <>
+              <b>{home.nickname.approved.name}</b>, Seat {home.seat}
+            </>
+          ) : (
+            <b>Seat {home.seat}</b>
+          )}
         </span>
         <button onClick={() => (waiting ? setAsking(true) : void leave())}>Not you? Sign out</button>
       </header>
@@ -200,6 +212,7 @@ function Home({
             <List items={done} now={home.now} />
           </>
         )}
+        <Nickname nickname={home.nickname} reload={reload} />
       </main>
       <SiteFooter />
     </div>

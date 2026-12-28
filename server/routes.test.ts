@@ -14,6 +14,8 @@ async function world() {
   const set = await site.open(student, assignment);
   await site.ok(`/api/class/sets/${set.id}/deeds`, student, { deeds: [deed(set, 0)] });
 
+  await site.ok("/api/class/nickname", student, { nickname: "Nova" });
+
   const other = await site.classOf(ada, 2, "Period 5");
   const otherClass = await site.student(other.cards[0].code);
   const eve = await site.teacher("eve");
@@ -50,6 +52,7 @@ const GOOD: Record<string, (w: World) => { path: string; body?: unknown }> = {
     path: `/api/class/sets/${w.set.id}/deeds`,
     body: { deeds: [deed(w.set, 1)] },
   }),
+  "POST /api/class/nickname": () => ({ path: "/api/class/nickname", body: { nickname: "Comet" } }),
   "GET /api/teach/workspace": () => ({ path: "/api/teach/workspace" }),
   "POST /api/teach/classes": () => ({ path: "/api/teach/classes", body: settings }),
   "GET /api/teach/classes/:class": (w) => ({ path: `/api/teach/classes/${w.mine.id}` }),
@@ -65,6 +68,10 @@ const GOOD: Record<string, (w: World) => { path: string; body?: unknown }> = {
   "POST /api/teach/classes/:class/order": (w) => ({
     path: `/api/teach/classes/${w.mine.id}/order`,
     body: { seats: w.mine.seats.map((s) => s.id).reverse() },
+  }),
+  "POST /api/teach/classes/:class/nicknames": (w) => ({
+    path: `/api/teach/classes/${w.mine.id}/nicknames`,
+    body: { answers: [{ seat: w.mine.seats[0].id, nickname: "Nova", decision: "approve" }] },
   }),
   "POST /api/teach/classes/:class/export": (w) => ({
     path: `/api/teach/classes/${w.mine.id}/export`,
@@ -107,9 +114,17 @@ it("lists every route anyone can use, and tests every other one", () => {
 describe.each(guarded)("$name", ({ name, who, path }) => {
   const dump = (w: World) =>
     JSON.stringify(
-      ["classes", "enrollments", "identities", "assignments", "overrides", "practice_sets", "attempts", "users"].map(
-        (t) => w.site.raw.prepare(`SELECT * FROM ${t} ORDER BY 1, 2`).all(),
-      ),
+      [
+        "classes",
+        "enrollments",
+        "identities",
+        "assignments",
+        "overrides",
+        "practice_sets",
+        "attempts",
+        "users",
+        "nicknames",
+      ].map((t) => w.site.raw.prepare(`SELECT * FROM ${t} ORDER BY 1, 2`).all()),
     );
 
   it("works for the right person", async () => {
@@ -173,6 +188,10 @@ describe("mixing in someone else's ids", () => {
       [`/api/teach/classes/${w.mine.id}/cards`, { seats: [theirs] }],
       [`/api/teach/classes/${w.mine.id}/delete-seats`, { seats: [w.mine.seats[0].id, theirs] }],
       [`/api/teach/classes/${w.mine.id}/order`, { seats: [theirs] }],
+      [
+        `/api/teach/classes/${w.mine.id}/nicknames`,
+        { answers: [{ seat: theirs, nickname: "Nova", decision: "approve" }] },
+      ],
       ["/api/teach/assignments", homework([w.mine.id, w.eves.id])],
       ["/api/teach/assignments", homework([w.mine.id], { targets: [{ seat: theirs, mode: "avoid", level: 1 }] })],
       [`/api/teach/assignments/${w.assignment}`, { ...edit, targets: [{ seat: theirs, mode: "avoid", level: 1 }] }],

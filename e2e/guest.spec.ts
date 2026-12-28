@@ -73,7 +73,7 @@ for (const { name, site, signedIn } of [
     test("can host and join a game with a nickname", async ({ page, context }) => {
       const teacher = watch(page);
       await page.goto(`${site}/#/host/slope-snipers`);
-      await page.getByRole("button", { name: "Open lobby" }).click();
+      await page.getByRole("button", { name: "Open the room" }).click();
       const code = page.locator("text=/^[A-Z]{4}$/").first();
       await expect(code).toBeVisible();
 
@@ -94,7 +94,8 @@ for (const { name, site, signedIn } of [
     test("can play alone", async ({ page }) => {
       const seen = watch(page);
       await page.goto(`${site}/#/solo/slope-snipers`);
-      await expect(page.getByRole("button").first()).toBeVisible();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
       await page.waitForLoadState("networkidle");
       await seen.expectGuest(site);
     });

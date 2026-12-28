@@ -57,7 +57,7 @@ export interface Player {
   name: string;
   teamId?: string;
   bot?: true;
-  /** Practice bots only. */
+  /** The bots only. */
   skill?: Skill;
   /** Counts up from 0 and is never reused. It picks their shape and color. */
   seat: number;
@@ -173,7 +173,7 @@ export interface State {
   plan: RoundPlan[];
   /** For dealing challenges and for the bots, so they don't depend on when things happen. */
   seed: number;
-  /** When each practice bot will act next. */
+  /** When each bot will act next. */
   wake: Record<string, number>;
 }
 

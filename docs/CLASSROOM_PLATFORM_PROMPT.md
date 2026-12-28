@@ -3,12 +3,12 @@
 _Written 2026-12-24. To use it, start a Claude Code session in this repo, in plan mode, and send:_
 
 ```
-Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 0 only.
+Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
 ```
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
-**Status, 2026-12-28:** Phases 0 to 2 are built and on staging. Phase 3 is the next phase. [The site plan](CLASS_MODE_DECISIONS.md#the-site-plan-2026-12-28) came later, and wins wherever the two disagree. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2026-12-28:** Phases 0 to 2 are built and on staging. Phase 2.1 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
@@ -32,7 +32,7 @@ A student never has to send, submit or bring in results as a separate step in th
 
 Do **only the phase named in the request**. If none is named, ask which one. Before writing code:
 
-1. Read `SPEC.md`, `docs/PRIVACY.md`, `docs/GAME_DESIGN.md`, `docs/MULTIPLAYER.md`, `src/core/types.ts`, `src/core/share.ts`, `src/app/App.tsx`, `src/app/Viewer.tsx`, `relay/worker.ts` and `scripts/check-boundaries.mjs`.
+1. Read `SPEC.md` (section 7 is the design), `docs/PRIVACY.md`, `docs/GAME_DESIGN.md`, `docs/MULTIPLAYER.md`, `src/core/types.ts`, `src/core/share.ts`, `src/app/App.tsx`, `src/app/Viewer.tsx`, `relay/worker.ts` and `scripts/check-boundaries.mjs`.
 2. Run `git status`. If there is uncommitted work you didn't make, stop and ask the teacher to commit it first.
 3. Check that the earlier phases' "Done when" lists really hold.
 4. Present a plan and wait for approval.
@@ -43,15 +43,18 @@ This document records decisions already made. Follow them. If the code or a vend
 
 Guest use is a permanent feature, not a trial version of class mode.
 
-- Every existing URL keeps working with no login: `#/`, `#/v/:id`, `#/v/:id?s=…`, `#/host/:gameId?`, `#/play/:code?`. Links already sent to students must open exactly as before, so `SharePayload` v1 stays decodable forever.
-- Guest routes make **no** requests to `/api` or `/auth`, set no cookies and record nothing, even if the browser is also signed in to class mode.
+- Every existing URL keeps working with no login: `#/`, `#/v/:id`, `#/v/:id?s=…`, `#/practice`, `#/practice/:id`, `#/game/:gameId`, `#/host/:gameId?`, `#/solo/:gameId?`, `#/play`, `#/play/:code`, `#/privacy`. Links already sent to students must open exactly as before, so `SharePayload` v1 stays decodable forever.
+- **Visitors stay anonymous.** With nobody signed in, no page contacts `/api` or `/auth`, sets a cookie or records anything. Practice is open to everyone, and says throughout that a visitor's work isn't saved.
+- **Games, shared links (`?s=`) and exported files never use the sign-in,** even in a signed-in browser.
+- **What a student browses is never sent or recorded.** When someone is signed in, Learn and Practice may ask the class server one general question, "What's my homework and progress?" The request never names the page. Only assigned work and signed-in practice are saved.
+- Nothing is locked away by signing in or out. Learn, Practice and Play are the same site for everyone.
 - `npm run export` still makes one offline HTML file with no class-mode code in it.
 - A static build on a host with no server still runs every visualization.
 - Games still work with nicknames and no accounts, on Cloudflare and with `npm run relay:local`, which still writes nothing to disk. The relay still never stores names, moves or scores.
 - A visualization with no practice support needs no changes to keep working.
 - No third-party scripts, fonts, analytics or ads on any page. Sign-in uses a plain redirect, not a vendor's script.
 
-Phase 0 writes automated tests for these. They must pass in every later phase.
+Phase 0 wrote automated tests for these. They must pass in every later phase. Phase 2.1 changes one: today's tests expect no request at all in a signed-in browser.
 
 ## Decisions
 
@@ -65,7 +68,7 @@ Phase 0 writes automated tests for these. They must pass in every later phase.
 | Local shell | Only if the local edition is built: `npm run class:local`, serving the site, games and class mode on one port. `relay:local` stays as it is |
 | Test data | Only made-up students, except in production or, later, the local edition's data folder |
 | Client | New lazy-loaded `src/classroom/`. Leave it out of standalone builds the way `App.tsx` already leaves out `HostApp` and `PlayApp` |
-| Routes | `#/class` (student home), `#/class/a/:assignmentId` (do an assignment), `#/teach/…` (teacher). `#/take-home` comes only with the local edition |
+| Routes | `#/class` (My work), `#/class/a/:assignmentId` (do an assignment), `#/teach/…` (My classes and its pages). `#/take-home` comes only with the local edition |
 | No class server | On a site without one, `#/class` and `#/teach` explain that in a sentence |
 | Development | The Vite dev server proxies `/api` and `/auth` to `wrangler dev` with a local D1 database, as it does `/relay` to the local relay |
 
@@ -79,14 +82,15 @@ Extend `scripts/check-boundaries.mjs`, which today scans only `src/` and `relay/
 
 - Each answer is sent to the server when the student gives it. The server checks it, stores it, and only then does the page show "Saved". Finishing the last problem completes the assignment; there is no separate "send" step.
 - If the connection drops, the student keeps working. Unsent answers wait in that browser and go by themselves when it returns, or the next time that student signs in there. Show "Not saved yet: keep this page open" until they do, and warn before closing or signing out with unsent work.
-- Unsent answers on a shared computer are kept by seat, never shown to or sent as another student, and removed once saved.
+- Unsent answers on a shared computer are kept by seat, never shown to or sent as another student, and removed once saved. After 7 days they are cleared, whoever opens the site, and the student is warned of this while any are waiting.
 - Work can start on one device and continue on another.
 
 ### Names stay on the teacher's computer
 
-- The database knows "Period 2, Seat 12", never who that is. The server has no field for a name on a class-card seat, and refuses one if sent.
+- The database knows "Period 2, Seat 12", never who that is. The server has no field for a name on a class-card seat, and refuses one if sent. The exception is a nickname the student makes up (below).
 - The teacher types or pastes names on `#/teach`. They are kept in that browser and in a **roster file** the teacher saves on their computer. The page never uploads either. A test watches the network and proves it.
 - **Reconnect to the roster file.** Where the browser supports it (Chrome and Edge, through the File System Access API), remember which file the teacher chose and read it again when they sign in, so edits to it show up. The browser may ask for permission first, and only after a click: offer one "Reconnect roster" button, and use the saved copy until then. If the file and the saved copy differ, say so and let the teacher choose; never overwrite either silently. If the file was moved or deleted, keep the saved copy and say so. Other browsers use the saved copy, or the teacher opens the file.
+- **Nicknames are approved first.** _Built 2026-12-28._ A student can ask for a nickname on My work. Only they and their teacher see it until the teacher approves it. Then it shows on the student's page, and they can choose it in games. Refused ones are deleted. Games learn it from a random pass left in each browser, never from the sign-in: see `core/nicknamePass.ts`.
 - **Hide names when signed out.** Show names only during a teacher session. When it ends, by signing out, running out of time or in another tab, remove them from the page at once, including from open menus, print views and the page title. Pressing Back must not bring them back. The saved copy stays on the computer, so tell the teacher plainly that this doesn't replace locking it, and offer "Remove names from this browser" for a shared computer.
 - To use another computer, or after clearing the browser, the teacher opens the roster file again. Without it, everything still works and shows seat numbers.
 - Teacher pages and spreadsheets are put together in the teacher's browser, which joins names to seats there.
@@ -170,21 +174,26 @@ What each activity needs:
 | `flip-quest` | `makePredictItems`, `answerFor` in `core/numberline`: already seeded | Smallest job. **Do this first** |
 | `fractions-explorer` | `parseProblem`, `applyMove`, `isDone`, `answer`, `fewestMoves` in its `logic.ts` | Generator by topic and difficulty; replay moves |
 | `solving-inequalities` | As `solving-equations`, with a graph and stories | Built 2026-12-25 |
+| `how-many-answers` | Order of operations | Built 2026-12-26 |
 | `solving-equations` | `core/algebra`: moves, `status`, `shortestPath` | Generator; a JSON form of moves that can be replayed |
 | `tile-rectangles` | `findRectangles`, `checkLevel` in `core/tiles` | Generator, including impossible sets; check the final board or "can't be done" |
 | `visual-patterns` | `core/patterns`: `analyzeGrouping` and polynomials | A real pattern generator; only three patterns are built in |
 | `opposites-reciprocals` | `addJump`, `applyStretch`, `same` in its `logic.ts` | Generator for starting numbers; replay moves |
-| `sign-flip`, `function-explorer`, `linear-transformation` | None: these are for exploring | Assignable for **completion only**. Never feed mastery |
+| `sign-flip`, `function-explorer`, `linear-transformation` | None: these are for exploring | Assignable to **explore**: done or not done. Never feed mastery |
 
 "Fewest moves" is feedback, never part of a grade. A long correct path is correct, in every mode, "Shortest path" included. It is saved with a separate mark, `longWay`, which mastery uses (below).
 
 ### Assignments and extra credit
 
-- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved **in the page** by the existing `resolveParams` and `isLocked`; the server stores them with limits on size and shape only), a mode if the activity has modes, a level, number of problems, classes, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
+- **Any activity can be assigned:** to explore, as a practice set, or both in order. Exploring ends with "I'm done", which counts as done or not done, never as mastery.
+- **To anyone:** a whole class, some students, or one who was absent, with their own due date. Everyone else shows "Not assigned", never missing, and their grade isn't affected. Never ask or store why a student was chosen, and don't tell the student it's extra.
+- An assignment is an activity, its settings (the same `p`, `lock`, `hide` and `t` values a share link holds, resolved **in the page** by the existing `resolveParams` and `isLocked`; the server stores them with limits on size and shape only), a mode if the activity has modes, a level, number of problems, who it's for, open and due dates, late policy, and points. Add "Assign to a class" beside "Share with students"; don't replace sharing.
 - **Different work for different students:** one assignment can give chosen students another mode or level. Students see only their own, and nothing on their page says it is easier or harder.
 - Each student gets their own seed, so neighbours see different numbers. The teacher can choose one shared set instead.
 - Progress saves after every problem and resumes on another device. Submissions carry an idempotency key, survive a dropped connection, and are never counted twice.
 - **Extra credit:** once the required set is finished, "New practice set" makes a fresh one from a new seed. The teacher sets whether it's on, points per set, the accuracy needed, and a cap. Extra credit is stored and exported separately, and never lowers a grade.
+- **Receipts.** Saved work gets a short random number from the server, such as K7M-2QX. It says nothing about the student. Only that student and their teacher can look it up.
+- **Guest work can be added after signing in.** The server checks every answer again. It counts as practice, marked "done before signing in", and the teacher chooses whether it also counts as the homework. The student confirms it's theirs. Until then it stays in that one tab, for at most an hour.
 - The teacher can excuse a student, extend a date, reopen work or override a score. Overrides keep the original and are recorded in the audit log.
 
 ### Mastery and reports
@@ -200,19 +209,103 @@ What each activity needs:
   - The dates and problem counts are starting values, in one place, to adjust after real use.
 - Always show the evidence behind a level. Never display a bare percentage as if it were certain.
 - Record time on a problem only to help a teacher notice someone stuck. Never grade it, reward it, or show it to students.
-- **Teacher views:** class by assignment (done, in progress, not started); class by skill; one student's history with their actual work; and most common mistakes this week with who made them.
-- **Student view:** only their own work, worded as what to try next. No rankings or comparisons with classmates.
+- **Signed-in practice counts too,** not only homework. It feeds the same skills by the same rule.
+- **Standards.** A skill usually covers only part of a standard. For each standard, show its skills, and name the parts that no activity practices yet. Never call a standard Mastered while a part is missing. Where a gradebook needs one value for a standard, start with its lowest skill, and show "Not enough yet" if any skill lacks evidence. The teacher wants this left open: keep the rule in one small function, never store its result, and let a later phase offer each class a choice, such as the lowest, the most common or the average level.
+- The screens for teachers and students are in [The signed-in site](#the-signed-in-site). Students see only their own work, worded as what to try next. No rankings or comparisons with classmates.
 
 ### Student home and collectibles
 
-`#/class` shows what's due, what's finished, skill progress, coins, and the student's character.
+[My work](#the-signed-in-site) shows what's due, what's finished, skill progress, lunes, and the student's avatar.
 
-- Coins buy cosmetics for a character: colours, hats, trails, backgrounds, with rarity tiers and themed sets. Original SVG art in the site's palette. Don't copy Fortnite's or anyone else's characters, names or designs.
-- Coins come from finishing assignments, finishing extra sets, reaching mastery, and correcting earlier mistakes. Follow `docs/GAME_DESIGN.md`: **never reward raw speed**. Cap coins per activity per day, and give no coins for repeating a level already mastered.
+Decided by the teacher on 2026-12-28:
+
+- **Each student has a small avatar of their own,** drawn in the Moonrise style. It starts as the cat on the hill that every section page already has. Students dress it, upgrade it and change its scene: colors, hats, trails, the tree, the hills and what's in the sky. Other animals can come later. It appears on My work only, so nobody's choices show on a projector.
+- **Coins are little moons, called lunes.** A lune is the crescent in the site's symbol, Hippocrates' moon, and the coin is that crescent in buttercream. Skill levels are round moon phases with a name beside them, so draw the coin only as the lune, always beside a number, and never put the two in one row.
+
+- Lunes buy cosmetics for the avatar, with rarity tiers and themed sets. Original SVG art in the site's palette. Don't copy Fortnite's or anyone else's characters, names or designs.
+- Lunes come from finishing assignments and practice, finishing extra sets, reaching mastery, correcting earlier mistakes, and class games (below). Follow `docs/GAME_DESIGN.md`: **never reward raw speed**. Cap lunes per activity per day, and give no coins for repeating a level already mastered.
 - Balances come from an append-only ledger written by the server, with a unique key per earning event so nothing pays twice. Buying is one atomic operation that can't overdraw.
 - Never: real money, random boxes, countdown shops, lost streaks, trading, or public leaderboards. These are children, and the class is compulsory.
-- Coins never affect grades, and grades never affect what's for sale. The teacher can turn rewards off for a class.
-- Item names and character names come from a list. No free text from students.
+- **Class games pay lunes too, without the game learning who anyone is.** Everyone who finishes gets some, and winners a little more, up to a daily cap, so nobody has to win to keep up.
+  1. When a signed-in teacher's game ends, the teacher's browser asks the class server for one-time codes: one for each player, each worth a set amount.
+  2. Each player's own screen shows their code. Bots get none.
+  3. The student enters it on My work, for that teacher's class only, by the end of the day. It works once.
+
+  The relay and the game still know only nicknames. The server learns that a seat used a code, not which nickname it had or whether it won, beyond the amount. Students could trade codes, which the cap keeps small. Games against bots alone pay nothing, because the result comes from the student's own browser and could be faked.
+- Lunes never affect grades, and grades never affect what's for sale. The teacher can turn rewards off for a class.
+- Item names and character names come from a list. The only free text from students is a nickname, which the teacher approves first.
+
+### The signed-in site
+
+Signing in adds one page to the site and small marks to the pages already there. It never opens a separate site. Everything follows Moonrise (`SPEC.md`, section 7).
+
+**The same bar everywhere.** Today the student and teacher pages have headers of their own, and the student page has no moon. Both get the shared top bar: moon, Learn, Practice, Play, then **My work** or **My classes**. On the right are the student's seat with "Not you? Sign out", or the teacher's "Sign out". On a phone the fourth section joins the bar at the bottom.
+
+**How it looks**
+
+- Working pages are plain: night purple, flat cards, no moving picture. Students see arched cards, because they are choosing something to do. Teachers see tables.
+- Colors keep their jobs. Peach is the one thing to press next, so only the soonest homework has a solid button. Green means right or done, with a tick. Red means "not yet" on an answer, and is never used for a student, a level or a late date. Buttercream marks something worth noticing.
+- **A skill level is a moon phase with its name beside it:** a thin outline for Not enough yet, a crescent for Still learning, a half for Getting there, a full moon for Mastered. All are buttercream, so nothing depends on telling colors apart, and a low level doesn't look like a wrong answer. A due recheck is a full moon with a dotted ring.
+- No red-to-green grids, no percentages as levels, no countdowns.
+
+#### Students: My work (`#/class`)
+
+| Part | What it shows | Phase |
+|---|---|---|
+| **To do** | An arched card for each, soonest first: the activity's picture, title, due date, "2 of 6 done", and Start or Carry on | 2.1 |
+| **Done** | A short list: title, when, the result in the form the teacher's gradebook uses, and the receipt. Opens the work itself | 2.1, receipts 2.3 |
+| **Try next** | Up to three skills, each with the reason and a button: "You get these right. Now look for shorter ways." Prerequisites come first | 3 |
+| **My skills** | Every skill practiced so far, by topic: moon, level, and evidence in words, such as "6 of your last 8 right first time". Opens the problems behind it | 3 |
+| **My avatar** | The student's avatar and its hill, with their lunes and the shop behind it. Gone if the teacher turns rewards off | 4 |
+
+- After signing in, students go back to what they were doing. From the sign-in button they land on My work.
+- **Cards in Learn and Practice show the student's own progress:** "Due Friday", "4 of 6 done", or "Done" with a tick. At most one mark a card, homework first.
+- **A practice set says where the work goes.** A visitor sees "Practicing as a guest: not saved". A signed-in student sees "Saved". The words on the Practice page change to match.
+- If a set matches homework that's due, say so and offer to do that instead.
+- A recheck appears inside homework as "A look back", not as a test.
+- An empty To do says "Nothing due" and offers something to explore.
+
+#### Teachers: My classes (`#/teach`)
+
+- **My classes** has a card for each class: students, what's due next, how many have finished it, and "3 things to look at".
+- **A class** has five tabs. Homework, Students and Settings exist. Phase 3 adds the other two.
+
+| Tab | What it shows | Phase |
+|---|---|---|
+| **Homework** | The grid of students and assignments in words: Done, Late, 4 of 6, Not started, Missing, Excused, Not assigned. A cell opens the work, when it was started and finished, and its receipt | Built. Not assigned 2.2, receipts 2.3 |
+| **Skills** | Students down the side, skills across the top as moons, grouped by topic or by standard. A cell opens the evidence: the last 8 problems and the student's steps. A line below counts each level | 3 |
+| **Reteach** | This week's most common mistakes, in words, with a real problem and how many students made each. Then skills many are stuck on, and rechecks that need another look. Each has "Assign practice to these students" | 3 |
+| **Students** | Seats, cards and names. Opens one student's page: homework, skills and actual work, which prints as a report for a family that asks | Built. Report 3 |
+| **Settings** | Gradebook form, last day, rechecks on or off, rewards on or off | Built. Switches 3 and 4 |
+
+- **Grades** stay in the form the teacher chose: done or not done, points, percent, or, from Phase 3, standards. The grid, the student's Done list and the spreadsheet use one function, so they can't disagree. Mastery never changes a homework grade.
+- **Assign** is a button on every Learn and Practice card and beside every activity. It opens one page with three short parts: _what_ (explore, practice set, or both), _who_ (classes, or some students), and _when and how it counts_. "Try it yourself" and "Assign" stay in view.
+- **"Give to a student who missed it"** is on each assignment, and asks only for the student and a new due date.
+- **For projecting:** student names never appear on Learn, Practice or Play. A **Hide names** switch on class pages shows seats instead, and stays on until it's turned off.
+- **View as a student** shows My work with made-up homework.
+- Tables keep their first column and header row in view, work by keyboard, and scroll sideways on a phone.
+
+#### Games
+
+Games stay outside class mode: nicknames only, never assigned, never part of mastery, and never using a student's sign-in. In Phase 4 a class game can end with a code for [lunes](#student-home-and-collectibles). Teachers use the same page for each game as everyone else. See [how a game's page works](MULTIPLAYER.md#play-against-bots).
+
+#### How a page knows who is signed in
+
+- Signing in sets a second cookie that scripts can read. It holds only the time the sign-in ends. Without it, or after that time, pages contact nobody. Signing out and closing the browser remove it.
+- With it, Learn and Practice fetch the student's homework and progress once, then again after work is saved. The request is the same whatever page it comes from. If it fails, the pages work as they do for a visitor.
+- Class code still loads only when needed, so visitors never download it.
+
+#### What the database needs
+
+Found by comparing the plan with the tables from Phase 2. Change these with new migrations, before any real student's work exists.
+
+| Now | Needed for | Change |
+|---|---|---|
+| `practice_sets` must belong to an assignment | Signed-in practice, and guest work added later (2.1, 2.3) | Allow a set with no assignment. Record its activity, and where it came from: homework, practice or guest |
+| `assignment_targets` only changes the level for some students. Everyone in the class still gets the assignment | Assigning to some students (2.2) | Record on the assignment whether it's for the class or only those listed, and allow a due date for each student |
+| `assignments` must have a level and a number of problems | Assigning something to explore (2.2) | Record what is assigned: explore, practice or both. Save "I'm done" and its time |
+| No receipts | Receipts (2.3) | A random number on each finished set and exploration, unique in the school |
+| Attempts store the skill, mode, first try, hints, long way and time | Mastery (3) | Nothing. Levels are worked out from attempts. Store only the dates of rechecks |
 
 ### Sign-in and classes
 
@@ -241,8 +334,8 @@ Every table except the shared catalogues has a `tenant_id` (the school or, for n
 | Group | Tables |
 |---|---|
 | Who | `tenants`, `users` (random id, role), `identities` (provider + subject → user), `profiles` (display name; encrypted online), `sessions` (hashed token) |
-| Classes | `classes`, `enrollments`, `class_teachers` |
-| Work | `assignments`, `assignment_targets`, `practice_sets` (seed and stored problems), `attempts`, `overrides` |
+| Classes | `classes`, `enrollments`, `class_teachers`, `nicknames` |
+| Work | _Phases 2.1 to 2.3 change three things here: see [What the database needs](#what-the-database-needs)._ `assignments`, `assignment_targets`, `practice_sets` (seed and stored problems), `attempts`, `overrides` |
 | Rewards | `coin_ledger`, `owned_items`, `equipped_items` |
 | Google | `connections` (encrypted tokens), `export_jobs`, `external_links` (our id → Google's id) |
 | Safety | `audit_log`, `deletions` |
@@ -321,13 +414,22 @@ _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of th
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built and published to staging 2026-12-26._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
-**Phase 3: Mastery and reports.** Mastery function, rechecking, teacher views, student home, and the Skills and Common mistakes tabs.
+**Phase 2.1: Signed in everywhere.** The shared top bar on every signed-in page, My work (To do and Done), My classes, progress on cards, practice that saves when signed in, the sign-in-ends cookie, and the new privacy wording.
+_Done when:_ a signed-in student can use all three sections and return to what they were doing; tests show that visitors, games and shared links still contact nobody, and that no request says what a student is looking at; and `docs/PRIVACY.md` matches.
+
+**Phase 2.2: Assign anything, to anyone.** Exploring as an assignment, "I'm done", some students or one, "Give to a student who missed it", and Assign on every card.
+_Done when:_ an absent student can get one lesson; nobody else sees it or is marked missing; and spreadsheets show "Not assigned".
+
+**Phase 2.3: Nothing gets lost.** Receipts, matching a set to homework that's due, adding guest work, and clearing old unsent answers.
+_Done when:_ each of these has a passing test: a dropped connection, a sign-in that ran out, a page closed too soon, a student who wasn't signed in, the right activity done outside the homework, and a student and teacher who disagree about whether it was done.
+
+**Phase 3: Mastery and reports.** Mastery function, rechecking, Try next and My skills, the Skills and Reteach tabs, the one-student report, grading by standards, and the Skills and Common mistakes tabs of the spreadsheet.
 _Done when:_ mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
 
-**Phase 4: Collectibles.** Ledger, shop, character, at least 20 items, teacher switch.
+**Phase 4: Collectibles.** Lunes and their ledger, codes from class games, shop, the avatar and its hill, at least 20 items, teacher switch.
 _Done when:_ simultaneous earning and buying can't double-pay or overdraw, and everything works by keyboard and with reduced motion.
 
-**Phase 5: Remaining activities.** Practice files for `tile-rectangles`, `visual-patterns` and `opposites-reciprocals`; completion for the exploring ones.
+**Phase 5: Remaining activities.** Practice files for `tile-rectangles`, `opposites-reciprocals` and `visual-patterns`, in that order. It doesn't depend on phases 2.1 to 4, so it can go alongside them.
 _Done when:_ each new one meets Phase 1's tests.
 
 **Phase 6 (optional): Google.** Google sign-in with encrypted names, then Sheets, then Classroom draft grades.
@@ -372,6 +474,7 @@ Only when Phase 7 begins:
 
 ## How to work
 
+- Follow the Moonrise design and its color jobs (`SPEC.md`, section 7). Red text goes only on night or card backgrounds: on the hills its contrast is 4.1 to 1, under the 4.5 that WCAG AA asks for.
 - Match the existing code: small pure functions with tests, comments that explain why, plain wording for teachers and students.
 - Every phase ends with `npm test`, `npm run lint`, `npm run build`, `npm run test:worker` and `npm run test:e2e` passing, then a check in a real browser at Chromebook size (1366 × 768) and phone size.
 - Update `README.md`, `SPEC.md` and `docs/PRIVACY.md` in the same change as the behaviour they describe. `docs/PRIVACY.md` currently promises no accounts; it must keep describing guest mode accurately and cover class mode separately.

@@ -20,11 +20,12 @@ const MOST_EXTRA_SETS = 50;
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export async function homeFor(data: StudentData, now: number): Promise<StudentHome> {
-  const { seat, classLabel, assignments, overrides, sets } = await data.home();
+  const { seat, classLabel, nickname, assignments, overrides, sets } = await data.home();
   return {
     id: data.id,
     seat,
     classLabel,
+    nickname,
     now,
     assignments: assignments.map((a) => {
       const o = overrides.find((x) => x.assignment === a.id);

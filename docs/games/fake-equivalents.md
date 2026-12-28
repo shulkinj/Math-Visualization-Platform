@@ -16,9 +16,9 @@ Everyone sees one expression, like `3(x − 2)`, and writes a fake: something th
 
 ### Before class
 
-1. Open `#/host` and pick **Fake Equivalents**.
+1. Open `#/play`, choose **Fake Equivalents**, and pick **With your class**.
 2. Set the rounds, difficulty, topics and biggest voting group. The other options are fine as they are.
-3. To try it alone, turn on **Practice with bots** and press **Play**. You play as a student in the same tab.
+3. To try it alone, pick **On your own** and press **Play**. You play as a student in the same tab. With a small class, add bots.
 
 ### During the game
 
@@ -49,7 +49,7 @@ The game ends with a look back: the most believable fake, the mistakes that fool
 
 ## Spice: adding twists
 
-The plain game needs no twists. When a class knows it well, choose a **Spice** in the setup. The list of rounds at the bottom of the setup shows what each round will have, with anything new filled in.
+The plain game needs no twists. When a class knows it well, choose a **Spice** in the setup. The list of rounds under the options shows what each round will have, with anything new filled in.
 
 | Spice  | What it adds                                                                                           | Rounds needed |
 | ------ | ------------------------------------------------------------------------------------------------------ | ------------- |

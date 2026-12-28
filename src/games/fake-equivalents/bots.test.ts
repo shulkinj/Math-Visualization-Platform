@@ -62,7 +62,7 @@ describe("bots", () => {
         expect(thinkMs(skill, false, mulberry32(seed))).toBeGreaterThan(800);
       }
     // In a real practice game, on the game's own clock.
-    const t = new Table({ players: 1, config: { practice: true, bots: 12 } }).to("write");
+    const t = new Table({ players: 1, config: { bots: 12 } }).to("write");
     const doneAt = () => t.host.tiles.filter((x) => x.bot && x.status !== "thinking").length;
     for (let i = 0; i < 8; i++) t.wait(250);
     expect(doneAt()).toBe(0);
@@ -75,7 +75,7 @@ describe("bots", () => {
   });
   it("can fill a practice game with every twist, and never take a student's place", () => {
     for (const spice of ["mild", "medium", "hot"]) {
-      const t = new Table({ players: 1, config: { practice: true, bots: 12, spice, rounds: 6 } });
+      const t = new Table({ players: 1, config: { bots: 12, spice, rounds: 6 } });
       expect(t.state.players.filter((p) => p.bot)).toHaveLength(12);
       expect(t.state.players.filter((p) => p.bot).every((p) => /^bot-\d+$/.test(p.id) && p.name.startsWith("Bot "))).toBe(true); // prettier-ignore
       const written = new Set<number>();

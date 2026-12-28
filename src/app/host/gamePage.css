@@ -1,0 +1,55 @@
+/* A game's page: what it is, who's playing, the options, and one button that stays in view. */
+.game-page { max-width: 980px; margin: 0 auto; padding: 0.8rem 1.5rem 0; }
+.game-back { display: inline-block; padding: 0.3rem 0; }
+.game-top { display: flex; align-items: center; gap: 1.6rem; margin: 0.3rem 0 1rem; }
+.game-picture { flex: 0 0 236px; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg); border: 1px solid var(--border); border-radius: 100px 100px var(--r-l) var(--r-l); }
+.game-picture svg { display: block; width: 100%; height: 100%; }
+.game-top h1 { margin: 0 0 0.3rem; font-weight: normal; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.1; }
+.game-top p { margin: 0 0 0.3rem; line-height: 1.4; }
+
+/* ---- The switch ---- */
+.game-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 20px; }
+.game-ways label { position: relative; display: flex; flex-direction: column; gap: 0.15rem; padding: 0.75rem 1.1rem; border: 2px solid transparent; border-radius: 15px; text-align: center; cursor: pointer; }
+.game-ways strong { font-family: var(--font-title); font-weight: normal; font-size: 1.45rem; line-height: 1.2; }
+.game-ways span { color: var(--fg-dim); font-size: 0.92rem; line-height: 1.3; }
+.game-ways input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.game-ways label:hover { border-color: var(--border); }
+.game-ways label:has(:checked) { background: var(--blue-fill); border-color: var(--cyan); }
+.game-ways label:has(:checked) strong { color: var(--cyan); }
+.game-ways label:has(:checked)::after { content: "✓"; position: absolute; top: 0.45rem; right: 0.8rem; color: var(--cyan); font-weight: 700; }
+.game-ways label:has(:focus-visible) { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* ---- Options ---- */
+.game-options { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem; margin-top: 1rem; }
+.game-options .mp-panel { margin: 0; min-width: 0; }
+.game-options h2 { font-weight: normal; font-size: 1.15rem; margin: 0 0 0.6rem; }
+.game-options [role="group"] { margin-bottom: 0.9rem; }
+.game-options .mp-timeline { position: static; padding: 0; }
+.mp-more summary { padding: 0.6rem 0; cursor: pointer; }
+.game-page :is(button, select) { min-height: 44px; }
+.game-page :is(button, select, a, summary, input[type="range"], input[type="checkbox"], input[type="text"]):focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* ---- The button. It stays at the bottom of the window however long the options are. ---- */
+.game-go { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin-top: 1rem; padding: 0.7rem 0; background: var(--bg); border-top: 1px solid var(--border); }
+.game-go > .mp-banner { flex-basis: 100%; margin: 0; }
+
+@media (max-width: 700px) {
+  .game-options { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .game-page { padding: 0.4rem 1rem 0; }
+  .game-top { gap: 0.9rem; align-items: flex-start; }
+  .game-picture { flex-basis: 104px; aspect-ratio: 1; border-radius: 52px 52px var(--r-l) var(--r-l); }
+  .game-ways label { padding: 0.65rem 0.2rem; }
+  .game-ways strong { font-size: 1.02rem; }
+  .game-ways label:has(:checked)::after { top: auto; bottom: 0.1rem; right: 0.5rem; font-size: 0.9rem; }
+  .game-ways span { font-size: 0.82rem; }
+  /* Above Learn, Practice and Play. */
+  .game-go { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .game-go .mp-big { flex: 1 0 100%; }
+  .game-go > .hint { font-size: 0.8rem; }
+}
+/* On its side, a phone has too little height for anything to stay. */
+@media (max-height: 500px) {
+  .game-go { position: static; }
+}

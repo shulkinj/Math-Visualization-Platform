@@ -34,26 +34,25 @@ test("every practice set and game is one click from its section, and the subject
   await page.getByRole("button", { name: /^Calculus/ }).click();
   await expect(page.getByRole("status")).toHaveText(/No practice sets yet in Calculus/);
   await page.getByRole("button", { name: "Show all" }).click();
-  // Logic has only games, so it's a subject on Play and nowhere else.
-  const logic = page.getByRole("button", { name: /^Logic/ });
-  await expect(logic).toBeHidden();
 
   await nav(page, "Play").click();
-  await logic.click();
-  await expect(card(page, "/host/life-wars")).toBeVisible();
-  await expect(card(page, "/host/slope-snipers")).toBeHidden();
-  await nav(page, "Learn").click();
-  await expect(logic).toBeHidden();
-  await expect(page.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
-  await nav(page, "Play").click();
-  await page.getByRole("button", { name: /^All/ }).click();
   await expect(nav(page, "Play")).toHaveAttribute("aria-current", "page");
-  for (const id of games) await expect(card(page, `/host/${id}`)).toContainText(/students.*min.*Host/);
-  await expect(card(page, "/solo/slope-snipers")).toContainText("Play alone");
+  // Its filters are kinds of games, so the subject stays behind. One card and one button for each game.
+  await expect(page.getByRole("button", { name: /^(Algebra|Calculus)/ })).toHaveCount(0);
+  await expect(page.locator("a.activity")).toHaveCount(games.length);
+  for (const id of games) await expect(card(page, `/game/${id}`)).toContainText(/min\s*Play$/);
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await seen.expectGuest(LOCAL_SITE);
+});
+
+test("the moon in the corner leads home from everywhere", async ({ page }) => {
+  for (const path of ["/practice", "/play", "/v/flip-quest", "/privacy"]) {
+    await page.goto(`${LOCAL_SITE}/#${path}`);
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Learn" })).toBeVisible();
+  }
 });
 
 test("the way back leads to the same spot in the list, and a section opens at its top", async ({ page }) => {

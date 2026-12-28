@@ -1,5 +1,5 @@
 /**
- * `npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--<option> <value>]`, such as `--rounds 8`
+ * `npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--bots 3] [--<option> <value>]`, such as `--rounds 8`
  *
  * Any of the game's own options can be set by name. A game with a `ruleset` option plays each ruleset in
  * turn, unless you name one.
@@ -59,7 +59,7 @@ export async function main(_root: string, args: string[]) {
   const id = args[0] ?? "";
   if (!listGames().some((g) => g.id === id)) {
     console.error(
-      `Usage: npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--<option> <value>]\nGames: ${listGames()
+      `Usage: npm run sim -- <gameId> [--players 30] [--seed 1] [--teams 4] [--bots 3] [--<option> <value>]\nGames: ${listGames()
         .map((g) => g.id)
         .join(", ")}`,
     );
@@ -72,12 +72,15 @@ export async function main(_root: string, args: string[]) {
 
   const teams = args.includes("--teams") ? option("teams", 0) : 0;
 
+  // Bots that fill empty seats, besides the students, which are played by bots here too.
+  const fillers = args.includes("--bots") ? option("bots", 0) : 0;
+
   const def: AnyGame = await loadGame(id);
   const own = await sims[`../src/games/${id}/sim.ts`]?.();
   const games = own ? option("games", 20) : 0;
   const skill = own && args.includes("--skill") ? args[args.indexOf("--skill") + 1] : undefined;
   check(!skill || own?.SKILL_NAMES.includes(skill), `--skill can be ${own?.SKILL_NAMES.join(", ")}`);
-  const known = ["players", "seed", "teams", ...(own ? ["games", "skill"] : [])];
+  const known = ["players", "seed", "teams", "bots", ...(own ? ["games", "skill"] : [])];
   check(!teams || def.meta.supportsTeams, `${def.meta.title} has no teams`);
   const schema = def.config as ParamSchema;
   const config: Record<string, unknown> = {};
@@ -94,7 +97,7 @@ export async function main(_root: string, args: string[]) {
   const play = (seat: number) =>
     own ? own.botFor(seat, seed, skill) : (view: unknown, rng: () => number) => def.botAction(view, rng) as unknown;
   for (const r of rulesets)
-    await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r }, teams, play);
+    await simulate(def, players, seed, r === null ? config : { ...config, ruleset: r }, teams, fillers, play);
   if (own) console.log(`\n${own.describe(own.runGames({ players, seed, skill, config, teams }, games))}`);
 }
 
@@ -104,6 +107,7 @@ async function simulate(
   seed: number,
   config: Record<string, unknown>,
   teams: number,
+  fillers: number,
   play: (seat: number) => (view: unknown, rng: () => number) => unknown,
 ) {
   const relay = await startNodeRelay({ port: 0, host: "127.0.0.1" });
@@ -165,8 +169,8 @@ async function simulate(
       });
     });
 
-    host.start(def, config, teams);
-    const pods = host.game!.pods.map((p) => p.players.length);
+    host.start(def, config, teams, { count: fillers, skill: "mixed" });
+    const pods = host.game!.pods.map((p) => p.players.length + (p.bots?.length ?? 0));
     let lastStep = -1;
     let lastMove = Date.now();
     while (host.stage !== "end") {

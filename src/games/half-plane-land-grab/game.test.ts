@@ -205,7 +205,7 @@ describe("secrets", () => {
 
 describe("teams", () => {
   it("of a chosen size include the bots, share land, and add up", () => {
-    const t = new Table({ players: 1, config: { teamSize: "5", practice: true, bots: 9 } }).to("plan");
+    const t = new Table({ players: 1, config: { teamSize: "5", bots: 9 } }).to("plan");
     expect(t.state.groups.map((g) => g.team)).toEqual(["Comets", "Foxes"]);
     expect([0, 1].map((g) => t.state.players.filter((p) => p.group === g).length)).toEqual([5, 5]);
     expect(scoreList(t.state)).toEqual([45, 45]);
@@ -216,7 +216,7 @@ describe("teams", () => {
     expect(t.state.players.filter((p) => p.group === 0).reduce((n, p) => n + p.worth, 0)).toBe(scoreList(t.state)[0]);
   });
   it("one team of students still gets rivals", () => {
-    const t = new Table({ players: 1, teams: ["Owls"], config: { practice: true, bots: 5 } });
+    const t = new Table({ players: 1, teams: ["Owls"], config: { bots: 5 } });
     expect(t.state.groups.map((g) => g.team)).toEqual(["Owls", "Comets"]);
   });
   it("someone late joins their team's side of the map", () => {

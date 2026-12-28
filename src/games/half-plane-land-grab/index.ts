@@ -140,8 +140,7 @@ export default defineGame({
       default: false,
       hint: "Off, you press a button after looking at the map together.",
     },
-    practice: { type: "boolean", label: "Practice with bots", default: false, hint: "Try the game without a class." },
-    bots: { type: "number", label: "Bots", default: 7, min: 1, max: MAX_BOTS, step: 1 },
+    bots: { type: "number", label: "Bots", default: 0, min: 0, max: MAX_BOTS, step: 1 },
     botSkill: {
       type: "select",
       label: "Bots' skill",
@@ -155,15 +154,14 @@ export default defineGame({
     (CUSTOM.includes(key) && c.spice !== "custom") ||
     (["zonesStart", "bands"].includes(key) && !(c.spice === "custom" && c.zones)) ||
     (key === "wedgeStart" && !(c.spice === "custom" && c.wedge)) ||
-    (key === "zoneDisplay" && (c.spice === "none" || (c.spice === "custom" && !c.zones))) ||
-    (!c.practice && (key === "bots" || key === "botSkill")),
+    (key === "zoneDisplay" && (c.spice === "none" || (c.spice === "custom" && !c.zones))),
   problemWith(key, option, { rounds }) {
     const least = key === "spice" ? spiceNeeds(option as Spice, rounds) : null;
     return least === null ? null : `needs ${least} rounds`;
   },
   timeline: (config) => timelineOf(config),
   setupNotes(config, players) {
-    const total = players + (config.practice ? config.bots : 0);
+    const total = players + config.bots;
     // Before anyone has joined, there's no telling how crowded it will be.
     const each = config.arenaMode === "pods" ? Math.min(POD, total) : total;
     const lasts = Number.isFinite(each) && each > 1 ? roundsOfLand(each, sizeOf(config, each), config.reach) : null;
@@ -174,13 +172,13 @@ export default defineGame({
             `With ${each} players, most of the land could be gone after about ${lasts === 1 ? "1 round" : `${lasts} rounds`} of ${config.rounds}. For a longer land grab, choose a roomy map, less reach, or fewer rounds.`,
           ]
         : []),
-      ...(total < 2 ? ["There's nobody to compete with yet. Turn on Practice with bots to try it alone."] : []),
+      ...(total < 2 ? ["There's nobody to compete with yet. Add a bot or two, or wait for someone to join."] : []),
     ];
   },
 
   init({ config, players, now, rng }): State {
     const seed = Math.floor(rng() * 2 ** 32);
-    const count = config.practice ? Math.min(config.bots, MAX_SEATS - players.length) : 0;
+    const count = Math.min(config.bots, MAX_SEATS - players.length);
     const bots = Array.from({ length: Math.max(0, count) }, (_, i) => ({
       ...botNamed(i),
       bot: true as const,

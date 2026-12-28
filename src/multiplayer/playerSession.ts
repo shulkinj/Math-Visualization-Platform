@@ -16,7 +16,7 @@ export class PlayerSession {
   private clockAt = { clock: 0, received: 0 };
   /** The last view, to put changes on top of. */
   private lastView: { n: number; view: Record<string, unknown> } | null = null;
-  private wantedName: string | null = null;
+  private wanted: { name: string; pass?: string } | null = null;
   private version = 0;
   private readonly listeners = new Set<() => void>();
   private readonly now: () => number;
@@ -41,9 +41,10 @@ export class PlayerSession {
   };
   getVersion = () => this.version;
 
-  submitName(name: string) {
-    this.wantedName = name;
-    this.send({ k: "name", name });
+  /** Ask to be called this. `pass` shows that it's a nickname the teacher approved. */
+  submitName(name: string, pass?: string) {
+    this.wanted = { name, ...(pass !== undefined && { pass }) };
+    this.send({ k: "name", ...this.wanted });
   }
 
   act = (action: unknown) => this.send({ k: "act", a: action });
@@ -83,7 +84,7 @@ export class PlayerSession {
       this.state = state;
       this.clockAt = { clock: m.clock, received: this.now() };
       // If our old seat was given away while we were offline, sit back down under the same name.
-      if (hadName && !m.s.name && this.wantedName) this.send({ k: "name", name: this.wantedName });
+      if (hadName && !m.s.name && this.wanted) this.send({ k: "name", ...this.wanted });
     }
     this.notify();
   }

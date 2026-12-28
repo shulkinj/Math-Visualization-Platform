@@ -4,13 +4,15 @@ export default defineGameMeta({
   id: "slope-snipers",
   title: "Slope Snipers",
   blurb: "Aim one straight line from your base with rise and run. Hit targets nobody else hits.",
+  genres: ["Battle", "Deduction"],
   subject: "Algebra",
   topic: "Linear Functions",
   minPlayers: 2,
   maxPlayersPerPod: 6,
   estimatedMinutes: 15,
+  mainOptions: ["ruleset", "rounds", "volleys", "timer"],
   // Nobody else is waiting, so there's no need for a timer. Only a teacher can start the "host" storms.
-  solo: { bots: 3, show: ["ruleset"], config: { timer: "off" }, leaveOut: { events: ["host"] } },
+  solo: { bots: 3, config: { timer: "off" }, leaveOut: { events: ["host"] } },
   debriefPrompts: [
     "Why were some targets destroyed?",
     "How did you decide which line to risk?",

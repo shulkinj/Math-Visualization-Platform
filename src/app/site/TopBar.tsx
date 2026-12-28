@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { HomeLink } from "../../components/HomeLink";
 import { CLASS_MODE } from "../common";
 import "./site.css";
 
@@ -21,9 +22,7 @@ const SECTIONS: { name: SectionName; label: string; to: string; icon: ReactNode 
 export function TopBar({ section }: { section: SectionName | null }) {
   return (
     <header className="site-bar">
-      <Link to="/" className="site-name">
-        Math Visualizations
-      </Link>
+      <HomeLink />
       <nav className="site-nav" aria-label="Sections">
         {SECTIONS.map(({ name, label, to, icon }) => (
           <Link key={name} to={to} aria-current={name === section ? "page" : undefined}>

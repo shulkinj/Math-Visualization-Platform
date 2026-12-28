@@ -28,8 +28,6 @@ export const LIMITS = {
   staleSeatMs: 60_000,
 } as const;
 
-export const NAME_LENGTH = { min: 2, max: 16 } as const;
-
 // ---------- Room codes ----------
 
 /** No vowels (and no Y or L), so a code can't spell a word or be misread. */

@@ -1,7 +1,9 @@
 /**
  * What class mode's pages and its server say to each other. Types only, so the pages never import server code.
- * Students are seats: nothing here carries a student's name, in either direction.
+ * Students are seats: nothing here carries a student's name, in either direction. A nickname a student makes up is the
+ * one exception, and only the student and their teacher get it until the teacher approves it.
  */
+import type { NicknamePass } from "./nickname";
 import type { Attempt } from "./practice/session";
 import type { Checked } from "./practice/types";
 
@@ -37,7 +39,11 @@ export interface ClassError {
     /** Homework that isn't open yet, or has closed. */
     | "closed"
     /** A setting that can't change once students have started. */
-    | "started";
+    | "started"
+    /** Not a nickname anyone may have, such as a rude word. */
+    | "bad-nickname"
+    /** Someone else in the class has it. */
+    | "nickname-taken";
 }
 
 // ---------- Classes ----------
@@ -56,17 +62,42 @@ export interface ClassSettings {
 export interface ClassInfo extends ClassSettings {
   id: string;
   seats: number;
+  /** How many nicknames are waiting for the teacher. */
+  waiting: number;
 }
 
 export interface Workspace {
   id: string;
   createdAt: number;
   classes: ClassInfo[];
+  /** Every approved nickname, for this teacher's games. Which seats they belong to isn't said. */
+  nicknames: NicknamePass[];
 }
 
 export interface Seat {
   id: string;
   number: number;
+  /** The nickname in use, which the teacher approved. */
+  nickname: string | null;
+  /** One waiting for the teacher to say yes or no. */
+  proposed: string | null;
+}
+
+/** `remove` takes back one that was approved. */
+export type NicknameDecision = "approve" | "refuse" | "remove";
+export interface NicknameAnswer {
+  seat: string;
+  /** The nickname the teacher saw, in case the student has changed it since. */
+  nickname: string;
+  decision: NicknameDecision;
+}
+
+/** A student's own. */
+export interface MyNickname {
+  approved: NicknamePass | null;
+  proposed: string | null;
+  /** The teacher said no to the last one. */
+  refused: boolean;
 }
 
 /** Shown once, to print. Only a scrambled version is kept. */
@@ -229,6 +260,7 @@ export interface StudentHome {
   id: string;
   seat: number;
   classLabel: string;
+  nickname: MyNickname;
   /** The server's clock, because a student's can be wrong. */
   now: number;
   assignments: StudentAssignment[];

@@ -1,9 +1,11 @@
-import { Tex } from "../components/Tex";
 import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
-import { SectionPage, type Card } from "./site/SectionPage";
+import { SectionPage, type Card, type Filter } from "./site/SectionPage";
 import type { View } from "./site/view";
+
+/** Every subject with an activity. Learn and Practice have the same ones, even if one of them has nothing there yet. */
+const filters: Filter[] = groupByTopic(listVisualizations()).map(({ name }) => ({ name, color: name }));
 
 /** A section that lists activities by topic and subtopic (core/topics.ts). Learn and Practice are both this. */
 function activityList(
@@ -12,10 +14,12 @@ function activityList(
 ) {
   const find = (search: string) => all.filter((m) => matchesSearch(m, search));
   return {
-    find,
-    bands: ({ topic, search }: View) =>
+    filterBy: "Topic",
+    filters,
+    find: (search: string) => find(search).map((m) => [m.topic]),
+    bands: ({ filter, search }: View) =>
       groupByTopic(find(search))
-        .filter((t) => !topic || t.name === topic)
+        .filter((t) => !filter || t.name === filter)
         .map((t) => ({
           name: t.name,
           color: t.name,
@@ -53,7 +57,7 @@ export function LearnPage() {
       things="activities"
       intro={
         <p className="hint section-intro">
-          Open one to explore it, then use <em>Share with students</em> to make a link. <Tex>{"e^{i\\pi} + 1 = 0"}</Tex>
+          Every idea here is something to play with. Move it, wonder about it, and see what you discover.
         </p>
       }
       {...learn}
@@ -70,8 +74,8 @@ export function PracticePage() {
       things="practice sets"
       intro={
         <p className="hint section-intro">
-          Pick a set and choose a level. Each answer is checked as you go. You don't need an account, and nothing is
-          saved.
+          Sharpen your skills by working things out your own way. Wrong turns are welcome: each answer is checked as you
+          go. No account needed, and nothing is saved.
         </p>
       }
       {...practice}

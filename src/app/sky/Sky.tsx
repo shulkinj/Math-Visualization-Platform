@@ -54,6 +54,7 @@ function HomeSky() {
     const paint = (which: Scene, t: number) => {
       const sharp = Math.min(window.devicePixelRatio || 1, 1.75);
       const pixels = Math.round(el.clientWidth * sharp);
+      if (pixels === 0) return; // not laid out yet
       if (el.width !== pixels) el.width = el.height = pixels;
       const r = pixels / 2 / MARGIN;
       ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -5,24 +5,20 @@
 import { streamFor } from "../core/math";
 import { resolveParams } from "../core/params";
 import type { ParamSchema } from "../core/types";
-import type { AnyGame, BotLevel, GameEvent, GamePlayer, PhaseInfo } from "./game";
+import { BotCrew, bringsBots, withBots, type Bots } from "./bots";
+import type { AnyGame, GameEvent, GamePlayer, PhaseInfo } from "./game";
 import { botNames, generateName } from "./names";
 
 export interface SoloOptions {
   def: AnyGame;
   config: Record<string, unknown>;
-  bots: number;
-  level: BotLevel;
+  bots: Bots;
   seed: number;
-  /** The person's team, for a game played in teams. */
-  teamId?: string;
   now?: () => number;
 }
 
 const ME = "you";
 const TICK_MS = 250;
-/** Long enough to look like thinking, and short enough not to keep anyone waiting. */
-const THINK_MS = [500, 2000];
 
 export class SoloGame {
   readonly me = ME;
@@ -34,34 +30,37 @@ export class SoloGame {
   readonly id: string;
 
   private readonly def: AnyGame;
-  private readonly level: BotLevel;
   private readonly seed: number;
   private readonly now: () => number;
-  private readonly botRng: () => number;
+  private readonly crew: BotCrew;
   private readonly startedAt: number;
   private readonly listeners = new Set<() => void>();
-  private readonly thinking = new Map<string, ReturnType<typeof setTimeout>>();
   private ticking: ReturnType<typeof setInterval> | undefined;
   private state: unknown;
   private step = 0;
   private version = 0;
 
-  constructor({ def, config, bots, level, seed, teamId, now = Date.now }: SoloOptions) {
+  constructor({ def, config, bots, seed, now = Date.now }: SoloOptions) {
     this.def = def;
     this.gameId = def.meta.id;
     this.id = `${def.meta.id}:${seed}`;
-    this.level = level;
     this.seed = seed;
     this.now = now;
     this.startedAt = now();
-    this.botRng = streamFor("solo:bots", seed);
+    this.crew = new BotCrew(
+      def,
+      bots.skill,
+      streamFor("solo:bots", seed),
+      (id) => def.viewForPlayer(this.state, id),
+      this.play,
+    );
     const names = streamFor("solo:names", seed);
     this.players = [
-      { id: ME, name: generateName(names), ...(teamId && { teamId }) },
-      ...botNames(names, bots).map((name, i) => ({ id: `bot${i + 1}`, name })),
+      { id: ME, name: generateName(names) },
+      ...botNames(names, bringsBots(def) ? 0 : bots.count).map((name, i) => ({ id: `bot${i + 1}`, name })),
     ];
     this.state = def.init({
-      config: resolveParams(def.config as ParamSchema, config) as never,
+      config: withBots(def, resolveParams(def.config as ParamSchema, config), bots) as never,
       players: this.players,
       now: this.clock(),
       rng: streamFor("solo:init", seed),
@@ -77,8 +76,7 @@ export class SoloGame {
   stop() {
     clearInterval(this.ticking);
     this.ticking = undefined;
-    for (const t of this.thinking.values()) clearTimeout(t);
-    this.thinking.clear();
+    this.crew.stop();
   }
 
   subscribe = (fn: () => void) => {
@@ -118,10 +116,10 @@ export class SoloGame {
 
   private clock = () => this.now() - this.startedAt;
 
-  private play(playerId: string, raw: unknown) {
+  private play = (playerId: string, raw: unknown) => {
     const action: unknown = this.def.parseAction(raw);
     if (action !== null) this.apply({ type: "action", playerId, action });
-  }
+  };
 
   private apply(event: GameEvent<unknown>) {
     if (this.finished) return;
@@ -138,23 +136,7 @@ export class SoloGame {
     for (const fn of [...this.listeners]) fn();
   }
 
-  /** Something changed, so every bot that isn't already thinking looks at the game again. */
   private wakeBots() {
-    for (const { id } of this.players) {
-      if (id === ME || this.thinking.has(id)) continue;
-      const wait = THINK_MS[0] + this.botRng() * (THINK_MS[1] - THINK_MS[0]);
-      this.thinking.set(
-        id,
-        setTimeout(() => {
-          this.thinking.delete(id);
-          const view: unknown = this.def.viewForPlayer(this.state, id);
-          const { level, botRng: rng } = this;
-          const action: unknown = this.def.soloAction
-            ? this.def.soloAction(view, { me: id, level, rng })
-            : this.def.botAction(view, rng);
-          if (action !== null) this.play(id, action);
-        }, wait),
-      );
-    }
+    this.crew.wake(this.players.slice(1).map((p) => p.id));
   }
 }

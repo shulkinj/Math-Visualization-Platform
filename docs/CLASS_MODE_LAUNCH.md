@@ -4,6 +4,7 @@ Until every box is ticked, use made-up students only.
 
 - [ ] Written approval from the school or district to keep results by seat number on Cloudflare, and any privacy agreement it requires
 - [ ] The school's answer on parent notice or consent, and on Michigan's Student Online Personal Protection Act
+- [ ] The school knows that students can make up a nickname, which is kept online by seat number once they ask for it
 - [ ] The school's IT department has allowed the domain
 - [ ] [Privacy page](PRIVACY.md#class-mode) finished, with a retention date, and a one-page plan for a data breach, including who to call
 - [ ] Privacy gaps fixed: a Privacy link on every page; unsent answers cleared from a shared computer after 7 days, with a warning first; how families can ask to see records, with a one-student report to print; "never sold, no profiles" in writing; and no reason stored when only some students are assigned work
