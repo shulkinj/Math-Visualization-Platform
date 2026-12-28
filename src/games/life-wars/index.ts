@@ -34,7 +34,7 @@ export default defineGame({
       default: "auto",
       options: ["auto", "off", "2", "3", "4", "5", "6"],
       optionLabels: { auto: "4 teams if there are 8 or more players", off: "One for each player", "2": "2 teams", "3": "3 teams", "4": "4 teams", "5": "5 teams", "6": "6 teams" }, // prettier-ignore
-      hint: "If you choose teams below, those are used instead.",
+      hint: "With a class, a choice under Teams is used instead of this.",
     },
     cells: { type: "number", label: "Cells to place", default: 8, min: 5, max: MAX_CELLS, step: 1 },
     wild: {
