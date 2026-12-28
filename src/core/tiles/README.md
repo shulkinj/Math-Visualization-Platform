@@ -128,6 +128,8 @@ export function CompleteTheSquare({ b = 6 }: { b?: number }) {
 
 ## TODO
 
+Next to use this engine: a practice set for Tile Rectangles, then The Missing Corner, which completes the square ([roadmap](../../../docs/ROADMAP.md)).
+
 - **Negative tiles.** `Tile.sign` exists, and `TileView` already draws `sign: -1` tiles as hollow and dashed.
   Still needed:
   - `P.fromTiles` / `analyze` must cancel zero pairs (a +x next to a −x).

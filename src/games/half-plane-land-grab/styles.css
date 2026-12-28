@@ -8,7 +8,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse at 40% 35%, #0a1a34, #050b18 60%, #02050c);
+  background: radial-gradient(ellipse at 40% 35%, #251e4a, #15112a 60%, #0c0a16);
 }
 .lg :is(h1, h2) {
   font-weight: normal;
@@ -25,8 +25,8 @@
   min-height: 44px;
 }
 .lg button[aria-pressed="true"] {
-  border-color: var(--yellow);
-  color: var(--yellow);
+  border-color: var(--cyan);
+  color: var(--cyan);
 }
 .lg button:disabled {
   opacity: 0.45;
@@ -67,8 +67,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
-  background: rgb(8 18 38 / 0.72);
-  border-left: 1px solid rgb(88 196 221 / 0.25);
+  background: rgb(27 24 46 / 0.72);
+  border-left: 1px solid rgb(123 223 242 / 0.25);
 }
 .lg-host .lg-side {
   width: clamp(320px, 27vw, 440px);
@@ -95,7 +95,7 @@
   width: 1em;
   height: 1em;
   border-radius: 3px;
-  border: 1px solid #fff;
+  border: 1px solid var(--fg);
   flex-shrink: 0;
 }
 
@@ -142,7 +142,7 @@
   font-variant-numeric: tabular-nums;
 }
 .lg-board .lg-me {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--fg);
   outline-offset: -2px;
 }
 
@@ -161,7 +161,7 @@
   padding: 0.2em 0.65em;
   border: 1px solid;
   border-radius: 9px;
-  background: rgb(5 11 24 / 0.8);
+  background: rgb(18 16 30 / 0.8);
   animation: lg-fade 0.4s backwards;
 }
 .lg-host .lg-chip {
@@ -182,7 +182,7 @@
   gap: 6px;
 }
 .lg-zoom button {
-  background: rgb(13 20 38 / 0.85);
+  background: rgb(29 25 56 / 0.85);
   padding: 0 0.8em;
 }
 .lg-map {
@@ -205,7 +205,7 @@
   padding: 0.25rem 1.1rem;
   border-radius: 10px;
   border: 1px solid;
-  background: rgb(5 11 24 / 0.85);
+  background: rgb(18 16 30 / 0.85);
   animation: lg-sweep 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 .lg-zone strong {
@@ -214,10 +214,10 @@
   font-weight: normal;
 }
 .lg-flood {
-  border-color: #29abca;
+  border-color: #5a9fb4;
 }
 .lg-flood strong {
-  color: #9cdceb;
+  color: #9ce1f3;
 }
 .lg-boom {
   border-color: var(--gold);
@@ -243,7 +243,7 @@
   padding: 0.25rem 1rem;
   text-align: center;
   border-radius: 9px;
-  background: rgb(5 11 24 / 0.75);
+  background: rgb(18 16 30 / 0.75);
   animation: lg-rise 0.4s backwards;
 }
 .lg-host .lg-caption {
@@ -262,13 +262,13 @@
   padding: 0.6rem 1.2rem 0.7rem;
   text-align: center;
   border-radius: 14px;
-  border: 1px solid rgb(88 196 221 / 0.4);
-  background: rgb(5 11 24 / 0.88);
+  border: 1px solid rgb(123 223 242 / 0.4);
+  background: rgb(18 16 30 / 0.88);
   animation: lg-rise 0.4s backwards;
 }
 .lg-duel h2 {
   font-size: 1.25rem;
-  color: #fff;
+  color: var(--fg);
 }
 .lg-host .lg-duel h2 {
   font-size: 1.9rem;
@@ -309,7 +309,7 @@
 }
 .lg-winner {
   transform: scale(1.06);
-  background: rgb(255 255 0 / 0.1);
+  background: rgb(252 227 138 / 0.1);
 }
 .lg-loser {
   opacity: 0.5;
@@ -348,7 +348,7 @@
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--yellow);
   border-radius: 10px;
-  background: rgb(255 255 0 / 0.05);
+  background: rgb(252 227 138 / 0.05);
 }
 .lg-question p {
   font-size: 1.3rem;
@@ -393,7 +393,7 @@
   font-size: 1.25em;
 }
 .lg-warn {
-  color: #9cdceb;
+  color: #9ce1f3;
   font-size: 0.95rem;
 }
 .lg-meter-names {
@@ -403,7 +403,7 @@
   color: var(--fg-dim);
 }
 .lg-meter-names span:nth-child(2) {
-  color: #fff;
+  color: var(--fg);
 }
 .lg-meter-bar {
   position: relative;
@@ -416,7 +416,7 @@
   position: absolute;
   inset: 0;
   border-radius: 99px;
-  background: linear-gradient(90deg, #236b8e, #58c4dd 35%, #f0ac5f 75%, #f4d345);
+  background: linear-gradient(90deg, #3f6d85, var(--cyan) 35%, var(--peach) 75%, var(--butter));
   transition: clip-path 0.25s;
 }
 .lg-meter-bar u {
@@ -425,7 +425,7 @@
   bottom: -4px;
   width: 3px;
   margin-left: -1px;
-  background: #fff;
+  background: var(--fg);
   border-radius: 2px;
 }
 .lg-tool-row,
@@ -478,11 +478,11 @@
   font-size: 1.25rem;
   position: sticky;
   bottom: 0;
-  background: #0c2a36;
+  background: color-mix(in srgb, var(--cyan) 18%, var(--panel));
   flex-shrink: 0;
 }
 .lg-lock:not(:disabled) {
-  box-shadow: 0 0 18px rgb(88 196 221 / 0.35);
+  box-shadow: 0 0 18px rgb(123 223 242 / 0.35);
 }
 .lg-locked {
   display: grid;
@@ -522,7 +522,7 @@
   padding: 0.5rem 0.8rem;
   border-radius: 10px;
   border: 1px solid rgb(255 255 255 / 0.35);
-  background: rgb(5 11 24 / 0.92);
+  background: rgb(18 16 30 / 0.92);
   display: grid;
   gap: 0.15rem;
   animation: lg-fade 0.35s 0.15s backwards;
@@ -620,9 +620,9 @@
   transition: opacity 0.4s;
 }
 .lg-steps-list .lg-now button {
-  color: #fff;
+  color: var(--fg);
   border-color: var(--blue);
-  background: rgb(88 196 221 / 0.1);
+  background: rgb(123 223 242 / 0.1);
 }
 .lg-small h1 {
   font-size: 1.7rem;
@@ -646,9 +646,9 @@
   display: flex;
   gap: 0.7rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid rgb(240 172 95 / 0.5);
+  border: 1px solid rgb(255 174 150 / 0.5);
   border-radius: 10px;
-  background: rgb(240 172 95 / 0.07);
+  background: rgb(255 174 150 / 0.07);
   animation: lg-stamp 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
 }
 .lg-awards h2 {
@@ -731,7 +731,7 @@
     flex: 0 1 auto;
     max-height: 48%;
     border-left: 0;
-    border-top: 1px solid rgb(88 196 221 / 0.25);
+    border-top: 1px solid rgb(123 223 242 / 0.25);
     padding: 0.5rem 0.8rem;
   }
   .lg-player .lg-top {

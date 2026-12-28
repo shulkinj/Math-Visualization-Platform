@@ -249,7 +249,7 @@ function Puzzle(props: Props & { start: Equation }) {
                   )}
                 </>
               ) : (
-                <TexText className="eqv-why">
+                <TexText className="eqv-why eqv-goal">
                   {`${goal}${levelIndex >= 0 ? ` (${LEVELS[levelIndex].note})` : ""}`}
                 </TexText>
               )}

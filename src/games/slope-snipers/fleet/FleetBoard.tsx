@@ -223,7 +223,7 @@ function Bent({
         <FullLine from={start} d={d} size={size} color={color} width={2} dashed />
       </g>
       <Bend storm={storm} when={OPENING}>
-        <FullLine from={start} d={d} size={size} color="#fff" width={4} />
+        <FullLine from={start} d={d} size={size} color="var(--fg)" width={4} />
         {!drift && <Ghost at={from} slot={slot} />}
       </Bend>
       {!drift && (
@@ -337,7 +337,7 @@ export function ShieldMark({ at: p, d }: { at: Point; d: Direction }) {
   const [dx, dy] = [d.run * k * 1.25, -d.rise * k * 1.25];
   return (
     <g strokeLinecap="round">
-      <line x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} stroke="#000" strokeWidth={unit * 0.42} />
+      <line x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} stroke="var(--bg)" strokeWidth={unit * 0.42} />
       <line x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} stroke={SHIELD} strokeWidth={unit * 0.24} />
     </g>
   );
@@ -456,7 +456,7 @@ export function Vault({
   const [x, y] = at(...p);
   return (
     <g transform={`translate(${x} ${y})`}>
-      {drop && <Rings x={0} y={0} r={unit * 1.4} at={0.25} color="#cfeefa" count={3} />}
+      {drop && <Rings x={0} y={0} r={unit * 1.4} at={0.25} color="#cdf1fa" count={3} />}
       <Slide by={was ? [p[0] - was[0], p[1] - was[1]] : null}>
         <g transform={`scale(${unit * 0.48})`}>
           <g className={drop ? "ss-drop" : when === undefined ? undefined : "ss-popin"} style={timing(when)}>
@@ -663,7 +663,7 @@ export function Pins({ pins }: { pins: Point[] }) {
     const r = Math.max(9, unit * 0.4);
     return (
       <g key={String(p)} className="ss-count" transform={`translate(${x} ${y})`}>
-        <circle r={r} fill={MANIM.PURPLE_E} stroke="#fff" strokeWidth={1.5} />
+        <circle r={r} fill={MANIM.PURPLE_E} stroke="var(--fg)" strokeWidth={1.5} />
         <text fontSize={r * 1.4} textAnchor="middle" dominantBaseline="central">
           ?
         </text>
@@ -697,5 +697,5 @@ export function Cursor({ at: p }: { at: Point }) {
   const { at, unit } = useBoardPixels();
   const [x, y] = at(...p);
   const r = unit * 0.6;
-  return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill="none" stroke="#fff" strokeWidth={2} />;
+  return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill="none" stroke="var(--fg)" strokeWidth={2} />;
 }

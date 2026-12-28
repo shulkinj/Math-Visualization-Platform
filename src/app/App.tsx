@@ -28,6 +28,9 @@ const Engine3DLab =
     ? lazy(() => import("./engine3d/Engine3DLab"))
     : null;
 
+// The math animation behind the home page. An exported activity has no home page, so it leaves this out.
+const Sky = !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
+
 const loading = <div className="center-message hint">Loading…</div>;
 
 export function App() {
@@ -35,7 +38,16 @@ export function App() {
     <HashRouter>
       <RoutedErrorBoundary>
         <Routes>
-          <Route path="/" element={STANDALONE_ID ? <Navigate to={STANDALONE_ID === LAB_3D ? `/${LAB_3D}` : `/v/${STANDALONE_ID}`} replace /> : <Gallery />} />
+          <Route
+            path="/"
+            element={
+              STANDALONE_ID ? (
+                <Navigate to={STANDALONE_ID === LAB_3D ? `/${LAB_3D}` : `/v/${STANDALONE_ID}`} replace />
+              ) : (
+                <Gallery />
+              )
+            }
+          />
           <Route path="/v/:id" element={<Viewer />} />
           {HostApp && (
             <Route
@@ -113,6 +125,11 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RoutedErrorBoundary>
+      {Sky && (
+        <Suspense fallback={null}>
+          <Sky />
+        </Suspense>
+      )}
     </HashRouter>
   );
 }

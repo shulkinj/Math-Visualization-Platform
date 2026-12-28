@@ -158,11 +158,26 @@ Made while building:
 | Classroom's tab is typed in by hand | Its help pages describe importing grades only from Google Forms quizzes |
 | In a "done or not done" class, that tab gives all the points or none | It matches the gradebook block. The teacher's own score replaces it |
 
+## The site plan (2026-12-28)
+
+Decided by the teacher. Not built yet; see the [roadmap](ROADMAP.md).
+
+| Choice | Notes |
+|---|---|
+| The site has three sections: Learn, Practice, Play, in that order | Signing in adds My work or My classes, and locks nothing away |
+| Practice is open to everyone | It says throughout that a visitor's work isn't saved |
+| When someone is signed in, Learn and Practice may contact the class server | This changes today's rule that activity pages never do. Visitors still send nothing, and games and shared links never use the sign-in |
+| What students browse is never recorded | Only assigned work and signed-in practice are saved |
+| Any activity can be assigned, to a class or to some students | Exploring counts as done or not done, never as mastery. Others show "not assigned", never missing |
+| Work done as a guest can be added after signing in | As practice. The teacher chooses whether it counts as homework |
+| Unsent answers are cleared from a shared computer after 7 days | The student is warned first |
+| Google sign-in waits for full-time classroom use | Class cards do the job until then |
+
 ## To settle later
 
 - Whether the times that count as "very fast" are right. They're estimates until real students have used them. AI tools that click slowly won't be flagged at all.
 
 - Whether two-step verification in Cloudflare Access is included in the free plan. Their documentation doesn't say.
 - Cloudflare's free plan allows 10 ms of processing and 100,000 requests a day, and its database 100,000 rows written a day. Measure a full class against these before launch. By our estimate, 150 students doing 10 problems each write under 10,000 rows. Making a Shortest path set can take up to 16 ms on a laptop, so watch that one.
-- Whether Cloudflare's free plan includes the limit on sign-ins. Its documentation doesn't say. The first publish to staging will show it.
+- Whether Cloudflare's limit on sign-ins works on the free plan. Staging accepted the setting on 2026-12-26, but nobody has tested going over it.
 - Security headers now stop other websites from showing this one inside a frame. Links are unaffected.

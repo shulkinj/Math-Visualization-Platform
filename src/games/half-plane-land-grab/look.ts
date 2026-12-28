@@ -25,9 +25,11 @@ export const shapeOf = (seat: number) => LOOKS[seat % LOOKS.length];
 
 export const FLOOD = MANIM.BLUE_D;
 export const BOOM_COLOR = C.GOLD;
-export const NAVY = "#050b18";
+export const NAVY = "#15112a";
+/** The map where nobody owns anything yet. */
+export const SEA = "#1a1636";
 
-/** "#58C4DD" at some opacity. */
+/** "#7BDFF2" at some opacity. */
 export const alpha = (hex: string, a: number) =>
   `rgb(${parseInt(hex.slice(1, 3), 16)} ${parseInt(hex.slice(3, 5), 16)} ${parseInt(hex.slice(5, 7), 16)} / ${a})`;
 
@@ -66,7 +68,7 @@ const DRAWS: Draw[] = [
 ];
 
 /** A tile to repeat over a group's land, for telling groups apart without color. */
-export function hatch(group: number, color = "#fff", opacity = 0.5): HTMLCanvasElement {
+export function hatch(group: number, color: string = C.WHITE, opacity = 0.5): HTMLCanvasElement {
   const kind = group % DRAWS.length;
   const key = `${kind} ${color} ${opacity}`;
   let tile = patterns.get(key);
@@ -74,7 +76,7 @@ export function hatch(group: number, color = "#fff", opacity = 0.5): HTMLCanvasE
     tile = document.createElement("canvas");
     tile.width = tile.height = TILE;
     const g = tile.getContext("2d")!;
-    g.strokeStyle = alpha(color === "#fff" ? "#ffffff" : color, opacity);
+    g.strokeStyle = alpha(color, opacity);
     g.lineWidth = 1.4;
     g.beginPath();
     DRAWS[kind](g);

@@ -11,6 +11,7 @@
 - [Students can't connect](#students-cant-connect)
 - [Add a new game](#add-a-new-game)
 - [How it works](#how-it-works)
+- [Games to build next](ROADMAP.md#games)
 
 ## Run a game
 

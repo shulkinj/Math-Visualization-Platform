@@ -151,3 +151,15 @@ Add an entry to `BANK` in `src/games/fake-equivalents/bank.ts`:
 | `bots.ts`, `sim.ts`                | The bots, and the simulator's balance report                               |
 | `debrief.ts`                       | The look back and downloads                                                |
 | `src/core/math/expr/`              | Reads algebra and decides exactly whether two expressions are equal        |
+
+### Left for later
+
+For round two, after students have played this one ([roadmap](../ROADMAP.md#games)):
+
+- **Bought tests:** spend a point on an extra test number.
+- **Catch-up:** the bottom third get one free test or cross-out while voting.
+- **Fake of the Round steal:** the most convincing fake takes a point from the leader.
+- **Duel rounds:** one team writes fakes for the other to vote on, then they swap.
+- **Tables and graphs:** show one, and the cards are possible equations.
+- **Mistake passport:** a private end screen of the mistakes a student fell for, and invented best.
+- **Secret marks:** fooling a secretly assigned rival pays extra. Wait to see how a class handles competition.

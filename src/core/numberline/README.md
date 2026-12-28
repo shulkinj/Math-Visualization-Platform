@@ -62,3 +62,7 @@ and `completionCode(seed)`. The code is a classroom convenience, not security.
    or in `components/numberline`.
 
 Let students commit to an answer before anything moves. The surprise is the lesson.
+
+## Next
+
+Mystery Machine, an activity about functions, can start from `machines.ts` ([roadmap](../../../docs/ROADMAP.md#new-activities)).

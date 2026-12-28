@@ -1,13 +1,13 @@
 # Math Visualization Platform — Code Spec
 
-_Status: v0.1 draft · 2026-12-20_
+_How the code is built, and the rules it keeps. What's next is in the [roadmap](docs/ROADMAP.md)._
 
 ## 1. Goals
 
 1. **Build custom interactive math visualizations** quickly, for a teacher and their students.
 2. **Modular:** each visualization is a self-contained module you can add, remove or swap without touching the rest of the app.
 3. **Shareable by link** that opens on locked-down school computers (Chromebooks, managed Windows/Mac). That means no installs, no plugins, no student accounts and no third-party CDNs. Signing in is only ever an optional extra (section 12).
-4. **3Blue1Brown look:** dark canvas, Manim colour palette, Computer Modern (LaTeX) type, smooth eased animations.
+4. **A look of its own:** a night sky of cut paper where the math is what shines, with LaTeX type for math and smooth eased animations (section 7).
 
 ### Non-goals for guest use
 Guest use means everything except class mode (section 12), and it is permanent.
@@ -75,18 +75,20 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   ├── Controls.tsx          # auto-generated from a param schema
     │   ├── SharePanel.tsx
     │   ├── Tex.tsx               # KaTeX wrapper
-    │   └── Stage.tsx             # letterboxed 16:9 frame + Scene2D (Mafs with 3b1b defaults)
+    │   └── Stage.tsx             # letterboxed 16:9 frame + Scene2D (Mafs with our defaults)
     ├── theme/
-    │   ├── colors.ts             # Manim palette as TS constants
-    │   └── theme.css             # CSS variables, Mafs overrides, fonts
+    │   ├── colors.ts             # the palette as TS constants
+    │   ├── theme.css             # CSS variables, Mafs overrides, fonts
+    │   └── moonrise.css          # the look itself: home page, cards, right and wrong answers
     └── visualizations/           # ONE FOLDER PER VISUALIZATION
         ├── _template/            # copy this to start a new one (ignored by registry)
         │   ├── meta.ts           # title, topic, subtopic, tags (loaded eagerly for the gallery)
         │   ├── thumbnail.tsx     # small moving picture for the gallery (loaded eagerly)
         │   └── index.tsx         # params + component (lazy-loaded when opened)
-        ├── linear-transformation/
-        └── function-explorer/
+        └── <id>/                 # 11 so far
 ```
+
+Also in `src/`: `games/` and `multiplayer/` (section 11), and `classroom/` (section 12). Beside it: `relay/` for games, `server/` for class mode, `e2e/` for browser tests, and `docs/`.
 
 ## 5. The visualization module contract
 
@@ -132,7 +134,7 @@ export default defineThumbnail({
 });
 ```
 
-It is **required**, and `src/app/gallery.test.tsx` checks every one. What makes a good one: [README](README.md#thumbnails).
+It is **required**, and `src/app/gallery.test.tsx` checks every one. What makes a good one: [Adding an activity](docs/ADDING_ACTIVITIES.md#thumbnails).
 
 Rules:
 - **Params are the only state that is shared.** Whatever is in `params` gets serialized into the share link, and nothing else does. Transient state such as animation progress stays inside the component.
@@ -140,7 +142,6 @@ Rules:
 - Modules import only from `core/`, `components/`, `theme/` and npm packages, **never from other visualizations**. This keeps them swappable.
 - Modules are **lazy-loaded**, so a heavy 3D module doesn't slow down a 2D one.
 - `id` is a stable URL contract. Don't rename a module after sharing it.
-
 - **Practice is optional.** A module may add `practice.ts` and accept a `practice` prop, so it can be given as a checked set (section 12). Without that prop it must behave exactly as it does for guests.
 
 ### Param types (v1)
@@ -153,6 +154,8 @@ Rules:
 | `#/` | Gallery: every registered visualization, grouped by topic and subtopic, with search |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
+
+**Coming:** `#/` becomes Learn, with new `#/practice` and `#/practice/:id`, and `#/play` becomes the Play section with the code box on top. Every address above and every shared link must keep working.
 
 **Share state** `s` = `lz-string.compressToEncodedURIComponent(JSON.stringify(payload))`, where:
 
@@ -173,12 +176,17 @@ type SharePayload = {
 
 **Standalone export:** `npm run export -- <id>` writes `exports/<id>.html`, one file (about 2–3 MB, mostly inlined fonts) that opens to that visualization. The build narrows the registry glob to that one id, so other modules aren't bundled. To open a shared state, append `#/v/<id>?s=...`.
 
-## 7. Visual style (3Blue1Brown / Manim)
+## 7. Visual style
 
-- **Background:** `#000000` (Manim default). Stage is 16:9 and letterboxed.
-- **Palette** (Manim CE, in `theme/colors.ts`): BLUE `#58C4DD`, TEAL `#5CD0B3`, GREEN `#83C167`, YELLOW `#FFFF00`, GOLD `#F0AC5F`, RED `#FC6255`, MAROON `#C55F73`, PURPLE `#9A72AC`, PINK `#D147BD`, GREY `#888888`, WHITE `#FFFFFF`, plus the _A–E_ shades of each.
-- **Conventions:** î = GREEN, ĵ = RED, generic vectors YELLOW, grid lines BLUE_D (`#29ABCA`) at reduced opacity with fainter sub-lines, axes WHITE/GREY.
-- **Type:** KaTeX for all math. UI text in KaTeX_Main (Computer Modern), falling back to a serif.
+The design is called Moonrise. It should make students feel smart and welcome: playful, but never childish, and never like a tech company's website.
+
+- **Background:** night purple, `#12101E`. Stage is 16:9 and letterboxed.
+- **Palette** (`theme/colors.ts` and `theme/theme.css`): cyan `#7BDFF2`, peach `#FFAE96`, green `#86DF9C`, lilac `#C8A2F8`, buttercream `#FCE38A`, red `#FF6480`, text `#EAE6F5`. The constants keep Manim's names (`BLUE_C`, `GOLD_D`), with _A–E_ shades of each.
+- **Every color has one job:** peach is what to press next, cyan is the math and what's chosen, green is right (always with a tick or a word), red is not yet, buttercream is a hint or something worth noticing.
+- **Conventions:** î = cyan, ĵ = peach, generic vectors buttercream, tangents peach, grid lines faint, axes in the text color. Use `ROLE`, not a color by name.
+- **Type:** KaTeX for all math, Young Serif for titles, Figtree for everything else.
+- **Glow:** only on what's under the mouse or reached with the keyboard. Moments in a game are the exception.
+- **Home page:** arched cards on layers of paper, with one slow math animation behind the title (`app/sky/`). It pauses, and stays still with reduced motion. The cat links to the animation's Wikipedia page.
 - **Strokes:** about 4px for primary objects and 1–2px for grids, with round caps. Arrow tips are filled triangles.
 - **Motion:** default easing `smooth` (Manim's smoothstep-like curve), with ~1s transitions. Animate between states instead of jumping when params change in "play" mode.
 - **Chrome:** minimal. Controls sit in a collapsible dark side panel so the canvas dominates the screen, which suits projectors.
@@ -191,22 +199,17 @@ type SharePayload = {
 | `npm run build` | Type-check and build the static site into `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run export -- <id>` | Single-file HTML for one visualization, written to `exports/` |
-| `npm run new -- <id>` | Copy `_template` into a new module _(v0.2)_ |
-| `npm test` | Vitest (core: params, share encoding) |
+| `npm test` | Folder boundaries and Vitest |
 | `npm run lint` | oxlint |
 | `npm run format` | Prettier |
 
+The rest are in the [README](README.md#run-it).
+
 ## 9. Roadmap
 
-- **v0.1 (this scaffold):** core contract, registry, auto Controls, share links with lock/hide, Manim theme, 2 sample modules, standalone export.
-- **v0.2:** unlock-code UI, `npm run new`, QR code in the Share panel (for projecting), presenter mode (full-screen, keyboard stepping through "scenes").
-- **v0.3:** 3D module support with a WebGL fallback, a scene/step timeline for narrated walk-throughs, and teacher "presets" saved to `localStorage`.
-- **Later (optional server, for visualizations):** short links (`/s/abc123`) and real access control, if ever needed.
+See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-- **Half-Plane Land Grab, later:** taking land that someone owns, income or harvests each round, walls and defenses, fog of war, and alliances. [Where each would start](docs/games/half-plane-land-grab.md#left-for-later).
-- **Planned modules that can reuse its pieces:** `inequality-shading` and `feasible-region`, both on `HalfPlaneLayer`.
-
-## 10. Acceptance criteria for v0.1
+## 10. What must always hold
 - `npm run build` succeeds with no type errors.
 - Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file, unless it needs a new subtopic.
 - A share link reproduces the exact params, and locked params can't be changed in student mode.
@@ -253,7 +256,7 @@ If a game needs something inside a visualization, move it to `core/` or `compone
 
 ## 12. Class mode
 
-Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets.
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets. It's off on the live site.
 
 ### Guest use is protected
 Tests check that:
@@ -261,6 +264,8 @@ Tests check that:
 - guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
 - standalone files contain none of it, and open offline;
 - activities added later open for guests too: the tests find them by themselves.
+
+**Coming:** when someone is signed in, activity and practice pages may ask the class server for that person's own homework and progress. Visitors still send nothing, and the tests above must change with it, not before.
 
 ### Parts
 | Part | Role |

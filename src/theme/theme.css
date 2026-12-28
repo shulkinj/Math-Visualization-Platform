@@ -1,24 +1,44 @@
+@import "@fontsource/young-serif/400.css";
+@import "@fontsource-variable/figtree/index.css";
+
 /*
- * 3Blue1Brown / Manim look. Every font is bundled (KaTeX ships Computer Modern),
- * so nothing loads from an external CDN that a school filter could block.
+ * The palette, and what every page shares. moonrise.css has the look itself. Every font is bundled, so nothing loads
+ * from an outside site that a school filter could block.
  */
 :root {
-  --bg: #000000;
-  --panel: #0d0d0f;
-  --panel-2: #16161a;
-  --border: #2a2a30;
-  --fg: #ffffff;
-  --fg-dim: #a8a8b0;
-  --blue: #58c4dd;
-  --blue-d: #29abca;
-  --green: #83c167;
-  --yellow: #ffff00;
-  --red: #fc6255;
-  --gold: #f0ac5f;
-  --teal: #5cd0b3;
-
+  --bg: #12101e;
+  --panel: #1b182e;
+  --panel-2: #262140;
+  --border: #3d3764;
+  --fg: #eae6f5;
+  --fg-dim: #cdc8e2;
+  --blue: var(--cyan);
+  --blue-d: #5a9fb4;
+  --green: var(--mint);
+  --yellow: var(--butter);
+  --red: #ff6480;
+  --gold: var(--peach);
+  --teal: #5fc7c0;
   --font-math: "KaTeX_Main", "Latin Modern Roman", "CMU Serif", Georgia, serif;
-  --font-ui: var(--font-math);
+  --font-ui: "Figtree Variable", system-ui, sans-serif;
+  --fg-mid: #cdc8de;
+  --cyan: #7bdff2;
+  --peach: #ffae96;
+  --mint: #86df9c;
+  --lilac: #c8a2f8;
+  --butter: #fce38a;
+  --purple: var(--lilac);
+  --blue-fill: #24435a;
+  --tag-line: #3b3760;
+  --lead: var(--peach);
+  --font-title: "Young Serif", Georgia, serif;
+  --r-s: 8px;
+  --r-m: 9px;
+  --r-l: 10px;
+  --r-l2: 12px;
+  --r-xl: 14px;
+  --glass: #1d1938;
+  --lit: 0 0 0 1px color-mix(in srgb, var(--cyan) 55%, transparent), 0 0 22px color-mix(in srgb, var(--cyan) 30%, transparent);
 
   color-scheme: dark;
 }

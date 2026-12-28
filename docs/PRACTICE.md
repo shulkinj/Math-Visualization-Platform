@@ -1,12 +1,13 @@
 # Practice sets
 
-A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher assigns. Guests never see one.
+A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher assigns. Guests can't open one yet; [open practice](ROADMAP.md#now) will change that, without saving anything.
 
 - [Try them](#try-them)
 - [Adding an activity](#adding-an-activity)
 - [Make an activity assignable](#make-an-activity-assignable)
 - [What is checked for you](#what-is-checked-for-you)
 - [Limits](#limits)
+- [Sets to build next](#sets-to-build-next)
 
 ## Try them
 
@@ -14,7 +15,7 @@ Run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no a
 
 ## Adding an activity
 
-**Nothing extra is needed** beyond [the usual files](../README.md#adding-a-visualization), including its thumbnail. A new activity is open to guests, can be shared by link and can be exported, all without practice sets. The guest tests find it by themselves.
+**Nothing extra is needed** beyond [the usual files](ADDING_ACTIVITIES.md), including its thumbnail. A new activity is open to guests, can be shared by link and can be exported, all without practice sets. The guest tests find it by themselves.
 
 Add practice only if the activity has answers that can be right or wrong.
 
@@ -39,10 +40,9 @@ Students' clicks should be the answer wherever possible, not something they type
    - `useHint()` when they take a hint
 
    When it isn't there, change nothing.
-5. **`practice: true`** in the activity's `meta.ts`, so "Assign to a class" appears beside it. Then run `npm run practice:list`.
-
-5. Run `npm run practice:list`, which tells the server about it, then `npm test`.
-6. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
+5. **`practice: true`** in the activity's `meta.ts`, so "Assign to a class" appears beside it.
+6. Run `npm run practice:list`, which tells the server about it, then `npm test`.
+7. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
 
 ### Modes
 
@@ -132,3 +132,19 @@ These cover every activity with a `practice.ts`, including new ones.
 - How Many Answers? does the arithmetic, so practice only shows whether a student knows what to do next. A sign that isn't ready yet, such as the × in 2 × (3 + 4), doesn't count as a mistake.
 - In its Spot the mistake, the first two levels each have only one kind of mistake, so finding the step shows more there than naming the reason.
 - Flip Quest questions have three choices, so some right answers are guesses.
+
+## Sets to build next
+
+In this order. Each level changes the numbers, and each mode changes how much help the page gives.
+
+| Activity | Levels | Modes, most help first |
+|---|---|---|
+| Tile Rectangles | Shared sides, one big square, bigger rectangles, will it work?, two big squares | Build it, Without tiles, Spot the mistake |
+| Ways Back | Back to 0, back to 0 in pieces, back to 1, back to 1 with any fraction, which way back? | Choose the move, Build the move, Spot the mistake |
+| How Do You See It? | A start and a step, several sides, rectangles, rectangles with extras | Read the groups, Circle it, Spot the mistake |
+
+- **Ways Back:** questions about 1 must say "multiply". Adding 1/3 to 2/3 also lands on 1, so it can't be a wrong answer.
+- **How Do You See It?** needs a pattern maker first, and at least two groups in figures 3 and 4. Otherwise one big circle would finish every problem.
+- **No set of its own:** Why Does the Sign Flip? will send students to Flip Quest's. Linear Transformations and the Function & Tangent Explorer wait for later courses.
+
+The levels, modes and standards still need the teacher's yes.

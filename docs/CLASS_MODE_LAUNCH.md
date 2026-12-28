@@ -6,6 +6,7 @@ Until every box is ticked, use made-up students only.
 - [ ] The school's answer on parent notice or consent, and on Michigan's Student Online Personal Protection Act
 - [ ] The school's IT department has allowed the domain
 - [ ] [Privacy page](PRIVACY.md#class-mode) finished, with a retention date, and a one-page plan for a data breach, including who to call
+- [ ] Privacy gaps fixed: a Privacy link on every page; unsent answers cleared from a shared computer after 7 days, with a warning first; how families can ask to see records, with a one-student report to print; "never sold, no profiles" in writing; and no reason stored when only some students are assigned work
 - [ ] The end of the school year is set, so data is deleted 60 days later
 - [ ] Restoring a backup with `scripts/class-restore.mjs`, and deleting everything, both tested on staging
 - [ ] `/security-review` run on the whole of class mode, with the findings fixed
@@ -13,5 +14,6 @@ Until every box is ticked, use made-up students only.
 - [ ] Cloudflare's sign-in limits confirmed to work on the plan in use
 - [ ] A downloaded spreadsheet opened in Excel or Google Sheets and checked by the teacher
 - [ ] The "very fast" times tried by a few people who know the math well, and raised or lowered
+- [ ] Class mode [set up on the real site](CLASS_MODE_SETUP.md#later-the-real-site), with its database in the US
 - [ ] A full class of made-up students fits within the Cloudflare plan's limits
 - [ ] If Google sign-in is added: IT has approved the app for students under 18
