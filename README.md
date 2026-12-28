@@ -65,6 +65,7 @@ For a game, open **Play**, choose one, and pick **With your class**. Students ty
 |---|---|
 | An activity | [Adding an activity](docs/ADDING_ACTIVITIES.md) |
 | A practice set | [Practice sets](docs/PRACTICE.md#make-an-activity-assignable) |
+| A number puzzle | [Number puzzles](docs/PUZZLES.md) |
 | A game | [Add a new game](docs/MULTIPLAYER.md#add-a-new-game), and the [design rules](docs/GAME_DESIGN.md) |
 
 ## All the docs

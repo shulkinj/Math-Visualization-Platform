@@ -30,11 +30,13 @@ Add practice only if the activity has answers that can be right or wrong.
 
 Students' clicks should be the answer wherever possible, not something they type.
 
+**Number puzzles** have modes and rules of their own: see [Number puzzles](PUZZLES.md).
+
 ## Make an activity assignable
 
 1. **`practice.ts`**, in the activity's folder: makes the problems and checks the answers. `src/core/practice/types.ts` explains each part. It can't use React, the page, the clock or `Math.random()`, because the server runs it too. `src/visualizations/flip-quest/practice.ts` is the shortest example.
 2. **`practice.examples.ts`**, beside it: right answers, known wrong answers, and what makes a problem fit its level. Work these out a different way from `practice.ts`, or they'll share its bugs. Only tests load it.
-3. **Skills:** add any new ones to `src/core/practice/skills.ts`, with the Michigan standards they show. The teacher confirms the codes. Never rename one, because ids are stored with students' work.
+3. **Skills:** add any new ones to `src/core/practice/skills.ts`, with the Michigan standards they show. The teacher confirms the codes. A skill that fits no standard says why in `noStandard`. Never rename one, because ids are stored with students' work.
 4. **The activity itself** gets an optional `practice` prop. When it's there, show `practice.problem`, hide the level picker, and call:
    - `submit(response)` as soon as the student answers, with `{ hold: true }` if something moves before the result should show, then `showResult()`
    - `useHint()` when they take a hint

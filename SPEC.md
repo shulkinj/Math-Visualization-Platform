@@ -318,7 +318,8 @@ Guide: `docs/PRACTICE.md`.
 - `server/practiceList.ts` is written by `npm run practice:list`, because the Worker's bundle can't find files by itself.
 - An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations and Solving Inequalities have four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
 - Both share `core/solving/` and `components/solving/`. The wrong steps live in `core/solving/slips.ts`, apart from `core/algebra`, which only ever makes correct moves. Every wrong step is checked to change the answer, so none is accidentally right.
-- `skills.ts` links each skill to Michigan standards (`standardsFor`). The teacher confirms every code.
+- `skills.ts` links each skill to Michigan standards (`standardsFor`), or says why it has none (`noStandard`). The teacher confirms every code.
+- Number puzzles share `core/puzzles/` and `components/puzzles/`. Their rules: `docs/PUZZLES.md`.
 
 ### Security
 - Teachers sign in through Cloudflare Access. The server checks its signed token and its own list of teachers.

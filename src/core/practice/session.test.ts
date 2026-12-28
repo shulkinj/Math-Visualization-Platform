@@ -10,7 +10,7 @@ import {
   takeHint,
   tookLongWay,
 } from "./session";
-import { SKILLS, standardsFor, type SkillId } from "./skills";
+import { SKILLS, standardsFor, type Skill, type SkillId } from "./skills";
 import type { Checked } from "./types";
 
 const right: Checked = { correct: true, skills: [] };
@@ -72,7 +72,7 @@ it("can be saved and picked up again", () => {
   expect(JSON.parse(JSON.stringify(s))).toEqual(s);
 });
 
-it("has a skill catalogue without gaps or circles, each matched to standards", () => {
+it("has a skill catalogue without gaps or circles, each matched to standards or saying why not", () => {
   const depth = (id: string, above: string[] = []): number => {
     expect(above).not.toContain(id);
     expect(SKILLS).toHaveProperty([id]);
@@ -80,7 +80,10 @@ it("has a skill catalogue without gaps or circles, each matched to standards", (
   };
   for (const id of Object.keys(SKILLS) as SkillId[]) {
     expect(depth(id)).toBeGreaterThan(0);
-    expect(standardsFor(id).length).toBeGreaterThan(0);
+    const { standards, noStandard }: Skill = SKILLS[id];
+    // One or the other: a standard, or a sentence about why there isn't one.
+    if (standards.length > 0) expect(noStandard, id).toBeUndefined();
+    else expect(noStandard, `${id} needs a standard, or a reason in noStandard`).toMatch(/\w+ \w+ \w+/);
     // Michigan's own way of writing them: 8.EE.7b or A-REI.3.
     for (const code of standardsFor(id)) expect(code).toMatch(/^([K1-8]\.[A-Z]{1,3}|[ANFGS]-[A-Z]{1,3})\.\d+[a-d]?$/);
   }

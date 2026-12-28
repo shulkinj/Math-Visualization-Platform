@@ -43,6 +43,7 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 - [ ] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, and practice that saves. The server never learns what a student browses
 - [ ] **Phase 2.2, assign anything, to anyone:** a class, a few students, or one who was absent, including activities with no practice set
 - [ ] **Phase 2.3, nothing gets lost:** receipts for saved work, and a way to add a set finished before signing in
+- [ ] **Phase 2.4, scored practice:** a teacher chooses for each class which activities count, and students see the choices. Any of them can be extra credit, up to a limit on points
 - [ ] **Phase 3, mastery:** skill levels, rechecks a few weeks later, a class grid by skill or standard, a reteach list, and a report for one student
 - [ ] **Phase 4, collectibles:** an avatar that starts as the cat, dressed with lunes, the site's moon coins, earned from activities, practice and class games. A teacher can turn it off
 
@@ -61,7 +62,19 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 | Functions | Mystery Machine, Move the Picture | F-IF.1, 2, 5, F-BF.3 |
 | Growth | Can You Stay Ahead?, What Comes Between? | F-IF.3, F-LE.1, 3, F-BF.2 |
 
-- **Inequalities, alongside these:** Inequality Shading, Guess My Club, Make a Club, Feasible Region (A-REI.12). They can reuse Half-Plane Land Grab's shading. Slope Fan goes with Which Is Steeper?
+**Number puzzles,** alongside these. They share [their rules](PUZZLES.md) and some code, which are ready. None of the seven is built yet.
+
+- [ ] Odd Sum Out
+- [ ] Signs Wanted
+- [ ] Crossed Facts
+- [ ] Target Rings
+- [ ] Common Ground
+- [ ] Knight Errands
+- [ ] Go the Distance
+
+**The rest:**
+
+- **Inequalities, alongside Algebra 1:** Inequality Shading, Guess My Club, Make a Club, Feasible Region (A-REI.12). They can reuse Half-Plane Land Grab's shading. Slope Fan goes with Which Is Steeper?
 - **Then, to finish Algebra 1:** data (the largest gap), units, and rearranging formulas.
 - **Geometry:** moving figures, proof, constructions, similarity, right triangles, circles, solids, probability.
 - **Algebra 2:** polynomials, rational and radical expressions, complex numbers, logarithms, trigonometry, statistics, vectors and matrices.

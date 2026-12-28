@@ -3,7 +3,7 @@
  * An activity's meta.ts names one of each. Add a line here when a new activity doesn't fit. Empty ones aren't shown.
  */
 export const TOPICS = [
-  { name: "Arithmetic", subtopics: ["Order of operations", "Fractions", "Negatives & inverses"] },
+  { name: "Arithmetic", subtopics: ["Order of operations", "Fractions", "Negatives & inverses", "Number puzzles"] },
   {
     name: "Algebra",
     subtopics: ["Patterns & expressions", "Equations", "Inequalities", "Quadratics & factoring"],

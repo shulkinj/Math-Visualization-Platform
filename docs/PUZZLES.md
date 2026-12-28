@@ -1,0 +1,102 @@
+# Number puzzles
+
+The rules for the number puzzles: small puzzles where students reason their way to the answer. They're ordinary activities, so [Adding an activity](ADDING_ACTIVITIES.md) and [Practice sets](PRACTICE.md) apply too. This page says what's particular to them.
+
+- [The Learn page](#the-learn-page)
+- [Practice](#practice)
+- [Making puzzles](#making-puzzles)
+- [Scoring](#scoring)
+- [Look and use](#look-and-use)
+- [Shared code](#shared-code)
+- [Before it's done](#before-its-done)
+
+Seven are planned: `odd-sum-out`, `signs-wanted`, `crossed-facts`, `target-rings`, `common-ground`, `knight-errands` and `go-the-distance`. How far each has got is in [the roadmap](ROADMAP.md#new-activities).
+
+## The Learn page
+
+1. **Open with a question.** Not a rule, and not a name.
+2. **Students play, guess, and try to break their guess.**
+3. **Then they see why it must be true,** in a short walk-through.
+4. **Names and rules come last.**
+
+Nothing is scored.
+
+After the walk-through, **New puzzle** makes another at a level the student chooses, with the same maker practice uses.
+
+**A share link brings back the same puzzle.** Keep the puzzle itself in a `text` param, not its seed: a seed gives a different puzzle as soon as the maker changes, and links already shared must keep working. Mark the param `teacherOnly`, and check what it holds as carefully as a response, because anyone can edit a link.
+
+## Practice
+
+Five levels and three modes, easiest first. In `meta.ts`: `practice: { levels: 5, ways: 3 }`. In `practice.ts`: `tries: null`.
+
+| Mode | Id | What students get |
+|---|---|---|
+| With help | `help` | Each part is marked when it's finished, and there are hints |
+| On your own | `own` | Nothing is marked until the whole puzzle is sent |
+| Spot the mistake | `spot` | Someone's solution, with one wrong step to find and explain |
+
+**With help: a wrong part is submitted as a try.** Otherwise students would fix every part before sending, and every set would score 100% the first time. A right part is only marked on the page, because submitting a right answer ends the problem. So the page submits in two cases: a part is finished and wrong, or the whole puzzle is right. The checker calls anything unfinished "not correct".
+
+**Spot the mistake** uses [`SpotSteps`](PRACTICE.md#modes):
+
+- Exactly one step is wrong, and it changes the result.
+- Only one of the three reasons offered is true, even arguably.
+- Where the mistake comes varies. Share the places out with `evenMix`.
+
+## Making puzzles
+
+- **A solver proves there's exactly one answer,** unless the level is about whether there is one. It sees only what a student sees.
+- **The checker tests the rules.** It never compares with a stored answer, and the problem doesn't hold one.
+- **The checker treats every response as untrusted:** the wrong shape, too long, out of range, or for another mode. Leave out parts that aren't filled in, because a `null` is refused.
+- **`practice.examples.ts` works out answers and difficulty a different way from `practice.ts`.** Trying every possibility is slow but hard to get wrong, so it suits small puzzles.
+- **Makers are fast.** The tests make 6,000 puzzles for each level and mode, with 60 seconds for each. Leave out impossible choices early, instead of checking at the end.
+- **Every puzzle is made by our code.** Never copy one from a book or website, in code, tests or docs.
+
+## Scoring
+
+An activity reports what [the practice contract](../src/core/practice/types.ts) already asks for: right or not, mistakes and hints. **It knows nothing about points.** Class mode decides those, and scored practice for each class is planned there, as [Phase 2.4](ROADMAP.md#next).
+
+## Look and use
+
+- Works at 1366 × 768 and on a phone, by touch, mouse and keyboard.
+- Anything to press is at least 44 px each way.
+- Never color alone: add an icon, a word or a shape.
+- Respects reduced motion.
+- **Students click, and never type.**
+
+## Shared code
+
+Add to it only what at least two puzzles need.
+
+**`src/core/puzzles/`** is for makers and checkers. It's plain code, because the server runs it too.
+
+| Name | What it does |
+|---|---|
+| `findAnswers` | Searches for answers a piece at a time, and stops at two |
+| `tryPuzzle` | One try: build a finished puzzle, count its answers, check its level. Null if it fails, so `drawDistinct` tries again |
+| `puzzleModes`, `puzzleModeOf` | The three modes, and which one was asked for |
+| `wholeNumbers` | Reads an untrusted list of whole numbers |
+| `threeReasons`, `parseSpotted`, `checkSpotted`, `SPOT_MISTAKES` | Everything Spot the mistake needs except the steps |
+| `walkProblem` | What's wrong with a walk-through question, for tests |
+
+**`src/components/puzzles/`** is for the page.
+
+| Name | What it does |
+|---|---|
+| `Walkthrough` | Asks questions one at a time: a choice, feedback, then why |
+| `NumberTray` | Numbers or signs to choose from |
+| `HintButton` | Shows a hint, and reports it once. Pass `practice.useHint` to `onTake` |
+| `useSquares` | Moves between squares with the arrow keys, and jumps over blank ones |
+
+`puzzles.test.ts` in `src/core/puzzles/` makes a tiny puzzle with all of the first group, from maker to checker. Start there.
+
+Put `SpotSteps` inside `<div className="pz-spot">`. By itself its buttons can be as small as 40 px.
+
+## Before it's done
+
+- [ ] `meta.ts`, `index.tsx`, `thumbnail.tsx`, `practice.ts` and `practice.examples.ts`
+- [ ] `npm run practice:list`, `npm test`, `npm run lint`, `npm run build` and `npm run test:e2e`
+- [ ] Every level and mode looked at in both sizes, and one puzzle of each played to the end
+- [ ] Its line in [the roadmap](ROADMAP.md), and the counts in [the README](../README.md) and [Practice sets](PRACTICE.md)
+- [ ] The teacher told which skills, standards and `quick` times to confirm, and reminded to update their private standards document
+- [ ] Not deployed or merged. The teacher does that

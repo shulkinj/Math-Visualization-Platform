@@ -1,18 +1,27 @@
 /**
  * Every skill practice can give evidence about. Ids are stored with students' work, so never rename or reuse one.
  */
-export interface Skill {
+export type Skill = {
   /** What a student sees. */
   name: string;
   /** Skills worth having first. */
   needs: readonly string[];
-  /**
-   * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-   * only part of a standard. Confirmed by the teacher, the order of operations ones on 2026-12-26
-   * and the rest on 2026-12-25.
-   */
-  standards: readonly string[];
-}
+} & (
+  | {
+      /**
+       * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
+       * only part of a standard. Confirmed by the teacher, the order of operations ones on 2026-12-26
+       * and the rest on 2026-12-25, except where a comment below says they are proposals.
+       */
+      standards: readonly [string, ...string[]];
+      noStandard?: never;
+    }
+  | {
+      standards: readonly [];
+      /** Why no standard fits, in words a teacher can read. */
+      noStandard: string;
+    }
+);
 
 export const SKILLS = {
   "ineq.flip-when-negative": {
@@ -90,9 +99,52 @@ export const SKILLS = {
     needs: ["eq.one-step"],
     standards: ["A-REI.1"],
   },
+  // The number puzzles' skills. Their standards are proposals: the teacher hasn't confirmed them yet.
+  "facts.add-subtract": { name: "Add and subtract within 100", needs: [], standards: ["2.NBT.5"] },
+  "facts.add-subtract-1000": {
+    name: "Add and subtract within 1,000",
+    needs: ["facts.add-subtract"],
+    standards: ["2.NBT.7"],
+  },
+  "facts.multiply-divide": { name: "Multiply and divide within 100", needs: [], standards: ["3.OA.7"] },
+  "facts.families": {
+    name: "Use related facts to find a missing number",
+    needs: [],
+    standards: ["1.OA.4", "3.OA.6"],
+  },
+  "facts.equal-sign": {
+    name: "Know that = means the same amount on both sides",
+    needs: [],
+    standards: ["1.OA.7"],
+  },
+  "int.add-subtract": {
+    name: "Add and subtract with negative numbers",
+    needs: ["facts.add-subtract"],
+    standards: ["7.NS.1"],
+  },
+  "int.multiply-divide": {
+    name: "Multiply and divide with negative numbers",
+    needs: ["facts.multiply-divide"],
+    standards: ["7.NS.2"],
+  },
+  "factors.primes": {
+    name: "Find factors, and tell primes from composites",
+    needs: ["facts.multiply-divide"],
+    standards: ["4.OA.4"],
+  },
+  "factors.common": { name: "Find common factors", needs: ["factors.primes"], standards: ["6.NS.4"] },
+  "measure.length": { name: "Measure lengths", needs: [], standards: ["2.MD.1"] },
+  "grid.distance": { name: "Find distances on a grid", needs: [], standards: ["8.G.8"] },
+  "logic.search": {
+    name: "Search in an organized way, and show when something can't be done",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of working, not a topic. The closest are Mathematical Practices 1 and 3, which aren't content standards.",
+  },
 } as const satisfies Record<string, Skill>;
 
 export type SkillId = keyof typeof SKILLS;
 
-/** The standards a skill gives evidence about. */
+/** The standards a skill gives evidence about. Empty for a skill that has none, which says why in `noStandard`. */
 export const standardsFor = (id: SkillId): readonly string[] => SKILLS[id].standards;

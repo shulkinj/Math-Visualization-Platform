@@ -24,6 +24,8 @@ export function MarkedButton({
   onClick: () => void;
   children: ReactNode;
   "aria-pressed"?: boolean;
+  /** Use this instead of `disabled` to keep the keyboard's place, and ignore the click. */
+  "aria-disabled"?: boolean;
 }) {
   return (
     <motion.button

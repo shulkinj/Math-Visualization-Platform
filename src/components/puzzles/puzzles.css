@@ -1,0 +1,150 @@
+/* Pieces that number puzzles share. Sizes follow the stage's font, but nothing to press is under 44px. */
+.pz-walk button,
+.pz-hint button,
+.pz-piece {
+  min-height: 44px;
+}
+
+/* ---- right, not yet, and hints: an icon and a color, never color alone ---- */
+.pz-said {
+  --tone: var(--green);
+  --icon: var(--i-tick);
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.28em 0.9em 0.28em 2.25em;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 15%, var(--bg));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 50%, transparent);
+  color: var(--fg);
+  line-height: 1.45;
+  text-align: left;
+}
+.pz-said.wrong-tone {
+  --tone: var(--red);
+  --icon: var(--i-again);
+}
+.pz-said.hint-tone {
+  --tone: var(--yellow);
+  --icon: var(--i-hint);
+}
+.pz-said::before {
+  content: "";
+  position: absolute;
+  left: 0.75em;
+  top: 0.48em;
+  width: 1.05em;
+  height: 1.05em;
+  background: var(--tone);
+  mask: var(--icon) center / contain no-repeat;
+}
+
+/* ---- the walk-through ---- */
+.pz-walk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+  max-width: 44em;
+}
+.pz-walk p {
+  margin: 0;
+  line-height: 1.45;
+}
+/* Focus is only moved here so that it's read aloud. */
+.pz-walk p:focus {
+  outline: none;
+}
+.pz-count {
+  color: var(--fg-dim);
+  font-size: 0.85em;
+}
+.pz-prompt {
+  font-weight: 550;
+}
+.pz-options {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.pz-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.45em 0.8em;
+  text-align: left;
+}
+.pz-options button[aria-disabled="true"] {
+  cursor: default;
+}
+.pz-options button[aria-disabled="true"]:not(.right, .wrong) {
+  color: var(--fg-dim);
+  background: transparent;
+}
+.pz-walk .pz-why {
+  margin-top: 0.6em;
+}
+.pz-walk .pz-skip {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--fg-dim);
+  text-decoration: underline;
+}
+
+/* ---- the number tray ---- */
+.pz-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+}
+.pz-piece {
+  min-width: 44px;
+  padding: 0.2em 0.6em;
+  font-family: var(--font-math);
+  font-size: 1.25em;
+  line-height: 1.2;
+}
+.pz-piece[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--bg);
+  /* A ring as well as a color. Not an outline, which shows where the keyboard is. */
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--cyan);
+}
+.pz-piece[aria-disabled="true"] {
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: default;
+}
+.pz-piece.used {
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+/* ---- the hint button ---- */
+.pz-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.8em;
+}
+.pz-hint button[aria-disabled="true"] {
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: default;
+}
+
+/* ---- spot the mistake: SpotSteps in here gets 44px buttons, where other activities have 40 ---- */
+.pz-spot {
+  display: contents;
+}
+.pz-spot .eqv-spot button {
+  min-height: 44px;
+}
