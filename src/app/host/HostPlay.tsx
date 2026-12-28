@@ -112,6 +112,7 @@ export function HostPlay({ session }: { session: HostSession }) {
             view: pod.view,
             choose: (choice: unknown) => session.choose(choice),
             remaining: () => (pod.phase.endsAt === null ? null : Math.max(0, pod.phase.endsAt - session.clock())),
+            clock: () => session.clock(),
           })}
         </div>
         {(session.showLeaderboard || showPlayers) && (

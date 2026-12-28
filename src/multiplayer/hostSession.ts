@@ -665,7 +665,7 @@ export class HostSession {
       stage: "play",
       pod: game.pods.length > 1 ? pod.id : undefined,
       paused: this.paused || undefined,
-      phase: def.phase(pod.state),
+      phase: def.phase(pod.state, p.id),
       view: def.viewForPlayer(pod.state, p.id),
     };
   }
