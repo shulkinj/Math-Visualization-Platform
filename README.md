@@ -8,8 +8,8 @@ Interactive math for the classroom: activities to explore, practice that checks 
 
 | Part | What it is | Status |
 |---|---|---|
-| **Learn** (`#/`) | 12 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline | Live |
-| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for six activities so far. Anyone can do them, and a guest's work isn't sent or saved | Live |
+| **Learn** (`#/`) | 13 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline | Live |
+| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for seven activities so far. Anyone can do them, and a guest's work isn't sent or saved | Live |
 | **[Play](docs/MULTIPLAYER.md)** (`#/play`) | Slope Snipers, [Fake Equivalents](docs/games/fake-equivalents.md), [Half-Plane Land Grab](docs/games/half-plane-land-grab.md) and [Life Wars](docs/games/life-wars.md). Students join with a 4-letter code, or play alone against bots | Live |
 | **[Class mode](docs/CLASS_MODE_SETUP.md)** | Optional sign-in for homework, saved results and spreadsheets. Names stay on the teacher's computer | On a private test site, with made-up students only |
 

@@ -1,0 +1,273 @@
+/* Odd Sum Out: the groups on one side, and what to do on the other. On an upright phone, one above the other. */
+.os-root {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: "board ask" auto "board side" auto / auto minmax(0, 25em);
+  align-content: safe center;
+  justify-content: safe center;
+  gap: 0.8em 1.6em;
+  padding: 12px;
+  overflow: hidden auto;
+}
+.stage.tall .os-root {
+  grid-template: "ask" auto "board" auto "side" auto / minmax(0, 1fr);
+}
+.os-ask {
+  grid-area: ask;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.os-side {
+  grid-area: side;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7em;
+}
+/* With no question above it, it takes the whole height. */
+.os-root:not(:has(.os-ask)) .os-side {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.stage.tall .os-root:not(:has(.os-ask)) .os-side {
+  grid-row: side;
+}
+.os-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.os-side button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.os-side button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.os-side button[aria-pressed="true"]:not(.right, .wrong) {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.os-question {
+  font-size: 1.15em;
+}
+.os-dim {
+  color: var(--fg-dim);
+}
+.os-row,
+.os-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+.os-result {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+}
+
+/* ---- the groups ---- */
+.os-board {
+  grid-area: board;
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.7em;
+}
+.os-board > :nth-child(5) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.stage.tall .os-board {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage.tall .os-board > * {
+  justify-self: stretch;
+}
+.os-board.one {
+  grid-template-columns: minmax(0, 1fr);
+  width: 27em;
+  max-width: 100%;
+}
+.stage.tall .os-board.one {
+  width: auto;
+}
+.os-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.6em 0.7em;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+}
+.os-group.right {
+  border-color: var(--green);
+}
+.os-group.wrong {
+  border-color: var(--red);
+}
+.os-board > :nth-child(5):not(.right, .wrong) {
+  border: 1.5px dashed var(--fg-dim);
+}
+.os-numbers {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.os-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+}
+.os-number,
+.os-slot {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 0.2em;
+  border-radius: 10px;
+  color: var(--fg);
+  font-family: var(--font-math);
+  font-size: 1.3em;
+  line-height: 1;
+}
+.os-number {
+  border: 2px solid color-mix(in srgb, var(--fg) 35%, transparent);
+  background: var(--bg);
+}
+.os-number[aria-disabled="true"],
+.os-slot[aria-disabled="true"] {
+  cursor: default;
+}
+.os-number.made,
+.os-number.from,
+.os-slot.made:not(.empty) {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--bg);
+}
+/* Double lines, so it isn't only the color. */
+.os-number.part,
+.os-slot.part:not(.empty) {
+  border: 4px double var(--lilac);
+  background: color-mix(in srgb, var(--lilac) 22%, var(--bg));
+}
+.os-fact {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 44px;
+}
+.os-term {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.os-title {
+  margin-right: 0.4em;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.os-slot.empty {
+  border: 2px dashed color-mix(in srgb, var(--fg) 30%, transparent);
+  background: none;
+}
+.os-slot.next {
+  border-color: var(--fg);
+}
+.os-mark {
+  width: 1.3em;
+  height: 1.3em;
+  background: var(--green);
+  mask: var(--i-tick) center / contain no-repeat;
+}
+.wrong .os-mark {
+  background: var(--red);
+  mask-image: var(--i-cross);
+}
+.one .os-numbers {
+  gap: 0.6em;
+}
+.one .os-number {
+  min-width: 2.6em;
+  height: 2.6em;
+  font-size: 1.55em;
+}
+.stage.tall .one .os-number {
+  min-width: 2.1em;
+  height: 2.1em;
+}
+.os-away {
+  min-height: 1.6em;
+  padding: 0.05em 0.4em;
+  border-radius: 8px;
+  color: var(--fg-dim);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.one .os-result {
+  min-height: 10.5em;
+}
+
+/* ---- the bars ---- */
+.os-bars {
+  position: relative;
+  align-self: stretch;
+  height: 4.6em;
+  margin: 0 2px;
+}
+.os-bars.back {
+  height: 6.9em;
+}
+.os-bar {
+  position: absolute;
+  top: 0;
+  height: 2.1em;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--cyan);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--cyan) 30%, var(--bg));
+  font-family: var(--font-math);
+  white-space: nowrap;
+}
+.os-bar.one,
+.os-bar.two {
+  top: 2.3em;
+  border-color: var(--lilac);
+  background: color-mix(in srgb, var(--lilac) 28%, var(--bg));
+}
+.os-bar.two {
+  background: color-mix(in srgb, var(--lilac) 12%, var(--bg));
+}
+.back .os-bar.two {
+  top: 4.6em;
+}
+.os-end {
+  position: absolute;
+  top: -0.3em;
+  bottom: -0.3em;
+  width: 0;
+  border-left: 2px dashed var(--cyan);
+}
+.os-end.off {
+  border-color: var(--red);
+}
+.os-end.zero {
+  border-left: 2px solid var(--fg-dim);
+}
