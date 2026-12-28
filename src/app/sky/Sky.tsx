@@ -117,7 +117,6 @@ function HomeSky() {
     return () => cancelAnimationFrame(frame);
   }, [stillScene, sky.paused]);
 
-  useGlow();
   return (
     <div className="sky" aria-hidden="true">
       <canvas ref={canvas} data-scene={scene.id} />
@@ -135,19 +134,4 @@ function useStill() {
     return () => query.removeEventListener("change", change);
   }, []);
   return still;
-}
-
-/** Tells the card under the mouse where the mouse is, so that its light can follow (moonrise.css). */
-function useGlow() {
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      const card = e.target instanceof Element && e.target.closest<HTMLElement>("a.activity");
-      if (!card) return;
-      const box = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - box.left}px`);
-      card.style.setProperty("--my", `${e.clientY - box.top}px`);
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
-  }, []);
 }

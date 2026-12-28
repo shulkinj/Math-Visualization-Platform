@@ -129,16 +129,13 @@
 @media (min-width: 861px) {
   :root [data-topic="Algebra"] [data-span="4"], :root [data-topic="Algebra"][data-span="4"] { --s: 3; }
 }
-/* A card. Under the mouse it lights up, and the light follows (--mx and --my). */
+/* A card. Under the mouse, all of it lights up. */
 :root a.activity { position: relative; isolation: isolate; border: 1.5px solid transparent; border-radius: 120px 120px 16px 16px; background: var(--bg); box-shadow: 0 6px 0 #0a081466; transition: translate 0.25s, box-shadow 0.3s, border-color 0.3s; }
 :root a.activity:is(:hover, :focus-visible) { translate: 0 -4px; border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
-:root a.activity::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: radial-gradient(260px at var(--mx, 50%) var(--my, 35%), color-mix(in srgb, var(--hue) 28%, transparent), transparent); transition: opacity 0.3s; }
+:root a.activity::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: color-mix(in srgb, var(--hue) 14%, transparent); transition: opacity 0.3s; }
 :root a.activity:is(:hover, :focus-visible)::before { opacity: 1; }
 :root .activity-picture { border: 0; background: none; padding: 26px 30px 14px; }
 :root .activity-words { position: relative; display: flex; flex-direction: column; flex: 1; padding: 0 1.15rem 1.1rem; }
-/* A point slides along the top of the title's strip, level with the mouse. */
-:root .activity-words::after { content: ""; position: absolute; top: -5.5px; left: clamp(6px, var(--mx, 32px), calc(100% - 6px)); width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--fg); opacity: 0; transition: opacity 0.3s; }
-:root .activity:is(:hover, :focus-visible) .activity-words::after { opacity: 1; }
 :root .activity h4 { position: relative; margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
 :root .activity h4::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
 :root .activity:is(:hover, :focus-visible) h4::after { translate: 4px 0; }
@@ -171,7 +168,6 @@
   :root a.activity { display: grid; grid-template-columns: 118px minmax(0, 1fr); border-radius: 16px; }
   :root .activity-picture { width: 118px; padding: 8px 0 8px 8px; background: none; }
   :root .activity-words { display: contents; }
-  :root .activity-words::before, :root .activity-words::after { display: none; }
   :root .activity h4 { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
   :root .activity h4::after { right: 0.9rem; top: calc(50% - 9px); }
   :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
