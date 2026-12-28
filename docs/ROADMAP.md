@@ -69,7 +69,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 - [ ] Crossed Facts
 - [ ] Target Rings
 - [ ] Common Ground
-- [x] Knight Errands _(built, not published yet)_
+- [x] Knight Errands _(live)_
 - [ ] Go the Distance
 
 **The rest:**
