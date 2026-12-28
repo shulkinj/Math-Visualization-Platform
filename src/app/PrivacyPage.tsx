@@ -9,57 +9,71 @@ export default function PrivacyPage() {
     <div className="site-page">
       <TopBar section={null} />
       <main className="reading">
-        <h1>Privacy</h1>
+        <h1>Privacy Notice</h1>
         <p>
-          You can use this site without an account and without saying who you are. It has no ads, no trackers and no
-          analytics.
+          This notice describes how information is collected, used, disclosed and retained when you use this website.
+          The site may be used without an account and without providing personal information. It does not contain
+          advertising, tracking technologies or analytics.
         </p>
         <Part title="Learn">
-          <li>Opening an activity, or a link from a teacher, sends nothing about you anywhere and sets no cookies.</li>
-          <li>Links a teacher saves stay in that teacher's browser.</li>
+          <li>
+            Accessing an activity, whether directly or through a link provided by a teacher, does not result in the
+            collection of personal information or the use of cookies.
+          </li>
+          <li>Links saved by a teacher are stored locally in that teacher's browser and are not transmitted to us.</li>
         </Part>
         <Part title="Practice">
-          <li>Your answers are checked on your own device. They aren't sent or saved, even for you.</li>
-          <li>When you close the page, they're gone.</li>
+          <li>
+            Responses are evaluated locally on the user's device. They are not transmitted to us, and they are not
+            stored.
+          </li>
+          <li>Responses are discarded when the page is closed.</li>
         </Part>
         <Part title="Play">
           <li>
-            Students join with a nickname. They pick from made-up names unless the teacher lets them type one, so no
-            real names are needed.
+            Students participate in classroom games under a nickname. Nicknames are selected from a list of generated
+            names unless the teacher permits students to enter their own. A real name is not required.
           </li>
           <li>
-            The game runs in the teacher's browser. Our server only passes messages between the people in a room, and
-            doesn't store names, moves or scores.
+            Games are operated from the teacher's browser. Our server transmits messages between participants in the
+            same room and does not store nicknames, moves or scores.
           </li>
           <li>
-            A room is deleted when the teacher closes it, 10 minutes after the teacher leaves, or after 4 hours,
-            whichever is first.
+            Room data is deleted upon the earliest of the following: the teacher closes the room; 10 minutes elapse
+            after the teacher disconnects; or 4 hours elapse after the room is opened.
           </li>
-          <li>Playing alone against bots sends nothing.</li>
+          <li>Games played individually against automated opponents do not transmit any information to us.</li>
         </Part>
         {CLASS_MODE && (
-          <Part title="Signing in for class">
+          <Part title="Class accounts">
             <li>
-              This part is still being tested, with made-up students only. It opens to real students once their school
-              has agreed to it.
+              Class accounts are under evaluation using fictitious student records only. They will not be made available
+              to students until the students' school has given its approval.
             </li>
             <li>
-              Students sign in with a card. We don't ask for a name, email address, photo or birthday. Online, a student
-              is a seat number, and the list of names stays on the teacher's computer.
+              Students sign in using a code issued by their teacher. We do not collect a student's name, email address,
+              photograph or date of birth. Student records are identified in our systems by seat number, and the list
+              associating seat numbers with names is retained solely on the teacher's computer.
             </li>
             <li>
-              We keep homework answers, whether they were right, tries, hints, and roughly how long each took. They are
-              used only for the class.
+              We collect and retain homework responses, whether each response was correct, the number of attempts, the
+              use of hints, and the approximate time spent on each problem. This information is used solely for the
+              educational purposes of the class.
             </li>
-            <li>To see what is kept about a student, or have it deleted, ask the student's teacher or school.</li>
+            <li>
+              Requests to access or delete a student's records should be directed to the student's teacher or school.
+            </li>
           </Part>
         )}
-        <Part title="Always">
-          <li>Nothing about anyone is sold, used for ads or sent to an AI service.</li>
-          <li>We don't build profiles of the people who visit.</li>
+        <Part title="Use and disclosure">
           <li>
-            Like any website, ours is delivered by a hosting company, which handles visitors' internet addresses to do
-            it.
+            We do not sell personal information, use it for advertising, or disclose it to artificial intelligence
+            services.
+          </li>
+          <li>We do not create profiles of visitors.</li>
+          <li>
+            This website is delivered by a third-party hosting provider, which processes visitors' IP addresses as
+            necessary to provide that service.
           </li>
         </Part>
       </main>
