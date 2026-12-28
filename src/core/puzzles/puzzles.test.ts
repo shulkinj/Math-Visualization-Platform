@@ -64,7 +64,7 @@ const skills: SkillId[] = ["facts.add-subtract", "logic.search"];
 const practice = definePractice<Boxes, Answer>({
   skills,
   levels: [{ id: 1, label: "Three boxes" }],
-  modes: puzzleModes({ help: "Marked as you go", own: "Marked at the end", spot: "Find the wrong step" }),
+  modes: puzzleModes({ solve: "Fill the boxes", spot: "Find the wrong step" }),
   tries: null,
   mistakes: SPOT_MISTAKES,
   generate({ seed, count, mode }) {
@@ -107,7 +107,7 @@ describe("a tiny puzzle made with the helpers", () => {
 
   it("always has exactly one answer, found by trying every way to fill the boxes", () => {
     const digits = [1, 2, 3, 4, 5, 6];
-    for (const { sums } of sets("own").flat()) {
+    for (const { sums } of sets("solve").flat()) {
       const answers = digits.flatMap((a) =>
         digits
           .flatMap((b) => digits.map((c) => [a, b, c]))
@@ -120,8 +120,8 @@ describe("a tiny puzzle made with the helpers", () => {
   });
 
   it("comes out the same every time, without repeats", () => {
-    expect(sets("help")).toEqual(sets("help"));
-    for (const set of sets("help")) expect(new Set(set.map((p) => JSON.stringify(p))).size).toBe(4);
+    expect(sets("solve")).toEqual(sets("solve"));
+    for (const set of sets("solve")) expect(new Set(set.map((p) => JSON.stringify(p))).size).toBe(4);
   });
 
   it("puts the mistake in different places, and marks what a student says about it", () => {
@@ -221,8 +221,8 @@ it("trusts nothing it's sent", () => {
 });
 
 it("uses the first mode when asked for one that doesn't exist", () => {
-  expect(practice.modes!.map((m) => m.id)).toEqual(["help", "own", "spot"]);
-  expect([undefined, "gone", "own", "spot"].map(puzzleModeOf)).toEqual(["help", "help", "own", "spot"]);
+  expect(practice.modes!.map((m) => m.id)).toEqual(["solve", "spot"]);
+  expect([undefined, "gone", "solve", "spot"].map(puzzleModeOf)).toEqual(["solve", "solve", "solve", "spot"]);
 });
 
 describe("moving between squares", () => {

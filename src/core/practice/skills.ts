@@ -10,8 +10,8 @@ export type Skill = {
   | {
       /**
        * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-       * only part of a standard. Confirmed by the teacher, the order of operations ones on 2026-12-26
-       * and the rest on 2026-12-25, except where a comment below says they are proposals.
+       * only part of a standard. Confirmed by the teacher: the number puzzles' on 2026-12-28, the order of
+       * operations ones on 2026-12-26, and the rest on 2026-12-25.
        */
       standards: readonly [string, ...string[]];
       noStandard?: never;
@@ -99,7 +99,7 @@ export const SKILLS = {
     needs: ["eq.one-step"],
     standards: ["A-REI.1"],
   },
-  // The number puzzles' skills. Their standards are proposals: the teacher hasn't confirmed them yet.
+  // The number puzzles' skills.
   "facts.add-subtract": { name: "Add and subtract within 100", needs: [], standards: ["2.NBT.5"] },
   "facts.add-subtract-1000": {
     name: "Add and subtract within 1,000",

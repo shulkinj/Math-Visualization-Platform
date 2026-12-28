@@ -105,6 +105,23 @@ Made while building:
 | Write and use an inequality for a story | 7.EE.4b, A-CED.1, A-CED.3 |
 | Say which numbers work, and find mistakes | 6.EE.5, 6.EE.8 |
 
+**For the number puzzles, confirmed on 2026-12-28:**
+
+| Skill | Codes |
+|---|---|
+| Add and subtract within 100 | 2.NBT.5 |
+| Add and subtract within 1,000 | 2.NBT.7 |
+| Multiply and divide within 100 | 3.OA.7 |
+| Use related facts to find a missing number | 1.OA.4, 3.OA.6 |
+| Know what = means | 1.OA.7 |
+| Add and subtract with negative numbers | 7.NS.1 |
+| Multiply and divide with negative numbers | 7.NS.2 |
+| Factors, primes and composites | 4.OA.4 |
+| Common factors | 6.NS.4 |
+| Measure lengths | 2.MD.1 |
+| Distances on a grid | 8.G.8 |
+| Search in an organized way | None. It's a way of working, not a topic |
+
 ## Added to the plan for Phase 2 (2026-12-25)
 
 - The browser remembers the roster file and reads it again at sign-in, where it can.

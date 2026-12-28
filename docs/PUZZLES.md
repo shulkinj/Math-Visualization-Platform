@@ -27,21 +27,29 @@ After the walk-through, **New puzzle** makes another at a level the student choo
 
 ## Practice
 
-Five levels and three modes, easiest first. In `meta.ts`: `practice: { levels: 5, ways: 3 }`. In `practice.ts`: `tries: null`.
+**Every puzzle has five levels, and most have one way to practice.** Harder levels are enough. In `practice.ts`: `tries: null`, and no `modes`. In `meta.ts`: `practice: { levels: 5 }`.
 
-| Mode | Id | What students get |
+- **Nothing is marked until the whole puzzle is sent.** A wrong one counts as a try, and the student keeps their work and goes on. Marking each part as it's finished would let students fix everything before sending, and every set would score 100% the first time.
+- **Hints are there for anyone who wants one,** and each is reported.
+
+### Spot the mistake
+
+Two puzzles have it as a second way, because solving them can hide a misunderstanding:
+
+| Puzzle | What solving can hide | What students judge instead |
 |---|---|---|
-| With help | `help` | Each part is marked when it's finished, and there are hints |
-| On your own | `own` | Nothing is marked until the whole puzzle is sent |
-| Spot the mistake | `spot` | Someone's solution, with one wrong step to find and explain |
+| `common-ground` | The walls can lead a student through without knowing why two numbers share a factor | A classmate's reasons, such as "9 and 15 are open because both are multiples of 3" |
+| `go-the-distance` | Starting the ruler at 1, or calling a line 3 across and 4 up "7 long" | How a classmate measured or worked out each line |
 
-**With help: a wrong part is submitted as a try.** Otherwise students would fix every part before sending, and every set would score 100% the first time. A right part is only marked on the page, because submitting a right answer ends the problem. So the page submits in two cases: a part is finished and wrong, or the whole puzzle is right. The checker calls anything unfinished "not correct".
-
-**Spot the mistake** uses [`SpotSteps`](PRACTICE.md#modes):
+These use `puzzleModes` (ids `solve` and `spot`), and `practice: { levels: 5, ways: 2 }`. The page is [`SpotSteps`](PRACTICE.md#modes):
 
 - Exactly one step is wrong, and it changes the result.
 - Only one of the three reasons offered is true, even arguably.
 - Where the mistake comes varies. Share the places out with `evenMix`.
+
+**For the other five, it would only check the arithmetic or the rules again,** which solving already does. Knight Errands' last level asks whether it can be done at all, so it covers that too.
+
+_The teacher decided this on 2026-12-28. It replaces anything in an earlier prompt about "With help", "On your own", or Spot the mistake in every puzzle._
 
 ## Making puzzles
 
@@ -74,7 +82,7 @@ Add to it only what at least two puzzles need.
 |---|---|
 | `findAnswers` | Searches for answers a piece at a time, and stops at two |
 | `tryPuzzle` | One try: build a finished puzzle, count its answers, check its level. Null if it fails, so `drawDistinct` tries again |
-| `puzzleModes`, `puzzleModeOf` | The three modes, and which one was asked for |
+| `puzzleModes`, `puzzleModeOf` | The two modes, for a puzzle with Spot the mistake, and which one was asked for |
 | `wholeNumbers` | Reads an untrusted list of whole numbers |
 | `threeReasons`, `parseSpotted`, `checkSpotted`, `SPOT_MISTAKES` | Everything Spot the mistake needs except the steps |
 | `walkProblem` | What's wrong with a walk-through question, for tests |
@@ -90,7 +98,7 @@ Add to it only what at least two puzzles need.
 
 `puzzles.test.ts` in `src/core/puzzles/` makes a tiny puzzle with all of the first group, from maker to checker. Start there.
 
-Put `SpotSteps` inside `<div className="pz-spot">`. By itself its buttons can be as small as 40 px.
+In the two puzzles that have it, put `SpotSteps` inside `<div className="pz-spot">`. By itself its buttons can be as small as 40 px.
 
 ## Before it's done
 

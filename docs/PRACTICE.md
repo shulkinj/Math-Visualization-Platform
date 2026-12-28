@@ -30,7 +30,7 @@ Add practice only if the activity has answers that can be right or wrong.
 
 Students' clicks should be the answer wherever possible, not something they type.
 
-**Number puzzles** have modes and rules of their own: see [Number puzzles](PUZZLES.md).
+**Number puzzles** have rules of their own, and most have only one way to practice: see [Number puzzles](PUZZLES.md).
 
 ## Make an activity assignable
 
