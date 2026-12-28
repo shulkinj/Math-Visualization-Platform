@@ -91,6 +91,24 @@ export const safeRolls = (map: Pick<BoardMap, "rows">, block: Block): Direction[
 export const isDocked = (block: Block | null, goal: Cell): boolean =>
   block?.orient === "stand" && sameCell(block, goal);
 
+/** Where some planned moves would take a block if nothing got in its way. They stop at a fall, or at its goal. */
+export function follow(map: Pick<BoardMap, "rows">, from: Block, moves: readonly Move[], goal: Cell): PlannedStep[] {
+  const steps: PlannedStep[] = [];
+  let at = from;
+  for (const move of moves) {
+    if (move !== "wait") at = roll(at, move);
+    const end = falls(map, at) ? "falls" : move !== "wait" && isDocked(at, goal) ? "docks" : null;
+    steps.push({ move, at, end });
+    if (end) break;
+  }
+  return steps;
+}
+export interface PlannedStep {
+  move: Move;
+  at: Block;
+  end: "falls" | "docks" | null;
+}
+
 /** The 8 ways to turn and flip a square: `t` quarter turns counterclockwise, after a mirror if `t` is 4 or more. */
 export const TRANSFORMS = 8;
 

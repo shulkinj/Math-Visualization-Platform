@@ -137,7 +137,7 @@ A timeline plays from the start whenever the `timeline` prop is a different obje
 
 ## Cameras and arrow buttons
 
-By default the camera is orthographic, tilted, looks north, and fits the whole floor. Angles are in degrees.
+By default the camera is orthographic, tilted, looks north, and fits the whole floor. Angles are in degrees. To get closer to a turned board with empty corners, pass `fit` one box for each tile.
 
 ```ts
 { projection: "perspective", yaw: 90, pitch: 42, zoom: 1.5, margin: 0.1 }

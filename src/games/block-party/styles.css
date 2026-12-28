@@ -64,7 +64,8 @@
   flex-direction: column;
 }
 .bp-news {
-  min-height: 1.4em;
+  height: 4.2em;
+  overflow: hidden;
   margin: 0;
   color: var(--butter);
 }
@@ -75,7 +76,9 @@
   gap: 6px;
   justify-content: center;
 }
-.bp-pad button {
+.bp .bp-pad button {
+  padding: 0;
+  text-align: center;
   font-size: 1.7rem;
 }
 .bp-north {
@@ -89,6 +92,57 @@
 }
 .bp-south {
   grid-area: 3 / 2;
+}
+.bp-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+}
+.bp-plan > span {
+  flex-basis: 100%;
+  height: 1.4em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bp-plan ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bp-plan li {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--fg-dim);
+}
+.bp-plan li.set,
+.bp-plan li.docks {
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 1.2rem;
+}
+.bp-plan li.docks {
+  background: var(--glass);
+  border-color: var(--butter);
+  color: var(--butter);
+}
+.bp-plan li.falls {
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-size: 1.2rem;
+}
+.bp-edit {
+  display: flex;
+  gap: 0.5rem;
+}
+.bp-edit button {
+  flex: 1;
 }
 .bp-panel {
   position: absolute;
@@ -222,11 +276,22 @@
   .bp-controls {
     display: grid;
     grid-template-columns: auto 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: auto 1fr 1fr;
     align-items: stretch;
   }
+  .bp-plan {
+    grid-column: 1 / 3;
+  }
+  .bp-plan > span {
+    flex: 1;
+  }
+  .bp-news {
+    height: 1.4em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .bp-pad {
-    grid-row: 1 / 3;
+    grid-row: 2 / 4;
     grid-template-columns: repeat(3, 50px);
     grid-auto-rows: 50px;
     gap: 4px;

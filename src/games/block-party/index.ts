@@ -1,12 +1,13 @@
 /** Block Party: everyone rolls a block to their own goal, on the same board, at the same time. See docs/games/block-party.md. */
 import { defineGame } from "../../multiplayer/game";
 import { podAdvice, type PodCount, type PodMode, type PodSettings, roundPlan } from "../../multiplayer/pods";
+import { follow, standing } from "./board";
 import { chooseMove, SKILLS, type Skill } from "./bots";
 import meta from "./meta";
-import { deadlineOf, isPlaying, seatOf } from "./pod";
+import { deadlineOf, isPlaying, PLAN_MAX, seatOf } from "./pod";
 import { type Action, MAX_BOTS, parseAction, reduce, scoresOf, start } from "./rules";
 import { MAX_POD, podOf, type State, totalOf } from "./state";
-import { type HostView, pendingOf, type PlayerView, viewForHost, viewForPlayer } from "./views";
+import { type HostView, planOf, type PlayerView, viewForHost, viewForPlayer } from "./views";
 
 interface Options {
   levels: number;
@@ -26,12 +27,21 @@ const podSettings = (c: Options): PodSettings => ({
 
 const BIG_CLASS = "Stage 2's 8-slot maps or Team Steering handle bigger classes.";
 
-/** A move for a bot that sees what a student sees. */
+/** The next move of a plan, for a bot that sees what a student sees. */
 export function playView(v: PlayerView, skill: Skill, rng: () => number): Action | null {
-  const { pod, now, slot, pending } = v;
-  if (v.phase !== "play" || !pod || !now || slot === null || now.over || now.paused || pending?.locked) return null;
-  const move = chooseMove({ map: pod.map, blocks: now.seats.map((s) => s.at), last: v.last }, slot, skill, rng);
-  return move && { type: "lock", pod: pod.id, level: pod.level, turn: now.turn, move };
+  const { pod, now, slot, plan } = v;
+  if (v.phase !== "play" || !pod || !now || slot === null || !plan || now.over || now.paused) return null;
+  if (plan.moves.length >= PLAN_MAX) return null;
+  const { start, goal } = pod.map.slots[slot];
+  // It thinks on from wherever its plan leaves it, as if nobody else will have moved.
+  const path = follow(pod.map, now.seats[slot].at ?? standing(start), plan.moves, goal);
+  const end = path.at(-1);
+  if (end?.end) return null;
+  const at = end?.at ?? now.seats[slot].at ?? standing(start);
+  const blocks = now.seats.map((s, i) => (i === slot ? at : s.at));
+  const move = chooseMove({ map: pod.map, blocks, last: end ? null : v.last }, slot, skill, rng);
+  if (!move || (move === "wait" && end)) return null;
+  return { type: "add", pod: pod.id, level: pod.level, run: plan.run, move };
 }
 
 export default defineGame({
@@ -78,7 +88,7 @@ export default defineGame({
       min: 5,
       max: 60,
       step: 5,
-      hint: "A turn ends as soon as everyone in the pod has locked in.",
+      hint: "A turn goes as soon as everyone in the pod has a roll planned.",
     },
     roundMinutes: {
       type: "number",
@@ -150,14 +160,14 @@ export default defineGame({
     const pod = playerId === undefined ? undefined : podOf(s, playerId);
     if (!pod || !isPlaying(pod)) return { label: playerId === undefined ? round : "Watching", endsAt: s.endsAt };
     const seat = pod.seats[seatOf(pod, playerId!)];
-    const label = !seat.at ? "Coming back" : seat.locked ? "Locked in" : "Choose your roll";
+    const label = seat.plan.length ? "Ready" : seat.at ? "Plan your rolls" : "Coming back";
     return { label, endsAt: deadlineOf(pod), choosing: true };
   },
   isFinished: (s) => s.phase === "over",
   scores: (s) => scoresOf(s, (p) => totalOf(s, p)),
   secretOf: (s, id) => {
-    const pending = pendingOf(s, id);
-    return pending && { pending };
+    const plan = planOf(s, id);
+    return plan?.moves.length ? { plan } : null;
   },
   botAction: (v: PlayerView, rng) => playView(v, "average", rng),
 });

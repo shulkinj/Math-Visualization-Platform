@@ -2,8 +2,20 @@ import { describe, expect, it } from "vitest";
 import { shuffle, streamFor } from "../../core/math";
 import { type BoardMap, falls } from "./board";
 import { mapsFor } from "./maps";
-import { deadlineOf, isPlaying, type Pod, type PodEvent, reducePod, REVEAL_MS, type Seat, WAITS } from "./pod";
-import { lock, podOn } from "./table";
+import {
+  deadlineOf,
+  GRACE_MS,
+  isPlaying,
+  PLAN_MAX,
+  type Pod,
+  type PodEvent,
+  reducePod,
+  REVEAL_MS,
+  type Seat,
+  WAITS,
+  watchMs,
+} from "./pod";
+import { plan, podOn, settle } from "./table";
 
 const field = (slots: BoardMap["slots"]): BoardMap => ({
   id: "field",
@@ -16,28 +28,24 @@ const seatIn = (p: Pod, player: string): Seat => p.seats.find((s) => s.player ==
 const late = REVEAL_MS + 20_000;
 
 describe("a turn", () => {
-  it("ends when the last player locks in, without waiting for the clock", () => {
-    let p = podOn(lanes, ["a", "b"]);
-    p = lock(p, "a", "east");
+  it("goes once everyone has planned a move, after a moment to take it back", () => {
+    let p = plan(podOn(lanes, ["a", "b"]), "a", "east", 0);
+    expect(settle(p).turn).toBe(1);
+    p = plan(p, "b", "wait", 6000);
     expect(p.turn).toBe(1);
-    expect(seatIn(p, "a").locked).toBe(true);
-    p = lock(p, "b", "wait");
+    expect(settle(p, 6000 + GRACE_MS - 1)).toBe(p);
+    expect(reducePod(p, { type: "undo", player: "b", run: 0 }, 6100).seats[1].plan).toEqual([]);
+    p = settle(p, 6000 + GRACE_MS);
     expect(p.turn).toBe(2);
     expect(p.last?.steps.map((s) => s.end)).toEqual(["moved", "stayed"]);
-    expect(p.seats.every((s) => !s.locked && s.pick === null)).toBe(true);
+    expect(p.seats.every((s) => s.plan.length === 0)).toBe(true);
   });
 
-  it("lets a choice change until it's locked, and ignores one for another turn", () => {
-    let p = podOn(lanes, ["a", "b"]);
-    const pick = (move: "east" | "north" | null, turn = 1) => (p = reducePod(p, { type: "pick", player: "a", turn, move }, 1)); // prettier-ignore
-    pick("east");
-    pick("north");
-    expect(seatIn(p, "a").pick).toBe("north");
-    const before = p;
-    expect(pick("east", 2)).toBe(before);
-    p = lock(p, "a", "east");
-    const locked = p;
-    expect(pick("north")).toBe(locked);
+  it("never goes before the last one has been seen", () => {
+    let p = settle(plan(plan(podOn(lanes, ["a", "b"]), "a", ["east", "west"]), "b", ["wait", "wait"]));
+    expect(settle(p, p.since + watchMs(p.last) - 1)).toBe(p);
+    p = settle(p, p.since + watchMs(p.last));
+    expect(p.turn).toBe(3);
   });
 
   it("spends a wait when time runs out, then nudges once they're gone, never over an edge", () => {
@@ -46,7 +54,7 @@ describe("a turn", () => {
     let now = 0;
     const next = () => {
       now += late;
-      p = reducePod(lock(p, "b", "wait", now - 1), { type: "tick" }, now);
+      p = reducePod(plan(p, "b", "wait", now - 1), { type: "tick" }, now);
       return p.last!.steps[0];
     };
     for (let i = 0; i < WAITS; i++) expect(next()).toMatchObject({ how: "timeout", end: "stayed" });
@@ -62,25 +70,65 @@ describe("a turn", () => {
   it("refuses a wait with none left", () => {
     const p = podOn(lanes, ["a", "b"]);
     const spent = { ...p, seats: p.seats.map((s) => ({ ...s, waits: 0 })) };
-    expect(lock(spent, "a", "wait")).toBe(spent);
+    expect(plan(spent, "a", "wait")).toBe(spent);
+    // Planned waits count too.
+    const one = { ...p, seats: p.seats.map((s) => ({ ...s, waits: 1 })) };
+    expect(plan(one, "a", ["wait", "wait", "east"]).seats[0].plan).toEqual(["wait", "east"]);
   });
 
   it("doesn't wait for someone who's lost their connection, unless everyone has", () => {
     let p = reducePod(podOn(lanes, ["a", "b"]), { type: "away", player: "b", away: true }, 1);
-    p = lock(p, "a", "east");
+    p = settle(plan(p, "a", "east"));
     expect(p.turn).toBe(2);
-    p = reducePod(p, { type: "away", player: "a", away: true }, 2);
-    expect(reducePod(p, { type: "tick" }, 100)).toBe(p);
-    expect(reducePod(p, { type: "tick" }, 100 + late).turn).toBe(3);
+    p = reducePod(p, { type: "away", player: "a", away: true }, p.since);
+    expect(settle(p)).toBe(p);
+    expect(settle(p, p.since + late).turn).toBe(3);
   });
 
   it("stops its own clock while it's paused", () => {
     let p = reducePod(podOn(lanes, ["a"]), { type: "pause" }, 1000);
     expect(deadlineOf(p)).toBeNull();
     expect(reducePod(p, { type: "tick" }, 10 * late)).toBe(p);
-    expect(lock(p, "a", "east")).toBe(p);
+    expect(plan(p, "a", "east")).toBe(p);
     p = reducePod(p, { type: "resume" }, 51_000);
     expect(deadlineOf(p)).toBe(50_000 + late);
+  });
+});
+
+describe("a plan", () => {
+  it("is used up one move a turn, and can grow while it is", () => {
+    let p = plan(plan(podOn(lanes, ["a", "b"]), "a", ["east", "west", "east", "west"]), "b", ["wait", "wait"]);
+    expect(seatIn(p, "a").plan).toEqual(["east", "west", "east"]);
+    expect(PLAN_MAX).toBe(3);
+    p = settle(p);
+    expect(seatIn(p, "a").plan).toEqual(["west", "east"]);
+    // Sent before the turn went and here after it: still the same plan, so it goes on the end.
+    p = reducePod(p, { type: "add", player: "a", run: 0, move: "wait" }, p.since);
+    expect(seatIn(p, "a").plan).toEqual(["west", "east", "wait"]);
+    p = reducePod(p, { type: "undo", player: "a", run: 0 }, p.since);
+    expect(seatIn(p, "a").plan).toEqual(["west", "east"]);
+    p = reducePod(p, { type: "clear", player: "a", run: 0 }, p.since);
+    expect(seatIn(p, "a").plan).toEqual([]);
+    expect(settle(p).turn).toBe(2);
+  });
+
+  it("is thrown away by a bump, along with anything still on its way", () => {
+    let p = podOn(field([{ start: { x: 1, y: 1 }, goal: { x: 8, y: 8 } }, { start: { x: 4, y: 1 }, goal: { x: 0, y: 8 } }]), ["a", "b"]); // prettier-ignore
+    p = settle(plan(plan(p, "a", ["east", "north", "north"]), "b", ["west", "north"]));
+    expect(p.last?.steps.map((s) => s.end)).toEqual(["bounced", "bounced"]);
+    expect(p.seats.map((s) => [s.plan, s.run, s.dropped])).toEqual([[[], 1, 2], [[], 1, 1]]); // prettier-ignore
+    expect(reducePod(p, { type: "add", player: "a", run: 0, move: "north" }, p.since)).toBe(p);
+    expect(plan(p, "a", "north").seats[0].plan).toEqual(["north"]);
+  });
+
+  it("can be made for the next lap while off the board, and waits until it's back", () => {
+    let p = plan(plan(podOn(lanes, ["a", "b"]), "a", ["east", "east", "east"]), "b", ["wait", "wait", "wait"]);
+    p = settle(settle(p));
+    expect(p.seats[0]).toMatchObject({ at: null, plan: [], points: 5 });
+    p = settle(plan(p, "a", ["east", "east"]));
+    expect(p.seats[0]).toMatchObject({ at: { x: 0, y: 0 }, plan: ["east", "east"] });
+    p = settle(plan(p, "b", "north"));
+    expect(p.seats[0]).toMatchObject({ at: { x: 1, y: 0 }, plan: ["east"] });
   });
 });
 
@@ -92,8 +140,9 @@ describe("docking", () => {
     const go = (a: Record<string, "east" | "north" | "south" | "wait">) => {
       const turn = p.turn;
       p = { ...p, seats: p.seats.map((s) => ({ ...s, waits: 3 })) };
-      for (const [id, m] of Object.entries(a)) p = lock(p, id, m);
-      if (p.turn === turn) p = reducePod(p, { type: "resolve" }, 1);
+      for (const [id, m] of Object.entries(a)) p = plan(p, id, m);
+      p = reducePod(p, { type: "resolve" }, p.since);
+      expect(p.turn).toBe(turn + 1);
     };
     go({ a: "east", b: "east", c: "wait", d: "wait" });
     go({ a: "east", b: "east", c: "wait", d: "wait" });
@@ -108,18 +157,18 @@ describe("docking", () => {
   it("ranks each lap by itself", () => {
     let p = podOn(lanes, ["a", "b"]);
     p = { ...p, seats: p.seats.map((s, i) => (i ? s : { ...s, docks: [2], points: 5, at: { x: 1, y: 0, orient: "lieX" } })) }; // prettier-ignore
-    p = lock(lock(p, "a", "east"), "b", "east");
+    p = settle(plan(plan(p, "a", "east"), "b", ["east", "east"]));
     expect(p.last?.steps[0]).toMatchObject({ lap: 2, points: 5 });
-    p = lock(p, "b", "east");
+    p = settle(p);
     expect(p.last?.steps[1]).toMatchObject({ lap: 1, points: 4 });
   });
 
   it("brings the block back the next turn, and asks nothing of it meanwhile", () => {
     let p = podOn(lanes, ["a", "b"]);
-    p = lock(lock(p, "a", "east"), "b", "wait");
-    p = lock(lock(p, "a", "east"), "b", "wait");
+    p = plan(plan(p, "a", ["east", "east"]), "b", ["wait", "wait", "wait"]);
+    p = settle(settle(p));
     expect(p.seats[0].at).toBeNull();
-    p = lock(p, "b", "wait");
+    p = settle(p);
     expect(p.last?.steps[0].end).toBe("spawned");
     expect(p.seats[0].at).toEqual({ x: 0, y: 0, orient: "stand" });
     expect(p.seats[0].waits).toBe(WAITS);
@@ -127,9 +176,10 @@ describe("docking", () => {
 
   it("leaves a moment to see why when nobody has a move", () => {
     let p = podOn(lanes, ["a"]);
-    p = lock(lock(p, "a", "east"), "a", "east", 100);
-    expect(reducePod(p, { type: "tick" }, 200)).toBe(p);
-    expect(reducePod(p, { type: "tick" }, 100 + REVEAL_MS).turn).toBe(4);
+    p = settle(settle(plan(p, "a", ["east", "east"])));
+    expect(p.seats[0].at).toBeNull();
+    expect(settle(p, p.since + 1000)).toBe(p);
+    expect(settle(p, p.since + REVEAL_MS).turn).toBe(4);
   });
 });
 
@@ -148,7 +198,7 @@ describe("a round", () => {
   it("plays out the turn it's on when time runs out", () => {
     let p = reducePod(podOn(lanes, ["a", "b"]), { type: "close" }, 5);
     expect(p.over).toBe(false);
-    p = lock(lock(p, "a", "east"), "b", "east");
+    p = settle(plan(plan(p, "a", "east"), "b", "east"));
     expect(p.over).toBe(true);
     expect(p.seats[0].at?.x).toBe(1);
   });
@@ -176,13 +226,15 @@ it("plays out the same however its events are spread among other pods' events", 
     const rng = streamFor("script", i);
     return Array.from({ length: 60 + i * 25 }, (): PodEvent => {
       const player = "abc"[Math.floor(rng() * 3)];
-      const turn = 0;
       const move = (["north", "east", "south", "west", "wait"] as const)[Math.floor(rng() * 5)];
-      return rng() < 0.15 ? { type: "resolve" } : { type: rng() < 0.3 ? "pick" : "lock", player, turn, move };
+      if (rng() < 0.15) return { type: "resolve" };
+      return rng() < 0.2
+        ? { type: rng() < 0.5 ? "undo" : "clear", player, run: 0 }
+        : { type: "add", player, run: 0, move };
     });
   });
-  // Each event is for whatever turn its own pod is on.
-  const send = (p: Pod, e: PodEvent) => reducePod(p, "turn" in e ? { ...e, turn: p.turn } : e, 1);
+  // Each event is for whatever plan its player has.
+  const send = (p: Pod, e: PodEvent) => reducePod(p, "run" in e ? { ...e, run: seatIn(p, e.player).run } : e, 1);
   const alone = start.map((p, i) => scripts[i].reduce(send, p));
   expect(alone.some((p) => p.seats.some((s) => s.points > 0 || s.bumps > 0))).toBe(true);
   for (let n = 0; n < 40; n++) {

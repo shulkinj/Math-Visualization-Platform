@@ -9,7 +9,7 @@ import { findLeak } from "../../multiplayer/testing/leaks";
 import { falls, overlaps } from "./board";
 import { type Skill, SKILLS, skillOf } from "./bots";
 import game, { playView } from "./index";
-import { chooses, isPlaying, type Pod } from "./pod";
+import { isPlaying, PLAN_MAX, type Pod } from "./pod";
 import type { Action } from "./rules";
 import { podOf, type State } from "./state";
 import type { PlayerView } from "./views";
@@ -102,7 +102,7 @@ export function playGame({ players, seed, skill, config = {} }: GameOptions, rep
   });
   const send = (e: GameEvent<Action>) => (state = game.reduce(state, e, { now, rng: () => 0 }).state);
 
-  /** When each player will lock in, for the turn it's for. */
+  /** When each player will add a move to their plan, and which it is. They go on planning while others think. */
   const due = new Map<string, { key: string; at: number }>();
   const paces = new Map<string, number>();
   let level = 0;
@@ -124,29 +124,35 @@ export function playGame({ players, seed, skill, config = {} }: GameOptions, rep
       report.repeats += [...out].filter((id) => wasOut.has(id)).length;
       wasOut = out;
     }
-    // Whoever is next to lock in, does.
+    // Whoever is next to choose, does.
     let next: { id: string; at: number } | null = null;
     ids.forEach((id) => {
       const pod = podOf(state, id);
       const seat = pod?.seats.find((s) => s.player === id);
-      if (!pod || !seat || !isPlaying(pod) || !chooses(seat) || seat.locked) return;
-      const key = `${level}:${pod.id}:${pod.turn}`;
+      if (!pod || !seat || !isPlaying(pod) || seat.plan.length >= PLAN_MAX) return;
+      const key = `${level}:${pod.id}:${seat.run}:${pod.turn + seat.plan.length}`;
       const podKey = `${level}:${pod.id}`;
       if (!paces.has(podKey)) paces.set(podKey, 2500 + pace() * 5000);
-      if (due.get(id)?.key !== key) due.set(id, { key, at: pod.since + 1500 + pace() * 2 * paces.get(podKey)! });
+      if (due.get(id)?.key !== key)
+        due.set(id, {
+          key,
+          at: Math.max(now, seat.plan.length ? 0 : pod.since + 1000) + pace() * 2 * paces.get(podKey)!,
+        });
       const { at } = due.get(id)!;
       if (!next || at < next.at) next = { id, at };
     });
     const before = state;
     const chosen = next as { id: string; at: number } | null;
-    if (chosen && chosen.at <= now + 1000) {
+    if (chosen && chosen.at <= now + 250) {
       now = Math.max(now, chosen.at);
       const i = ids.indexOf(chosen.id);
       const action = playView(game.viewForPlayer(state, chosen.id), skills[i], rngs[i]);
-      check(action, `${chosen.id} has nothing to play`);
-      send({ type: "action", playerId: chosen.id, action });
+      // A plan that ends in a dock has nothing to add. They look again when the turn has gone.
+      if (action) send({ type: "action", playerId: chosen.id, action });
+      else due.set(chosen.id, { ...due.get(chosen.id)!, at: Infinity });
+      send({ type: "tick" });
     } else {
-      now += 1000;
+      now += 250;
       send({ type: "tick" });
     }
     if (state === before) continue;

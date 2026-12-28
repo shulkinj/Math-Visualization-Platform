@@ -16,8 +16,11 @@ export interface CameraSpec {
   pitch?: number;
   /** How wide a perspective camera sees, top to bottom. */
   fov?: number;
-  /** What to fit on screen. Leave it out to fit the scene's tiles. */
-  fit?: Bounds;
+  /**
+   * What to fit on screen: a box, or several. Leave it out to fit one box around the scene's tiles. For a board that
+   * is turned or full of gaps, one box for each tile gets closer.
+   */
+  fit?: Bounds | readonly Bounds[];
   /** The share of the panel to leave empty at the edges, from 0 to 1. */
   margin?: number;
   /** 2 is twice as close. */
@@ -71,13 +74,15 @@ const corners = ({ min, max }: Bounds): Vec3[] =>
   [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]]);
 
 /** The closest camera that shows all of `bounds`, centered, inside the margin. `aspect` is width over height. */
-export function fitView(spec: CameraSpec, bounds: Bounds, aspect: number): View {
+export function fitView(spec: CameraSpec, bounds: Bounds | readonly Bounds[], aspect: number): View {
   const { yaw = 0, pitch = DEFAULT_PITCH, margin = DEFAULT_MARGIN, zoom = 1 } = spec;
   const fov = spec.projection === "perspective" ? (spec.fov ?? DEFAULT_FOV) : 0;
   const { right, up, forward } = axesOf({ yaw, pitch });
   const room = Math.max(0.05, 1 - margin);
-  const points = corners(bounds);
-  let target = mix(bounds.min, bounds.max, 0.5);
+  const boxes = "min" in bounds ? [bounds] : bounds;
+  const points = boxes.flatMap(corners);
+  const end = (best: (...n: number[]) => number) => [0, 1, 2].map((k) => best(...points.map((p) => p[k]))) as unknown as Vec3; // prettier-ignore
+  let target = mix(end(Math.min), end(Math.max), 0.5);
   let halfHeight = 1;
   // An orthographic fit is right the first time. With perspective, moving the target changes what's in view a little.
   for (let i = 0; i < (fov ? 8 : 2); i++) {

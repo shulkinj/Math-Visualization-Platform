@@ -26,8 +26,8 @@ export interface PodNow {
     at: Block | null;
     points: number;
     docks: number;
-    /** Has locked in. Never what they chose. */
-    locked: boolean;
+    /** Has a move planned. Never what, or how many. */
+    ready: boolean;
     /** Has a move to make this turn. */
     choosing: boolean;
     away: boolean;
@@ -79,8 +79,10 @@ export interface PlayerView extends Shared {
   /** Where they sit in `pod`, or null if they're only watching it. */
   slot: number | null;
   waits: number;
-  /** Their own choice this turn. Nobody else is sent it. */
-  pending: Pending | null;
+  /** What they mean to do next. Nobody else is sent it. */
+  plan: Plan | null;
+  /** Planned moves a bump threw away last turn. */
+  dropped: number;
   pod: PodInfo | null;
   now: PodNow | null;
   last: Trace | null;
@@ -95,12 +97,12 @@ export interface PlayerView extends Shared {
   top: { name: string; total: number; rank: number }[] | null;
 }
 
-export interface Pending {
+export interface Plan {
   pod: number;
   slot: number;
-  turn: number;
-  move: Move | null;
-  locked: boolean;
+  /** Sent back with every change to it. */
+  run: number;
+  moves: Move[];
 }
 
 export interface HostRow {
@@ -150,7 +152,7 @@ export const nowOf = (p: Pod): PodNow => ({
     at: x.at,
     points: x.points,
     docks: x.docks.length,
-    locked: x.locked,
+    ready: x.plan.length > 0,
     choosing: isPlaying(p) && chooses(x),
     away: x.away,
   })),
@@ -177,12 +179,12 @@ const namesOf = (s: State, { finals, season }: Crowns): Crowns => ({
 });
 const crownsOf = (s: State) => (s.phase === "results" || s.phase === "over" ? namesOf(s, champions(s)) : null);
 
-export function pendingOf(s: State, id: string): Pending | null {
+export function planOf(s: State, id: string): Plan | null {
   const pod = podOf(s, id);
   if (!pod || !isPlaying(pod) || s.phase !== "play") return null;
   const slot = seatOf(pod, id);
-  const { pick: move, locked } = pod.seats[slot];
-  return move === null && !locked ? null : { pod: pod.id, slot, turn: pod.turn, move, locked };
+  const { plan: moves, run } = pod.seats[slot];
+  return { pod: pod.id, slot, run, moves };
 }
 
 /** Whose board a student sees: their own, or while they have none, the one they picked or the first still going. */
@@ -208,7 +210,8 @@ export function viewForPlayer(s: State, id: string): PlayerView {
     me: { id, name: me.name, total: mine?.total ?? me.total, rank: mine?.rank ?? ranks.length, of: ranks.length },
     slot,
     waits: slot === null ? 0 : pod!.seats[slot].waits,
-    pending: pendingOf(s, id),
+    plan: planOf(s, id),
+    dropped: slot === null ? 0 : pod!.seats[slot].dropped,
     pod: pod && infoOf(s, pod),
     now: pod && nowOf(pod),
     last: pod?.last ?? null,

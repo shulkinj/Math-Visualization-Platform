@@ -2,7 +2,7 @@
 import { FLOORS, TILE } from "../../components/stage3d/look";
 import { type Box, cellToWorld, type Entity, type Mark, rollBox, type Scene, solidFrom, standingBox, type TileKind, type TilesEntity } from "../../core/engine3d"; // prettier-ignore
 import { C, MANIM } from "../../theme/colors";
-import { type Block, type BoardMap, falls, floorOf, type Move, roll, sameCell } from "./board";
+import { type Block, type BoardMap, floorOf, follow, type Move, roll, sameCell, standing } from "./board";
 import type { Trace } from "./pod";
 
 /**
@@ -23,6 +23,8 @@ export const goalId = (slot: number) => `goal${slot}`;
 export const arrowId = (slot: number) => `arrow${slot}`;
 export const scoreId = (slot: number) => `score${slot}`;
 
+const IDENTITY = [0, 0, 0, 1] as const;
+
 /** The engine's box for a block. */
 export function boxOf({ x, y, orient }: Block): Box {
   if (orient === "stand") return standingBox({ x, y });
@@ -41,13 +43,13 @@ export interface SceneInput {
   last?: Trace | null;
   /** The seat this screen belongs to. Its goal stands out, and the others' fade back. */
   mine?: number | null;
-  /** A move being thought about, drawn as a ghost. */
-  ghost?: Move | null;
+  /** The moves planned for `mine`, drawn as a line of ghosts. */
+  plan?: readonly Move[];
   /** Small panels leave out the names. */
   names?: boolean;
 }
 
-export function podScene({ map, seats, last, mine = null, ghost, names = true }: SceneInput): Scene {
+export function podScene({ map, seats, last, mine = null, plan = [], names = true }: SceneInput): Scene {
   const goalAt = (c: { x: number; y: number }) =>
     map.slots.findIndex((s, i) => !seats[i]?.drone && sameCell(s.goal, c));
   const kinds: Record<string, TileKind> = { plain: FLOORS.plain, fragile: FLOORS.fragile };
@@ -133,22 +135,38 @@ export function podScene({ map, seats, last, mine = null, ghost, names = true }:
       });
   });
 
-  const from = mine === null ? null : seats[mine].at;
-  if (from && ghost && ghost !== "wait") {
-    const to = roll(from, ghost);
-    const bad = falls(map, to);
-    const { color, edge, mark } = lookOf(mine!);
-    scene.push(solidFrom("ghost", boxOf(to), bad ? { color: "#C0283F", edge: C.RED, edgeStrength: 1.2, opacity: 0.45 } : { color, edge, mark, opacity: 0.4 })); // prettier-ignore
-    if (bad)
-      scene.push({
-        id: "warning",
-        kind: "label",
-        text: "This will fall",
-        size: 16,
-        attachTo: "ghost",
-        transform: { position: [0, 1.2, 0] },
-        material: { color: "#FF9BAA" },
-      });
-  }
+  if (mine !== null && plan.length) scene.push(...planned(map, mine, seats[mine].at, plan));
   return scene;
+}
+
+/**
+ * The next stop as a ghost of the block, and the ones after as bright outlines on the floor, each with its number.
+ * Waits don't show, since they don't go anywhere.
+ */
+function planned(map: BoardMap, slot: number, at: Block | null, plan: readonly Move[]): Entity[] {
+  const { start, goal } = map.slots[slot];
+  const { color, edge, mark } = lookOf(slot);
+  const out: Entity[] = [];
+  let first = true;
+  follow(map, at ?? standing(start), plan, goal).forEach(({ move, at: to, end }, i) => {
+    if (move === "wait") return;
+    const bad = end === "falls";
+    const box = boxOf(to);
+    const [x, , z] = box.center;
+    const lift = 0.05 + i * 0.03;
+    const flat: Box = { center: [x, lift, z], quaternion: IDENTITY, size: [to.orient === "lieX" ? 1.9 : 0.9, 0.08, to.orient === "lieY" ? 1.9 : 0.9] }; // prettier-ignore
+    const look = bad ? { color: "#C0283F", edge: C.RED } : { color: edge, edge: end === "docks" ? C.YELLOW : C.WHITE };
+    out.push(solidFrom(`mark${i}`, flat, { ...look, edgeStrength: 1.3, opacity: bad ? 0.6 : 0.45 }));
+    if (first) out.push(solidFrom(`ghost${i}`, box, bad ? { ...look, edgeStrength: 1.2, opacity: 0.45 } : { color, edge: C.WHITE, edgeStrength: 0.8, mark, opacity: 0.45 })); // prettier-ignore
+    out.push({
+      id: `step${i}`,
+      kind: "label",
+      text: bad ? "This will fall" : end === "docks" ? `${i + 1} Goal!` : `${i + 1}`,
+      size: bad ? 16 : 20,
+      transform: { position: [x, first ? 2 * box.center[1] + 0.35 : 0.3, z] },
+      material: { color: bad ? "#FF9BAA" : C.YELLOW },
+    });
+    first = false;
+  });
+  return out;
 }

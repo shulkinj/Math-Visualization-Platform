@@ -5,18 +5,18 @@ import { planPods, seatsOf } from "../../multiplayer/pods";
 import { type BoardMap, DIRECTIONS, type Move, TRANSFORMS, transformMap } from "./board";
 import { chooseMove, type Skill, skillOf, thinkMs } from "./bots";
 import { mapsFor } from "./maps";
-import { chooses, isPlaying, makePod, placesIn, type Pod, type PodEvent, reducePod, REVEAL_MS } from "./pod";
+import { chooses, isPlaying, makePod, placesIn, type Pod, type PodEvent, reducePod } from "./pod";
 import { MAX_POD, type Player, playerOf, podOf, roundsOf, type Settings, type State } from "./state";
 
-/** Every move names its pod and turn, so one that arrives late is ignored. */
-interface Turn {
+/** Every change to a plan names the pod and which plan it was, so one that arrives late is ignored. */
+interface Plan {
   pod: number;
   level: number;
-  turn: number;
+  run: number;
 }
 export type Action =
-  | ({ type: "pick"; move: Move | null } & Turn)
-  | ({ type: "lock"; move: Move } & Turn)
+  | ({ type: "add"; move: Move } & Plan)
+  | ({ type: "undo" | "clear" } & Plan)
   /** Look at another pod, for someone with no game of their own right now. */
   | { type: "watch"; pod: number };
 
@@ -29,6 +29,8 @@ export type Choice =
   | { do: "move"; player: string; to: number; swap?: string };
 
 export const BREAK_MS = 12_000;
+/** Bots start thinking once most of the last turn has been seen. */
+const WATCH_MS = 700;
 const RESULTS_MS = 20_000;
 const BOT_NAMES = "Ada Blaise Carl Dot Emmy Fibo Gauss Hypatia Isaac Jade Kepler Lovelace".split(" ");
 export const MAX_BOTS = BOT_NAMES.length;
@@ -157,21 +159,21 @@ const endLevel = (s: State, now: number): State => (s.phase === "play" ? settle(
 
 // ---------- Practice bots ----------
 
-/** One pod's bots lock in once they've thought for a while. When and what depends only on the pod and the turn. */
+/** One pod's bots choose a move once they've thought for a while. When and what depends only on the pod and the turn. */
 export function runBots(pod: Pod, now: number, hurry = false): Pod {
   if (!isPlaying(pod) || pod.pausedAt !== null || !pod.seats.some((s) => s.bot)) return pod;
   const { turn } = pod;
   const people = pod.seats.filter((s) => chooses(s) && !s.bot && !s.away);
-  const alone = people.length > 0 && people.every((s) => s.locked);
+  const alone = people.length > 0 && people.every((s) => s.plan.length);
   let out = pod;
   for (const [slot, s] of pod.seats.entries()) {
-    if (!s.bot || !chooses(s) || s.locked) continue;
+    if (!s.bot || !chooses(s) || s.plan.length) continue;
     const rng = streamFor(`bot:${turn}:${slot}`, pod.seed);
     const think = thinkMs(s.bot, rng);
     const move = chooseMove({ map: pod.map, blocks: pod.seats.map((x) => x.at), last: pod.last }, slot, s.bot, rng);
-    const wait = hurry ? 0 : REVEAL_MS / 2 + (alone ? think / 3 : think);
+    const wait = hurry ? 0 : WATCH_MS + (alone ? think / 3 : think);
     if (!move || now < pod.since + wait) continue;
-    out = reducePod(out, { type: "lock", player: s.player!, turn, move }, now);
+    out = reducePod(out, { type: "add", player: s.player!, run: s.run, move }, now);
     if (out.turn !== turn || out.over) break;
   }
   return out;
@@ -214,7 +216,7 @@ function tick(s: State, now: number): State {
   // Once every student is done, bots with a pod to themselves don't keep them waiting.
   const people = next.pods.filter((p) => p.seats.some((x) => x.player !== null && !x.bot));
   const hurry = people.every((p) => p.over);
-  const pods = next.pods.map((p) => reducePod(runBots(p, now, hurry), { type: "tick" }, now));
+  const pods = next.pods.map((p) => reducePod(runBots(p, now, hurry), { type: hurry ? "resolve" : "tick" }, now));
   if (pods.some((p, i) => p !== next.pods[i])) next = { ...next, pods };
   return settle(next, now);
 }
@@ -299,12 +301,12 @@ const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number
 
 export function parseAction(raw: unknown): Action | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { type, pod, level, turn, move } = raw as Record<string, unknown>;
+  const { type, pod, level, run, move } = raw as Record<string, unknown>;
   if (!isCount(pod)) return null;
   if (type === "watch") return { type, pod };
-  if (!isCount(level) || !isCount(turn)) return null;
-  if (type === "lock" && isMove(move)) return { type, pod, level, turn, move };
-  if (type === "pick" && (move === null || isMove(move))) return { type, pod, level, turn, move };
+  if (!isCount(level) || !isCount(run)) return null;
+  if (type === "add" && isMove(move)) return { type, pod, level, run, move };
+  if (type === "undo" || type === "clear") return { type, pod, level, run };
   return null;
 }
 

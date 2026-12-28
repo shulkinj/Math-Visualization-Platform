@@ -14,7 +14,11 @@ export const WAITS = 3;
 export const DOCK_POINTS = 3;
 /** For being first or second in the pod to finish a lap. */
 export const LAP_BONUS = [2, 1];
-/** A turn's clock allows this much for watching the last one. The game itself never waits for it. */
+/** How many moves ahead anyone can plan. */
+export const PLAN_MAX = 3;
+/** Once the last person has planned a move, this long to take it back, or to add another. */
+export const GRACE_MS = 700;
+/** A turn's clock allows this much for watching the last one. A turn never goes sooner than `watchMs`. */
 export const REVEAL_MS = 2500;
 const HIGHLIGHTS = 3;
 
@@ -41,8 +45,14 @@ export interface Seat {
   /** The turn of each dock. */
   docks: number[];
   points: number;
-  pick: Move | null;
-  locked: boolean;
+  /** What it will do this turn and after, soonest first. Only its player may see it. */
+  plan: Move[];
+  /** When the first of those was chosen. */
+  plannedAt: number;
+  /** Goes up whenever something upsets the plan, so an addition to the old one that arrives late is ignored. */
+  run: number;
+  /** How many planned moves a bump threw away last turn, besides the one that bounced. */
+  dropped: number;
   /** They've lost their connection, so nobody waits for them. */
   away: boolean;
   bumps: number;
@@ -78,9 +88,9 @@ export interface Pod {
 
 export type PodEvent =
   | { type: "start" }
-  | { type: "pick"; player: string; turn: number; move: Move | null }
-  /** Final for this turn. */
-  | { type: "lock"; player: string; turn: number; move: Move }
+  | { type: "add"; player: string; run: number; move: Move }
+  /** Takes back the last planned move, or all of them. */
+  | { type: "undo" | "clear"; player: string; run: number }
   | { type: "away"; player: string; away: boolean }
   | { type: "tick" }
   /** Go now, as if time were up. */
@@ -122,8 +132,10 @@ export function makePod({ seats, ...setup }: PodSetup): Pod {
       waits: WAITS,
       docks: [],
       points: 0,
-      pick: null,
-      locked: false,
+      plan: [],
+      plannedAt: 0,
+      run: 0,
+      dropped: 0,
       away,
       bumps: 0,
       falls: 0,
@@ -141,15 +153,23 @@ export const deadlineOf = (p: Pod) => (isPlaying(p) && p.pausedAt === null ? p.s
 export const chooses = (s: Seat) => s.player !== null && s.at !== null;
 export const seatOf = (p: Pod, player: string) => p.seats.findIndex((s) => s.player === player);
 
-/** Everyone the turn is waiting for has locked in. */
+/** How long the last turn takes to watch. The next can't go until it's been seen. */
+export function watchMs(last: Trace | null): number {
+  if (!last) return 0;
+  const long = last.steps.some((s) => s.end === "fell" || s.end === "docked");
+  return (long ? 1700 : 1000) + 150 * Math.max(0, last.waves.length - 1);
+}
+
+/** Everyone the turn is waiting for has planned a move, and the last turn has been seen. */
 function ready(p: Pod, now: number): boolean {
   if (now >= p.since + REVEAL_MS + p.turnMs) return true;
+  if (now < p.since + watchMs(p.last)) return false;
   const people = p.seats.filter((s) => s.player !== null && !s.bot);
   // If all its students have lost their connection, leave them the whole clock to come back.
   if (people.length > 0 && people.every((s) => s.away)) return false;
   const here = p.seats.filter((s) => chooses(s) && !s.away);
-  // Nobody has a move, such as while everyone is off the board. Leave a moment to see why.
-  return here.length ? here.every((s) => s.locked) : now >= p.since + REVEAL_MS;
+  // With everyone off the board there's nothing to wait for.
+  return here.every((s) => s.plan.length > 0 && (s.bot || now >= s.plannedAt + GRACE_MS));
 }
 
 export function reducePod(p: Pod, e: PodEvent, now: number): Pod {
@@ -162,7 +182,7 @@ export function reducePod(p: Pod, e: PodEvent, now: number): Pod {
   if (!isPlaying(p)) return p;
   switch (e.type) {
     case "end":
-      return { ...p, over: true, pausedAt: null, seats: p.seats.map((s) => ({ ...s, pick: null, locked: false })) };
+      return { ...p, over: true, pausedAt: null, seats: p.seats.map((s) => ({ ...s, plan: [] })) };
     case "close":
       return p.closing ? p : { ...p, closing: true };
     case "pause":
@@ -173,16 +193,19 @@ export function reducePod(p: Pod, e: PodEvent, now: number): Pod {
       return resolvePod(p, now);
     case "tick":
       return p.pausedAt === null && ready(p, now) ? resolvePod(p, now) : p;
-    case "pick":
-    case "lock": {
+    case "add":
+    case "undo":
+    case "clear": {
       const slot = seatOf(p, e.player);
       const seat = p.seats[slot];
-      if (!seat || !chooses(seat) || seat.locked || e.turn !== p.turn || p.pausedAt !== null) return p;
-      if (e.move === "wait" && seat.waits === 0) return p;
-      const locked = e.type === "lock";
-      if (!locked && seat.pick === e.move) return p;
-      const next = withSeat(p, slot, { pick: e.move, locked });
-      return locked && ready(next, now) ? resolvePod(next, now) : next;
+      if (!seat || e.run !== seat.run || p.pausedAt !== null) return p;
+      const { plan } = seat;
+      if (e.type !== "add")
+        return plan.length ? withSeat(p, slot, { plan: e.type === "undo" ? plan.slice(0, -1) : [] }) : p;
+      if (plan.length >= PLAN_MAX) return p;
+      if (e.move === "wait" && plan.filter((m) => m === "wait").length >= seat.waits) return p;
+      const next = withSeat(p, slot, { plan: [...plan, e.move], ...(!plan.length && { plannedAt: now }) });
+      return ready(next, now) ? resolvePod(next, now) : next;
     }
   }
 }
@@ -192,11 +215,23 @@ const withSeat = (p: Pod, slot: number, change: Partial<Seat>): Pod => ({
   seats: p.seats.map((s, i) => (i === slot ? { ...s, ...change } : s)),
 });
 
+/** What's left of a plan. A bump, a fall or a dock clears it, since the rest was planned from somewhere else. */
+function nextPlan(s: Seat, step: Step, how?: How): Pick<Seat, "plan" | "run" | "dropped"> {
+  // Someone off the board plans from their start, and none of it is used up until they're back.
+  if (!s.at) return { plan: s.plan, run: s.run, dropped: 0 };
+  const upset = step.end !== "moved" && step.end !== "stayed";
+  return {
+    plan: upset ? [] : s.plan.slice(1),
+    run: upset || how === "nudged" ? s.run + 1 : s.run,
+    dropped: step.end === "bounced" ? Math.max(0, s.plan.length - 1) : 0,
+  };
+}
+
 /** What a block does when nobody chose for it. */
 function decide(p: Pod, slot: number): { move: Move; how?: How } {
   const s = p.seats[slot];
   if (s.at && s.player !== null) {
-    if (s.locked && s.pick) return { move: s.pick };
+    if (s.plan.length) return { move: s.plan[0] };
     if (s.waits > 0) return { move: "wait", how: "timeout" };
   }
   const safe = s.at ? safeRolls(p.map, s.at) : [];
@@ -237,8 +272,7 @@ function resolvePod(p: Pod, now: number): Pod {
         waits: s.waits - (s.player !== null && s.at && move === "wait" && s.waits > 0 ? 1 : 0),
         docks: step.lap ? [...s.docks, p.turn] : s.docks,
         points: s.points + (step.points ?? 0),
-        pick: null,
-        locked: false,
+        ...nextPlan(s, step, how),
         bumps: s.bumps + count("bounced"),
         falls: s.falls + count("fell"),
         nudges: s.nudges + (how === "nudged" && s.at ? 1 : 0),

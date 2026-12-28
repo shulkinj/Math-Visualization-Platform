@@ -4,7 +4,7 @@ import { LIMITS } from "../../multiplayer/protocol";
 import { playThrough } from "../../multiplayer/testing/playthrough";
 import { DIRECTIONS } from "./board";
 import game from "./index";
-import { REVEAL_MS, WAITS } from "./pod";
+import { GRACE_MS, REVEAL_MS, WAITS } from "./pod";
 import { BREAK_MS, parseAction, parseChoice } from "./rules";
 import { checkLeaks, emptyReport, playGame } from "./sim";
 import { champions } from "./state";
@@ -76,7 +76,8 @@ describe("pods", () => {
   it("go on without each other", () => {
     const t = new Table(8).skip();
     const [one, two] = t.state.pods;
-    for (const s of one.seats) t.move(s.player!, "wait");
+    for (const s of one.seats) t.plan(s.player!, "wait");
+    t.wait(GRACE_MS);
     expect(t.state.pods.map((p) => p.turn)).toEqual([2, 1]);
     expect(t.state.pods[1]).toBe(two);
   });
@@ -91,14 +92,14 @@ describe("pods", () => {
     expect(waits).toEqual([2, 2, 2, 2]);
   });
 
-  it("ignore a move meant for another pod, round or turn", () => {
+  it("ignore a move meant for another pod, round or plan", () => {
     const t = new Table(8).skip();
     const me = t.state.pods[0].seats[0].player!;
     const before = t.state;
-    const send = (over: object) => t.send({ type: "action", playerId: me, action: { type: "lock", pod: 1, level: 1, turn: 1, move: "wait", ...over } }).state; // prettier-ignore
+    const send = (over: object) => t.send({ type: "action", playerId: me, action: { type: "add", pod: 1, level: 1, run: 0, move: "wait", ...over } }).state; // prettier-ignore
     expect(send({ pod: 2 })).toBe(before);
     expect(send({ level: 2 })).toBe(before);
-    expect(send({ turn: 2 })).toBe(before);
+    expect(send({ run: 1 })).toBe(before);
     expect(send({})).not.toBe(before);
   });
 });
@@ -143,7 +144,7 @@ describe("the bench", () => {
     expect(first).toHaveLength(2);
     t.skip();
     const [id] = first;
-    expect(t.view(id)).toMatchObject({ slot: null, pending: null });
+    expect(t.view(id)).toMatchObject({ slot: null, plan: null });
     t.send({ type: "action", playerId: id, action: { type: "watch", pod: 3 } });
     expect(t.view(id).pod?.id).toBe(3);
     // Someone with a game of their own can't look around.
@@ -172,21 +173,21 @@ describe("coming and going", () => {
     expect(podSizes(t)).toEqual([4, 3]);
   });
 
-  it("keeps a choice through a refresh in the middle of a turn", () => {
-    const t = new Table(4).skip().move("p1", "east", "pick");
-    const pending = t.view("p1").pending;
-    expect(pending).toMatchObject({ move: "east", locked: false });
+  it("keeps a plan through a refresh in the middle of a turn", () => {
+    const t = new Table(4).skip().plan("p1", "east", "wait");
+    const { plan } = t.view("p1");
+    expect(plan).toMatchObject({ moves: ["east", "wait"], run: 0 });
     t.send({ type: "leave", playerId: "p1", gone: false });
-    expect(t.view("p1").pending).toEqual(pending);
+    expect(t.view("p1").plan).toEqual(plan);
     t.send({ type: "join", player: { id: "p1", name: "Name 1" }, back: true });
-    expect(t.view("p1").pending).toEqual(pending);
+    expect(t.view("p1").plan).toEqual(plan);
     expect(t.seat("p1").away).toBe(false);
   });
 
   it("doesn't hold up a pod for someone who's gone, and seats nobody there next time", () => {
     const t = new Table(4).skip().send({ type: "leave", playerId: "p4", gone: true });
-    for (const id of ["p1", "p2", "p3"]) t.move(id, "wait");
-    t.wait(1);
+    for (const id of ["p1", "p2", "p3"]) t.plan(id, "wait");
+    t.wait(GRACE_MS);
     expect(t.state.pods[0].turn).toBe(2);
     t.choose({ do: "endRound" });
     expect(podSizes(t)).toEqual([3]);
@@ -240,12 +241,12 @@ describe("what each screen is told", () => {
     }
   });
 
-  it("is the same whatever move someone else has pending", () => {
-    // Stronger than searching for the move: nothing at all may depend on it, except that they've locked in.
+  it("is the same whatever someone else has planned", () => {
+    // Stronger than searching for the move: nothing at all may depend on it, except that they've planned something.
     const strip = (x: unknown) => JSON.stringify(x);
-    for (const type of ["pick", "lock"] as const) {
-      const seen = DIRECTIONS.map((d) => {
-        const t = new Table(8).skip().move("p1", d, type);
+    {
+      const seen = [...DIRECTIONS.map((d) => [d]), ["wait", "east", "north"] as const].map((moves) => {
+        const t = new Table(8).skip().plan("p1", ...moves);
         checkLeaks(t.state, ids(8));
         return strip([
           t.host,
@@ -255,7 +256,6 @@ describe("what each screen is told", () => {
         ]);
       });
       expect(new Set(seen).size).toBe(1);
-      if (type === "pick") expect(seen[0]).toBe(strip([new Table(8).skip().host, ...ids(8).slice(1).map((id) => new Table(8).skip().view(id))])); // prettier-ignore
     }
   });
 
@@ -283,17 +283,17 @@ describe("what each screen is told", () => {
 
 describe("messages", () => {
   it("accepts only what the screens send", () => {
-    const good = { type: "lock", pod: 1, level: 1, turn: 3, move: "east" };
+    const good = { type: "add", pod: 1, level: 1, run: 3, move: "east" };
     expect(parseAction({ ...good, extra: 1 })).toEqual(good);
-    expect(parseAction({ type: "pick", pod: 1, level: 1, turn: 3, move: null })?.type).toBe("pick");
+    expect(parseAction({ type: "undo", pod: 1, level: 1, run: 0 })?.type).toBe("undo");
     for (const bad of [
       null,
       5,
-      "lock",
+      "add",
       {},
       { ...good, move: "up" },
       { ...good, move: null },
-      { ...good, turn: 1.5 },
+      { ...good, run: 1.5 },
       { ...good, pod: "1" },
       { type: "watch" },
     ])
@@ -346,8 +346,8 @@ describe("bots", () => {
   it("take a while to choose, and less once the student has", () => {
     const t = new Table(1, { practice: true, bots: 3 }).skip();
     t.wait(1000);
-    expect(t.state.pods[0].seats.some((s) => s.locked)).toBe(false);
-    t.move("p1", "wait");
+    expect(t.state.pods[0].seats.some((s) => s.plan.length)).toBe(false);
+    t.plan("p1", "wait");
     for (let i = 0; i < 12; i++) t.wait(250);
     expect(t.state.pods[0].turn).toBe(2);
   });
@@ -365,6 +365,6 @@ describe("bots", () => {
   it("wait for a paused pod", () => {
     const t = new Table(1, { practice: true, bots: 3 }).skip().choose({ do: "pause", pod: 1 });
     t.wait(60_000);
-    expect(t.state.pods[0].seats.every((s) => !s.locked && s.waits === WAITS)).toBe(true);
+    expect(t.state.pods[0].seats.every((s) => !s.plan.length && s.waits === WAITS)).toBe(true);
   });
 });

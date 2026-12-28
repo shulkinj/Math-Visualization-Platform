@@ -111,11 +111,12 @@ describe("the scene", () => {
     expect(find(of(), "goal3")).toBeUndefined();
   });
 
-  it("shows where a move would land, in red if it would fall", () => {
-    const looks = DIRECTIONS.map((ghost) => of({ ghost }));
-    expect(looks.every((s) => find(s, "ghost"))).toBe(true);
-    expect(looks.some((s) => find(s, "warning"))).toBe(true);
-    expect(find(of({ ghost: "wait" }), "ghost")).toBeUndefined();
+  it("shows where planned moves would land, and warns of a fall", () => {
+    const looks = DIRECTIONS.map((d) => of({ plan: [d] }));
+    expect(looks.every((s) => find(s, "ghost0") && find(s, "mark0"))).toBe(true);
+    expect(looks.some((s) => (find(s, "step0") as { text: string }).text === "This will fall")).toBe(true);
+    expect(find(of({ plan: ["wait"] }), "ghost0")).toBeUndefined();
+    expect(find(of({ mine: null, plan: ["east"] }), "mark0")).toBeUndefined();
   });
 });
 

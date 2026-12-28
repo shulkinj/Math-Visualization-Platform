@@ -36,10 +36,13 @@ export class Table {
   choose(choice: Choice) {
     return this.send({ type: "host", command: "choose", choice });
   }
-  move(id: string, move: Move, type: "pick" | "lock" = "lock") {
-    const pod = podOf(this.state, id)!;
-    const action: Action = { type, pod: pod.id, level: this.state.level, turn: pod.turn, move };
-    return this.send({ type: "action", playerId: id, action });
+  /** Adds moves to a player's plan. */
+  plan(id: string, ...moves: Move[]) {
+    for (const move of moves) {
+      const action: Action = { type: "add", pod: this.pod(id).id, level: this.state.level, run: this.seat(id).run, move }; // prettier-ignore
+      this.send({ type: "action", playerId: id, action });
+    }
+    return this;
   }
   pod(id: string) {
     return podOf(this.state, id)!;
@@ -72,5 +75,7 @@ export function podOn(map: BoardMap, seats: (string | null)[], over: Partial<Pod
   return { ...reducePod(pod, { type: "start" }, 0), ...over };
 }
 
-export const lock = (p: Pod, player: string, move: Move, now = 1) =>
-  reducePod(p, { type: "lock", player, turn: p.turn, move }, now);
+export const plan = (p: Pod, player: string, moves: Move | Move[], now = p.since) =>
+  [moves].flat().reduce((q, move) => reducePod(q, { type: "add", player, run: q.seats.find((s) => s.player === player)!.run, move }, now), p); // prettier-ignore
+/** Long enough after the last change for a turn that's ready to go. */
+export const settle = (p: Pod, now = p.since + 5000) => reducePod(p, { type: "tick" }, now);

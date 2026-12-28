@@ -108,7 +108,7 @@ function Pods({ view: v, clock, send }: Props & { send: (c: Choice) => void }) {
               {!now.over && <Ring now={now} />}
               {now.over
                 ? "Done"
-                : `Turn ${now.turn}/${info.cap} · ${choosing.filter((s) => s.locked).length}/${choosing.length} in`}
+                : `Turn ${now.turn}/${info.cap} · ${choosing.filter((s) => s.ready).length}/${choosing.length} ready`}
               {left !== null && ` · ${left}s`}
             </span>
           )}
@@ -151,20 +151,20 @@ function Pods({ view: v, clock, send }: Props & { send: (c: Choice) => void }) {
   );
 }
 
-/** One arc for each player with a move to make, solid once they've locked in. */
+/** One arc for each player with a move to make, solid once they've planned one. */
 function Ring({ now }: { now: PodNow }) {
-  const seats = now.seats.flatMap((s, slot) => (s.choosing ? [{ slot, locked: s.locked }] : []));
+  const seats = now.seats.flatMap((s, slot) => (s.choosing ? [{ slot, ready: s.ready }] : []));
   const part = 100 / Math.max(1, seats.length);
   return (
     <svg className="bp-ring" viewBox="-10 -10 20 20" aria-hidden="true">
-      {seats.map(({ slot, locked }, i) => (
+      {seats.map(({ slot, ready }, i) => (
         <circle
           key={slot}
           r={7}
           fill="none"
           pathLength={100}
           stroke={lookOf(slot).edge}
-          strokeWidth={locked ? 5 : 1.5}
+          strokeWidth={ready ? 5 : 1.5}
           strokeDasharray={`${part - 5} ${105 - part}`}
           strokeDashoffset={-i * part}
         />
