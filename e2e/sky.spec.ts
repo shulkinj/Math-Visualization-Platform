@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { LOCAL_SITE } from "../playwright.config";
 import { watch } from "./watch";
 
-const open = (page: Page, choices = "") => page.goto(`${LOCAL_SITE}/?design=moonrise${choices}#/`);
+const open = (page: Page, choices = "") => page.goto(`${LOCAL_SITE}/${choices}#/`);
 const canvas = (page: Page) => page.locator(".sky canvas");
 const picture = (page: Page) => canvas(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
 /** The hidden link on the hill. */
@@ -12,7 +12,7 @@ const SCENES = ["hopf", "belt", "tesseract", "cell24", "mobius", "klein", "tree"
 for (const scene of SCENES)
   test(`${scene} draws, moves, pauses and plays`, async ({ page }) => {
     const seen = watch(page);
-    await open(page, `&scene=${scene}`);
+    await open(page, `?scene=${scene}`);
     await expect(canvas(page)).toHaveAttribute("data-scene", scene);
     await expect.poll(() => picture(page).then((p) => p.length)).toBeGreaterThan(5000);
     const first = await picture(page);
@@ -51,7 +51,7 @@ test("each topic takes turns with its own animations, and other pages have none"
 for (const [size, width, height] of [["computer", 1366, 768], ["phone", 390, 664]] as const)
     test(`on a ${size}, the hidden link can be pressed, and names the animation`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await open(page, "&scene=klein");
+      await open(page, "?scene=klein");
       await expect(secret(page)).toHaveAccessibleName(/^Klein bottle/);
       const name = secret(page).locator("text");
       await expect(name).toHaveCSS("opacity", "0");
@@ -65,7 +65,7 @@ for (const [size, width, height] of [["computer", 1366, 768], ["phone", 390, 664
 
 test("topics stay one above the other on a wide screen, with nothing covering the cards", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await open(page, "&scene=klein");
+  await open(page, "?scene=klein");
   const [a, b] = await Promise.all(["Arithmetic", "Algebra"].map((name) => page.locator(`section[data-topic="${name}"]`).first().boundingBox()));
   expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
   for (const card of await page.locator("a.activity").all()) await card.hover(); // fails if something covers it
@@ -75,7 +75,7 @@ test("topics stay one above the other on a wide screen, with nothing covering th
 test.describe("with reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   test("it's a still picture, even when scrolling", async ({ page }) => {
-    await open(page, "&scene=lorenz");
+    await open(page, "?scene=lorenz");
     await page.waitForTimeout(1800);
     const before = await picture(page);
     expect(before.length).toBeGreaterThan(5000);
@@ -85,11 +85,4 @@ test.describe("with reduced motion", () => {
     await expect(page.getByRole("button", { name: /background/ })).toHaveCount(0);
     await expect(secret(page)).toBeVisible();
   });
-});
-
-test("without the design, there's no animation", async ({ page }) => {
-  test.skip(!!process.env.VITE_DESIGN, "this build has a design");
-  await page.goto(`${LOCAL_SITE}/#/`);
-  await expect(page.locator("a.activity").first()).toBeVisible();
-  await expect(canvas(page)).toHaveCount(0);
 });

@@ -30,6 +30,3 @@ exports/.build-*
 # Cloudflare's local state
 .wrangler
 .dev.vars
-
-# The design demos (regenerate with node scripts/design-demos.mjs)
-dist-demos

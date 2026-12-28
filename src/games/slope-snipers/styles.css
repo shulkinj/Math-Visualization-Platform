@@ -78,18 +78,18 @@
 }
 /* Mafs styles every path and text in its scene, so these need to be a little more specific. */
 .MafsView .ss-two {
-  fill: #000;
+  fill: var(--bg);
   stroke: none;
   font-weight: bold;
 }
 .MafsView .ss-step text {
   fill: var(--yellow);
-  stroke: #000;
+  stroke: var(--bg);
   stroke-width: 4px;
   paint-order: stroke;
 }
 .MafsView .ss-marker {
-  stroke: #000;
+  stroke: var(--bg);
 }
 .MafsView .ss-cross {
   stroke: var(--red);
@@ -98,8 +98,8 @@
 /* ---- Fleet ---- */
 .MafsView .ss-label,
 .MafsView .ss-count text {
-  fill: #fff;
-  stroke: #000;
+  fill: var(--fg);
+  stroke: var(--bg);
   stroke-width: 4px;
   paint-order: stroke;
 }
@@ -108,30 +108,30 @@
   font-weight: bold;
 }
 .MafsView .ss-count .ss-two {
-  fill: #000;
+  fill: var(--bg);
 }
 .ss-value,
 .MafsView .ss-value {
-  fill: #000;
+  fill: var(--bg);
   stroke: none;
   font-weight: bold;
 }
 /* How many vaults a scan counted on each side of its line, and on it. */
 .MafsView .ss-side circle {
-  fill: #06202b;
-  stroke: #9cdceb;
+  fill: #1c1838;
+  stroke: #9ce1f3;
   stroke-width: 1.5;
 }
 .MafsView .ss-side.ss-on circle {
-  fill: #9cdceb;
+  fill: #9ce1f3;
 }
 .MafsView .ss-side text {
-  fill: #fff;
+  fill: var(--fg);
   stroke: none;
   font-weight: bold;
 }
 .MafsView .ss-side.ss-on text {
-  fill: #000;
+  fill: var(--bg);
 }
 .ss-treasure {
   border: 1px solid var(--border);
@@ -145,7 +145,7 @@
 }
 .MafsView .ss-vault path,
 .MafsView .ss-vault circle {
-  stroke: #000;
+  stroke: var(--bg);
   stroke-width: 0.12;
 }
 .MafsView .ss-hint {
@@ -217,7 +217,7 @@
   font-size: 1.4rem;
 }
 .ss-right {
-  color: var(--green, #83c167);
+  color: var(--green);
 }
 
 /* ---- From rise and run to the equation ---- */
@@ -286,7 +286,7 @@
 .ss-divide {
   margin-left: 0.35rem;
   font-size: 0.6em;
-  color: var(--blue, #58c4dd);
+  color: var(--blue);
   white-space: nowrap;
 }
 .ss-blank {
@@ -362,7 +362,7 @@
   z-index: 5;
   display: flex;
   overflow: auto;
-  background: var(--bg, #000);
+  background: var(--bg);
 }
 .ss-tutorial {
   flex: 1;
@@ -526,7 +526,7 @@
 }
 /* ---- The battle. Passing effects are invisible except while they animate. ---- */
 .ss .stage {
-  background: radial-gradient(circle at 50% 45%, #0d3a4f, #072230 60%, #04141d);
+  background: radial-gradient(circle at 50% 45%, #2c2560, #1b1639 60%, #110e22);
 }
 .ss .MafsView {
   background: transparent;
@@ -586,26 +586,26 @@
   transition: transform 0.25s;
 }
 .MafsView .ss-hull {
-  fill: #8fa3b0;
-  stroke: #000;
+  fill: #a29dc0;
+  stroke: var(--bg);
   stroke-width: 0.06;
 }
 .MafsView .ss-banner {
-  fill: #fff;
-  stroke: #000;
+  fill: var(--fg);
+  stroke: var(--bg);
   stroke-width: 8px;
   paint-order: stroke;
   font-weight: bold;
 }
 .MafsView .ss-score {
   fill: var(--yellow);
-  stroke: #000;
+  stroke: var(--bg);
   stroke-width: 5px;
   paint-order: stroke;
   font-weight: bold;
 }
 .MafsView .ss-peg-hit {
-  fill: #fff;
+  fill: var(--fg);
   stroke: none;
   font-weight: bold;
 }
@@ -739,7 +739,7 @@
   opacity: 0.8;
 }
 .MafsView .ss-stopped > line {
-  stroke: #76ddc0;
+  stroke: var(--teal);
 }
 @keyframes ss-bend-mirror {
   from {
@@ -790,12 +790,12 @@
 }
 .ss-flight {
   display: block;
-  color: #caa3e8;
+  color: var(--lilac);
 }
 .ss-storm {
   margin: 0 0 0.8rem;
   padding: 0.6rem 0.8rem;
-  border: 2px solid #caa3e8;
+  border: 2px solid var(--lilac);
   border-radius: 8px;
 }
 .ss-storm p {
@@ -857,23 +857,23 @@
   min-height: 48px;
 }
 button.ss-shield {
-  border-color: #76ddc0;
+  border-color: var(--teal);
 }
 button.ss-move {
-  border-color: #f9b775;
+  border-color: var(--peach);
 }
 .ss-energy .ss-shield {
-  background: #76ddc0;
+  background: var(--teal);
 }
 .ss-energy .ss-move {
-  background: #f9b775;
+  background: var(--peach);
 }
 .ss-order {
   margin: 0;
   padding-left: 1.4rem;
 }
 .ss-guarded {
-  border-color: #76ddc0;
+  border-color: var(--teal);
 }
 
 /* ---- Choosing and waiting ---- */
@@ -891,7 +891,7 @@ button.ss-fire {
   border-color: var(--red);
 }
 button.ss-scan {
-  border-color: #9cdceb;
+  border-color: #9ce1f3;
 }
 .ss-energy {
   display: flex;
@@ -909,7 +909,7 @@ button.ss-scan {
   background: var(--red);
 }
 .ss-energy .ss-scan {
-  background: #9cdceb;
+  background: #9ce1f3;
 }
 .ss-radar {
   display: block;

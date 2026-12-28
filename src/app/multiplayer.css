@@ -10,7 +10,7 @@
 .mp-actions { margin: 1.2rem 0; flex-wrap: wrap; }
 button.danger { border-color: var(--red); color: var(--red); }
 button:disabled { opacity: 0.45; cursor: default; }
-button[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); }
+button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
 .mp-page button, .mp-side button, .mp-bar button, .mp-bar select, .mp-touch button, .mp-touch input { min-height: 44px; }
 :is(.mp-page, .mp-lobby, .mp-play, .mp-touch) :is(button, input, select, a, summary):focus-visible {
   outline: 3px solid var(--yellow);
@@ -75,7 +75,7 @@ main.mp-play-body { flex-direction: column; }
 .mp-podium { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; }
 .mp-podium li { min-width: 170px; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.9rem 1.2rem; border: 2px solid var(--border); border-radius: var(--r-l, 10px); background: var(--panel); font-size: 1.2rem; }
 .mp-podium .place-1 { border-color: var(--yellow); }
-.mp-podium .place-2 { border-color: #bbbbbb; }
+.mp-podium .place-2 { border-color: #b3aecb; }
 .mp-podium .place-3 { border-color: var(--gold); }
 .mp-place { color: var(--fg-dim); }
 

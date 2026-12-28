@@ -1,6 +1,6 @@
 # Math Visualization Platform
 
-Interactive, 3Blue1Brown-style math visualizations for the classroom. Each visualization is a swappable module, and you can share any of them with students as a link that works on locked-down school computers.
+Interactive math visualizations for the classroom. Each visualization is a swappable module, and you can share any of them with students as a link that works on locked-down school computers.
 
 The full design is in **[SPEC.md](SPEC.md)**.
 
@@ -57,7 +57,7 @@ Every activity has a small moving picture on the home page. It plays once when i
 
 Then look at it on the home page, at full size and at phone size.
 
-**Style helpers:** `C` and `ROLE` in `src/theme/colors.ts` (Manim palette: `ROLE.iHat` is green, `ROLE.jHat` is red), `<Tex>` for LaTeX, and `useTween` + `smooth` in `src/core/animation.ts` for Manim-style animation.
+**Style helpers:** `C` and `ROLE` in `src/theme/colors.ts` (what each color means is in [SPEC.md](SPEC.md), section 7), `<Tex>` for LaTeX, and `useTween` + `smooth` in `src/core/animation.ts` for Manim-style animation.
 
 ## Sharing with students
 

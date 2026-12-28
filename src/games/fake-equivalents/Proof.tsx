@@ -208,7 +208,7 @@ function Graph({ truth, polys, cards, x }: { truth: QPoly; polys: QPoly[]; cards
           <path key={n} d={`M${px(n)} 0V${H}`} />
         ))}
       </g>
-      <path d={`M0 ${py(0)}H${W}M${px(0)} 0V${H}`} stroke="#fff" strokeWidth={1.5} />
+      <path d={`M0 ${py(0)}H${W}M${px(0)} 0V${H}`} stroke="var(--fg)" strokeWidth={1.5} />
       <path d={line} fill="none" stroke={C.YELLOW} strokeWidth={9} opacity={0.35} />
       {polys.map((p, i) =>
         cards[i].real ? null : (
@@ -233,7 +233,7 @@ function Graph({ truth, polys, cards, x }: { truth: QPoly; polys: QPoly[]; cards
           cy={clampY(y(p, x))}
           r={cards[i].real ? 6 : 4.5}
           fill={cards[i].real ? C.YELLOW : COLORS[i % COLORS.length]}
-          stroke="#000"
+          stroke="var(--bg)"
         />
       ))}
     </svg>

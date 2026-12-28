@@ -8,7 +8,7 @@ export function Marker({ slot, x = 0, y = 0, r }: { slot: number | null; x?: num
   const { color, path } = lookOf(slot);
   return (
     <g transform={`translate(${x} ${y}) scale(${r})`}>
-      <path className="ss-marker" d={path} fill={color} stroke="#000" strokeWidth={0.22} />
+      <path className="ss-marker" d={path} fill={color} stroke="var(--bg)" strokeWidth={0.22} />
     </g>
   );
 }

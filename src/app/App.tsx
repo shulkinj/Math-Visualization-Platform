@@ -1,6 +1,5 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import { DESIGN } from "../theme/design";
 import { NotFound, STANDALONE_ID } from "./common";
 import { Gallery } from "./Gallery";
 import { Viewer } from "./Viewer";
@@ -20,10 +19,10 @@ const labs: Record<string, () => Promise<{ default: ComponentType }>> = import.m
 const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("/").at(-2)!, Lab: lazy(load) }));
 
 // For trying practice sets without accounts. Development only, like the labs above.
-const PracticeLab = import.meta.env.DEV || import.meta.env.VITE_DESIGN_DEMOS ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
+const PracticeLab = import.meta.env.DEV ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
 
-// The math animation behind the pages, in the Moonrise design only. Nothing else downloads it.
-const Sky = DESIGN === "moonrise" && !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
+// The math animation behind the home page. An exported activity has no home page, so it leaves this out.
+const Sky = !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
 
 const loading = <div className="center-message hint">Loading…</div>;
 

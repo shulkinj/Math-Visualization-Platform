@@ -180,7 +180,7 @@ function TargetMark({
                 points={STAR}
                 transform={`scale(${r * 1.35})`}
                 fill={C.YELLOW}
-                stroke="#000"
+                stroke="var(--bg)"
                 strokeWidth={0.12}
               />
               <text className="ss-two" fontSize={r * 1.25} textAnchor="middle" dominantBaseline="central">
@@ -189,7 +189,7 @@ function TargetMark({
             </>
           ) : (
             <>
-              <circle r={r} fill="#000" stroke={C.WHITE} strokeWidth={2.5} />
+              <circle r={r} fill="var(--bg)" stroke={C.WHITE} strokeWidth={2.5} />
               <circle r={r * 0.35} fill={C.WHITE} />
             </>
           )}

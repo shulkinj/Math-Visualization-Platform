@@ -49,16 +49,16 @@ function Plot({ reach, gem }: { reach: number; gem?: readonly [number, number] }
     <g>
       {discOf(5).map(([px, py]) => {
         const [cx, cy] = at(px, py);
-        return <circle key={`${px},${py}`} cx={cx} cy={cy} r={2} fill="#fff" opacity={0.4} />;
+        return <circle key={`${px},${py}`} cx={cx} cy={cy} r={2} fill="var(--fg)" opacity={0.4} />;
       })}
       {reach > 0 && (
         <>
           <rect x={x - 1.5 * unit} y={y - 1.5 * unit} width={3 * unit} height={3 * unit} fill={MINE} fillOpacity={0.3} stroke={MINE} strokeWidth={1.5} />
           <circle className="lg-reach" cx={x} cy={y} r={reach * unit} fill="none" stroke={MINE} strokeDasharray="2 7" strokeWidth={2} />
-          <circle cx={x} cy={y} r={5} fill="#fff" />
+          <circle cx={x} cy={y} r={5} fill="var(--fg)" />
         </>
       )}
-      {gem && <path d={`M${gx} ${gy - unit * 0.42}l${unit * 0.36} ${unit * 0.34}l${-unit * 0.36} ${unit * 0.5}l${-unit * 0.36} ${-unit * 0.5}z`} style={{ fill: C.GOLD, stroke: "#000" }} />}
+      {gem && <path d={`M${gx} ${gy - unit * 0.42}l${unit * 0.36} ${unit * 0.34}l${-unit * 0.36} ${unit * 0.5}l${-unit * 0.36} ${-unit * 0.5}z`} style={{ fill: C.GOLD, stroke: "var(--bg)" }} />}
     </g>
   );
 } // prettier-ignore
@@ -70,7 +70,7 @@ function Verdict({ at: p, inside }: { at: readonly [number, number]; inside: boo
   return (
     <g className="lg-verdict" style={{ transformOrigin: `${x}px ${y}px` }}>
       <circle cx={x} cy={y} r={unit * 0.34} fill="none" stroke={color} strokeWidth={3} />
-      <text x={x + unit * 0.42} y={y - unit * 0.3} fill={color} fontSize={Math.max(14, unit * 0.42)} stroke="#000" strokeWidth={4} paintOrder="stroke">
+      <text x={x + unit * 0.42} y={y - unit * 0.3} fill={color} fontSize={Math.max(14, unit * 0.42)} stroke="var(--bg)" strokeWidth={4} paintOrder="stroke">
         {inside ? "in ✓" : "out ✗"}
       </text>
     </g>

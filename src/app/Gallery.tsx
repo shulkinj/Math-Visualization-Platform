@@ -5,9 +5,8 @@ import { Tex } from "../components/Tex";
 import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch, type TopicName } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
-import { DESIGN } from "../theme/design";
 import { CLASS_MODE } from "./common";
-import { Constellations, HeroArt, HillEdge, Preview, Waves } from "./HomeArt";
+import { Stars, Waves } from "./HomeArt";
 import { Hillside } from "./sky/Hillside";
 import { setSkyTopic } from "./sky/settings";
 import "./gallery.css";
@@ -29,14 +28,10 @@ export function Gallery() {
   const found = listVisualizations().filter((m) => matchesSearch(m, search));
   const topics = groupByTopic(found);
   const shown = topics.filter((t) => !view.topic || t.name === view.topic);
-  // Sketchbook only: the activity shown large beside the list.
-  const [picked, setPicked] = useState<string | null>(null);
-  const visible = shown.flatMap((t) => t.subtopics.flatMap((s) => s.items));
-  const preview = visible.find((m) => m.id === picked) ?? visible[0];
 
   return (
     <div className="gallery home">
-      {DESIGN && <HeroArt design={DESIGN} />}
+      <Stars />
       <header className="gallery-header">
         <h1>Math Visualizations</h1>
         {CLASS_MODE && (
@@ -78,20 +73,17 @@ export function Gallery() {
         />
       </div>
 
-      {DESIGN === "moonrise" && <Hillside topic={shown[0]?.name} />}
+      <Hillside topic={shown[0]?.name} />
       {shown.length === 0 && (
         <p role="status">
           No activities found{view.topic && ` in ${view.topic}`}.{" "}
           <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
         </p>
       )}
-      {DESIGN === "sketchbook" && preview && <Preview meta={preview} />}
       <div className="home-grid home-topics-grid" data-span={COLUMNS}>
-        {DESIGN === "observatory" && <Constellations shown={visible.map((m) => m.id).join()} />}
         {shown.map((topic, i) => (
           <section key={topic.name} data-span={span(topic.count)} data-topic={topic.name}>
-            {DESIGN === "hills" && <HillEdge seed={i} />}
-            {DESIGN === "moonrise" && i > 0 && <Waves seed={i} />}
+            {i > 0 && <Waves seed={i} />}
             <h2>{topic.name}</h2>
             <div className="home-grid" data-span={span(topic.count)}>
               {topic.subtopics.map(({ name, items }) => (
@@ -99,7 +91,7 @@ export function Gallery() {
                   <h3>{name}</h3>
                   <div className="home-grid" data-span={span(items.length)}>
                     {items.map((m) => (
-                      <ActivityCard key={m.id} meta={m} onPick={() => setPicked(m.id)} />
+                      <ActivityCard key={m.id} meta={m} />
                     ))}
                   </div>
                 </section>
@@ -112,13 +104,10 @@ export function Gallery() {
   );
 }
 
-function ActivityCard({ meta, onPick }: { meta: VisualizationMeta; onPick: () => void }) {
+function ActivityCard({ meta }: { meta: VisualizationMeta }) {
   const [plays, setPlays] = useState(0);
   const thumbnail = getThumbnail(meta.id);
-  const replay = () => {
-    setPlays((n) => n + 1);
-    onPick();
-  };
+  const replay = () => setPlays((n) => n + 1);
   return (
     <Link className="activity" data-subtopic={meta.subtopic} to={`/v/${meta.id}`} onMouseEnter={replay} onFocus={replay}>
       <div className="activity-picture">{thumbnail && <Thumbnail thumbnail={thumbnail} replay={plays} />}</div>

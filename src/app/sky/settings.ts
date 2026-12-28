@@ -11,7 +11,7 @@ const TOPICS: Record<string, string[]> = {
 /** What the page shows of the animation: its name, its Wikipedia page, and whether it's paused. */
 export interface Now { name: string; wiki: string }
 interface State {
-  /** One animation's id, or null for a different one each visit. The demo page can choose it. */
+  /** One animation's id, or null for a different one each visit. Choose one with an address like /?scene=hopf#/. */
   only: string | null;
   topic: string | null;
   /** How many times each topic has been chosen. */
@@ -24,8 +24,7 @@ const isId = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9]{1,
 
 function first(): string | null {
   if (typeof document === "undefined") return null;
-  // The demo page names its frame like "design-demo:moonrise?scene=hopf". Otherwise, try ?design=moonrise&scene=hopf.
-  const id = new URLSearchParams(window.name.split("?")[1] ?? "").get("scene") ?? new URLSearchParams(location.search).get("scene");
+  const id = new URLSearchParams(location.search).get("scene");
   return isId(id) ? id : null;
 }
 
@@ -56,8 +55,3 @@ export function chooseScene(ids: string[], { only, topic, turns }: State): strin
 
 export const useSky = () =>
   useSyncExternalStore((tell) => (listeners.add(tell), () => listeners.delete(tell)), () => state);
-
-if (typeof document !== "undefined" && window.name.startsWith("design-demo:"))
-  window.addEventListener("message", (e) => {
-    if (e.source === window.parent && e.data?.sky) set({ only: isId(e.data.sky.scene) ? e.data.sky.scene : null });
-  });

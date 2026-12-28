@@ -1,0 +1,281 @@
+/*
+ * Moonrise: a night of cut paper where the math is the moon. Solid layers, arched windows, and a cat.
+ *
+ * Every color has one job, on every page:
+ *   peach        press this next
+ *   cyan         the math, and what you've chosen
+ *   green        right            always with a tick
+ *   rose         not yet          always with a "go again" arrow, or a cross when there is no second try
+ *   buttercream  a hint, or something worth noticing
+ * Nothing glows until it's under the mouse, or reached with the keyboard.
+ */
+:root {
+  --i-tick: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 10.5l4 4.2L16 5.5'/></svg>");
+  --i-again: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6.5V2.8M4 6.5h3.8M4.4 6.3a6.6 6.6 0 1 1-1 4.6'/></svg>");
+  --i-cross: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><path d='M5 5l10 10M15 5L5 15'/></svg>");
+  --i-hint: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7.5 14.2c0-2-2.7-2.9-2.7-6.2a5.2 5.2 0 0 1 10.4 0c0 3.3-2.7 4.2-2.7 6.2zM8 17.5h4'/></svg>");
+  --i-spark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0Q11.6 8.4 20 10Q11.6 11.6 10 20Q8.4 11.6 0 10Q8.4 8.4 10 0Z'/></svg>");
+  --i-go: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 10h12M11 5l5 5-5 5'/></svg>");
+}
+
+:root :is(h1, h2, h3, h4) { font-family: var(--font-title); }
+:root .MafsView {
+  --mafs-line-color: color-mix(in srgb, var(--grid, var(--lilac)) 26%, transparent);
+  --grid-line-subdivision-color: color-mix(in srgb, var(--grid, var(--lilac)) 10%, transparent);
+  --mafs-red: var(--red); --mafs-orange: #ff9a62; --mafs-yellow: var(--butter); --mafs-green: var(--mint);
+  --mafs-blue: var(--cyan); --mafs-indigo: var(--lilac); --mafs-violet: var(--lilac); --mafs-pink: #f49ad0;
+}
+:root input[type="range"] { accent-color: var(--lead); }
+:root input[type="checkbox"] { accent-color: var(--lead); }
+:root a { color: var(--lead); }
+:root a.activity { color: var(--fg); }
+:root button:hover { border-color: var(--lead); }
+:root button.primary { background: var(--lead); border-color: var(--lead); color: var(--bg); }
+:root .home :is(button, input, a):focus-visible { outline-color: var(--butter); }
+:root .home-topics button[aria-pressed="true"] { background: var(--lead); border-color: var(--lead); color: var(--bg); }
+:root .home-topics button[aria-pressed="true"] span { color: inherit; }
+:root .side-panel h2 { letter-spacing: 0; text-transform: none; font-size: 1.05rem; color: var(--fg); }
+
+/* The home page's scenery sits behind everything and never takes a click. */
+:root .gallery.home { position: relative; isolation: isolate; max-width: none; padding-inline: max(20px, calc((100vw - 1240px) / 2)); overflow-x: clip; min-height: 100%; }
+:root .gallery h2 { border: 0; padding: 0; color: var(--fg); }
+:root .hero-art { position: absolute; z-index: -1; pointer-events: none; }
+:root .home-bar input { min-height: 40px; background: color-mix(in srgb, var(--bg) 75%, transparent); }
+:root .home-topics button { min-height: 40px; }
+@media (max-width: 600px) {
+  :root .home-bar input { min-height: 44px; }
+}
+
+:root :is(h1, h2, h3, h4) { font-weight: 400; }
+
+/* The page itself is see-through, so that the animation (app/sky) can sit behind it. */
+:root { background: radial-gradient(80vw 560px at 80% -80px, #251d4a 0%, transparent 72%) no-repeat, var(--bg); }
+:root :is(body, #root) { background: none; }
+
+/* ---- Home ---- */
+:root .gallery.home { padding-top: 3rem; padding-bottom: 3.5rem; font-size: 1.06rem; }
+:root .hero-art { inset: 0 0 auto; width: 100%; height: 620px; opacity: 0.7; }
+/* The moon: a plain disc behind the animation. It sets behind the hills as you scroll. */
+:root .sky::before { content: ""; position: absolute; left: calc(100vw - max(20px, (100vw - 1240px) / 2) - var(--size) * 0.96 + var(--size) * 0.07); top: calc(var(--sky-top) + var(--size) * 0.07); width: calc(var(--size) * 0.86); height: calc(var(--size) * 0.86); border-radius: 50%; background: #2b2258; }
+:root .sky { --size: clamp(420px, 37vw, 560px); --sky-top: 8px; }
+:root .button-link { background: color-mix(in srgb, var(--bg) 78%, transparent); border-color: color-mix(in srgb, var(--cyan) 50%, transparent); color: var(--fg); transition: box-shadow 0.25s; }
+:root .button-link:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--bg) 78%, transparent); box-shadow: var(--lit); }
+:root .gallery-header { margin-top: 0; align-items: flex-start; }
+:root .gallery-header h1 { font-size: clamp(2.4rem, 4.9vw, 3.8rem); line-height: 1.08; max-width: 8em; }
+:root .home > p { max-width: 30rem; }
+:root .home > p.hint { font-size: 1.08rem !important; line-height: 1.5; }
+:root .home > p a { text-underline-offset: 0.3em; }
+/* Only its buttons and box take clicks: the gaps let you reach the hills behind. */
+:root .home-bar :is(button, input) { pointer-events: auto; }
+:root .home-bar { position: relative; z-index: 1; pointer-events: none; justify-content: flex-start; margin-top: 3.9rem; }
+:root .home-topics button, :root .home .home-bar input { border: 1px solid color-mix(in srgb, var(--lilac) 30%, transparent); border-radius: 99px; padding-inline: 1.1em; background: color-mix(in srgb, var(--bg) 90%, transparent); transition: box-shadow 0.25s, border-color 0.25s; }
+:root .home-topics button:hover, :root .home-bar input:hover { border-color: transparent; box-shadow: var(--lit); }
+:root .home-topics button[aria-pressed="true"] { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }
+:root .home-topics-grid { display: flex; flex-wrap: wrap; gap: 0 2.5rem; margin-top: 0; }
+
+/* ---- The hills, and what's hidden on them (app/sky/Hillside.tsx) ---- */
+:root .hillside { position: relative; height: 200px; margin: calc(7.3vw - 200px) calc(-1 * max(20px, (100vw - 1240px) / 2)) 0; pointer-events: none; }
+:root .hillside > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:root .hill { fill: var(--land); }
+:root .hill.far { fill: color-mix(in srgb, var(--lilac) 14%, var(--land)); }
+:root .hill-tree path { fill: none; stroke: #8478bd; stroke-width: 1.5; stroke-linecap: round; }
+:root .hill-tree circle { fill: var(--lilac); }
+:root .hill-secret { pointer-events: auto; cursor: pointer; outline: none; }
+:root .hill-secret .reach { fill: transparent; }
+:root .hill-secret .solid { fill: #0d0b17; }
+:root .hill-secret .shut { fill: none; stroke: var(--fg-dim); stroke-width: 1.6; stroke-linecap: round; }
+:root .hill-secret .lit { fill: var(--butter); stroke: none; opacity: 0; transition: opacity 0.25s; }
+:root .hill-secret text { fill: var(--fg); stroke: var(--bg); stroke-width: 6; stroke-linejoin: round; paint-order: stroke; font-size: 19px; opacity: 0; transition: opacity 0.25s; }
+:root .hill-secret:is(:hover, :focus-visible) :is(.lit, text) { opacity: 1; }
+:root .hill-secret:is(:hover, :focus-visible) .lit { filter: drop-shadow(0 0 9px var(--butter)); }
+:root .hill-secret:is(:hover, :focus-visible) .shut { opacity: 0; }
+:root .hill-secret:focus-visible .reach { stroke: var(--butter); stroke-width: 2.5; }
+:root .hill-pause { pointer-events: auto; position: absolute; right: max(12px, calc((100vw - 1240px) / 2)); bottom: 2px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; opacity: 0.6; }
+:root .hill-pause:is(:hover, :focus-visible), :root [data-paused] .hill-pause { opacity: 1; }
+:root .hill-pause svg { width: 14px; height: 14px; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  :root .hill-tree { animation: sway 9s infinite ease-in-out alternate; }
+}
+@media (prefers-reduced-motion: reduce) { :root .hill-pause { display: none; } }
+@keyframes sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+
+/* A topic's band is a sheet of paper, with another behind its wavy top edge. */
+:root [data-topic] { --sheet: var(--land); }
+:root section[data-topic] { --fall: linear-gradient(var(--sheet) calc(100% - 120px), transparent); --band: var(--fall); position: relative; flex: 1 0 calc(100% + 2 * max(20px, (100vw - 1240px) / 2)); margin-inline: calc(-1 * max(20px, (100vw - 1240px) / 2)); padding: 0.6rem max(20px, calc((100vw - 1240px) / 2)) 9rem; background: var(--band); }
+/* Topics with one activity share a row. */
+:root section[data-topic][data-span="1"] { flex: 1 1 420px; margin: 0; padding: 0.6rem 0 0; background: none; }
+:root [data-topic][data-span="1"]:first-of-type::before,
+:root [data-topic]:not([data-span="1"]) + [data-span="1"]::before { content: ""; position: absolute; z-index: -1; inset: 0 auto -3.5rem calc(-1 * max(20px, (100vw - 1240px) / 2)); width: 100vw; background: var(--band); }
+:root .waves { position: absolute; left: 0; bottom: 100%; width: 100%; height: 100px; overflow: hidden; pointer-events: none; }
+:root .waves svg { position: absolute; inset: 0 auto auto 0; width: max(200%, 1800px); height: 100%; }
+:root .waves polygon { fill: var(--land); }
+:root .waves svg:first-child polygon { fill: color-mix(in srgb, var(--lilac) 14%, var(--land)); }
+:root [data-span="1"] > .waves { display: none; left: calc(-1 * max(20px, (100vw - 1240px) / 2)); width: 100vw; }
+:root [data-topic]:not([data-span="1"]) + [data-span="1"] > .waves { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  :root .waves svg { animation: wave 95s linear infinite; }
+  :root .waves svg:nth-child(2) { animation-duration: 70s; animation-direction: reverse; }
+  :root .home:has([data-paused]) :is(.waves svg, .hill-tree) { animation-play-state: paused; }
+}
+@keyframes wave { to { transform: translateX(-50%); } }
+
+:root [data-topic="Arithmetic"] { --hue: var(--butter); --land: #2a2350; }
+:root [data-topic="Algebra"] { --hue: var(--cyan); --land: #221f48; }
+:root [data-topic="Linear Algebra"] { --hue: var(--lilac); --land: #261d47; }
+:root [data-topic="Calculus"] { --hue: var(--peach); --land: #261d47; }
+:root .home h2 { margin: 0; font-size: 2.1rem; line-height: 1.2; color: var(--hue); }
+:root .home h3 { margin: 0.5rem 0 0.75rem; font-family: var(--font-ui); font-size: 1.06rem; color: var(--fg); }
+:root .home section section > .home-grid { row-gap: 1.3rem; }
+@media (min-width: 861px) {
+  :root [data-topic="Algebra"] [data-span="4"], :root [data-topic="Algebra"][data-span="4"] { --s: 3; }
+}
+/* A card. Under the mouse it lights up, and the light follows (--mx and --my). */
+:root a.activity { position: relative; isolation: isolate; border: 1.5px solid transparent; border-radius: 120px 120px 16px 16px; background: var(--bg); box-shadow: 0 6px 0 #0a081466; transition: translate 0.25s, box-shadow 0.3s, border-color 0.3s; }
+:root a.activity:is(:hover, :focus-visible) { translate: 0 -4px; border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
+:root a.activity::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: radial-gradient(260px at var(--mx, 50%) var(--my, 35%), color-mix(in srgb, var(--hue) 28%, transparent), transparent); transition: opacity 0.3s; }
+:root a.activity:is(:hover, :focus-visible)::before { opacity: 1; }
+:root .activity-picture { border: 0; background: none; padding: 26px 30px 14px; }
+:root .activity-words { position: relative; display: flex; flex-direction: column; flex: 1; padding: 0 1.15rem 1.1rem; }
+/* A point slides along the top of the title's strip, level with the mouse. */
+:root .activity-words::after { content: ""; position: absolute; top: -5.5px; left: clamp(6px, var(--mx, 32px), calc(100% - 6px)); width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--fg); opacity: 0; transition: opacity 0.3s; }
+:root .activity:is(:hover, :focus-visible) .activity-words::after { opacity: 1; }
+:root .activity h4 { position: relative; margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
+:root .activity h4::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
+:root .activity:is(:hover, :focus-visible) h4::after { translate: 4px 0; }
+:root .activity p { font-size: 1rem; line-height: 1.5; }
+@media (min-width: 601px) {
+  :root [data-topic][data-span="1"] a.activity { max-width: 560px; }
+}
+@media (max-width: 860px) {
+  :root .home-bar { margin-top: 2rem; }
+  :root .hillside { margin-top: -110px; }
+}
+@media (max-width: 600px) {
+  :root .gallery.home { padding-top: 3.2rem; }
+  /* Tight enough that the first activity shows without scrolling. */
+  :root .gallery-header { row-gap: 0.5rem; }
+  :root .gallery-header h1 { font-size: 2.3rem; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg); }
+  :root .home > p { margin-block: 0.4rem; }
+  :root .home > p.hint { font-size: 1rem !important; line-height: 1.35; }
+  :root .home h2 { font-size: 1.75rem; }
+  :root .home h3 { margin: 0.1rem 0 0.5rem; }
+  :root .home-bar { margin-top: 0.7rem; row-gap: 0.55rem; }
+  :root .home-topics button { padding-inline: 0.8em; }
+  :root .hillside { height: 104px; margin-top: -62px; }
+  :root .hill-secret text { font-size: 36px; text-anchor: end; transform: translate(70px, -10px); }
+  :root .home-bar input { flex: 0 1 calc(100% - 92px); }
+  :root .hill-pause { width: 44px; height: 44px; right: 2px; bottom: -44px; z-index: 1; }
+  :root .sky { --size: 270px; --sky-top: -38px; }
+  :root .sky::before { left: auto; right: -27px; top: -19px; }
+  :root section[data-topic]:first-of-type { padding-top: 0; }
+  :root a.activity { display: grid; grid-template-columns: 118px minmax(0, 1fr); border-radius: 16px; }
+  :root .activity-picture { width: 118px; padding: 8px 0 8px 8px; background: none; }
+  :root .activity-words { display: contents; }
+  :root .activity-words::before, :root .activity-words::after { display: none; }
+  :root .activity h4 { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
+  :root .activity h4::after { right: 0.9rem; top: calc(50% - 9px); }
+  :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
+}
+
+/* ---- Every activity page ---- */
+:root .app-header { background: color-mix(in srgb, var(--panel) 70%, transparent); border-color: color-mix(in srgb, var(--lilac) 18%, transparent); }
+:root :is(.stage-wrap, .stage) { background: none; }
+:root .MafsView { --mafs-bg: transparent; }
+:root .app-header h1 { font-size: 1.5rem; }
+:root .side-panel { background: color-mix(in srgb, var(--glass) 72%, transparent); border-color: color-mix(in srgb, var(--lilac) 18%, transparent); padding: 1.4rem 1.2rem; }
+:root .side-panel h2 { font-size: 1.25rem; }
+:root .scene-note { padding: 10px 18px; border-radius: 16px; background: color-mix(in srgb, var(--glass) 92%, transparent); box-shadow: 0 0 0 1px var(--border); }
+:root input[type="range"], :root input[type="checkbox"] { accent-color: var(--cyan); }
+@media (max-width: 800px), (max-height: 500px) { :root .app-header h1 { font-size: 1.1rem; } }
+
+/* ---- 1. What can I do? Things you can press are raised. Things you can't yet are flat outlines. ---- */
+:root button { font-weight: 500; }
+:root button:not(.swatch) { transition: box-shadow 0.25s, border-color 0.25s; }
+:root button:not(:disabled, .swatch, .hill-pause):hover { border-color: var(--cyan); box-shadow: var(--lit); }
+:root .swatch:not(:disabled):hover { box-shadow: 0 0 14px 2px color-mix(in srgb, var(--fg) 40%, transparent); }
+:root :is(input, select):not(:disabled, [type="range"], [type="checkbox"]):hover { border-color: color-mix(in srgb, var(--cyan) 60%, transparent); }
+:root button.primary { font-weight: 650; }
+/* "Check" is the next step once there is something to check. */
+:root .vp-answer button[type="submit"]:not(:disabled) { background: var(--lead); border-color: var(--lead); color: var(--bg); }
+:root button.primary:not(:disabled):hover { border-color: var(--peach); box-shadow: 0 0 26px color-mix(in srgb, var(--peach) 50%, transparent); }
+:root .viewer button:disabled:not(.right, .wrong, .chosen, .swatch, .picked, .eqv-spot *) { background: transparent; color: var(--fg-dim); }
+/* The next step gives a small hop when it appears. */
+@media (prefers-reduced-motion: no-preference) {
+  :root :is(.viewer, .set-footer) button.primary:not(:disabled) { animation: next-step 0.7s 0.35s 2 ease-in-out; }
+  :root .mafs-movable-point-ring { animation: grab-me 1.6s 0.8s 3 ease-in-out; }
+}
+@keyframes next-step { 35% { translate: 0 -4px; } 65% { translate: 0 0; } }
+@keyframes grab-me { 50% { stroke-opacity: 0.75; stroke-width: 7px; } }
+
+/* ---- 2. What am I being asked? A spark marks the question or the goal, in full-strength text. ---- */
+:root :is(.vp-prompt, .tr-walk-prompt, .eqv-ask-text, .eqv-goal, .wb-ask, .viewer-prompt, .hma-said.plain, .fq-status.plain:not(:empty), .fq-heading, .eqv-spot-head > [role="status"]) { color: var(--fg); }
+:root :is(.vp-prompt, .tr-walk-prompt, .eqv-ask-text, .eqv-goal, .wb-ask, .viewer-prompt, .hma-said.plain, .fq-status.plain:not(:empty), .eqv-spot-head > [role="status"])::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.45em; vertical-align: -0.06em; background: var(--peach); mask: var(--i-spark) center / contain no-repeat; }
+:root :is(.vp-prompt, .tr-walk-prompt, .eqv-ask-text, .eqv-goal, .wb-ask) { font-weight: 550; }
+
+/* ---- 3. Was that right? The same three notes everywhere: a shape, an icon and a color, never color alone. ---- */
+:root :is(
+  .tr-message.good, .tr-walk-feedback.right, .tr-walk-done, .hma-said.good, p.hma-good, .fx-solved, .vp-good:not(:empty), .fq-status.good:not(:empty), .set-verdict.good, .eqv-headline,
+  .tr-message.warn, .tr-walk-feedback.wrong, .hma-said.nudge, .fx-feedback, .vp-nudge:not(:empty), .fq-status.bad:not(:empty), .set-verdict.bad, .eqv-error, .control-error:not(:empty),
+  .fx-hint, .tr-hint, .eqv-hint
+) {
+  --tone: var(--green); --icon: var(--i-tick);
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.28em 0.9em 0.28em 2.25em;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 15%, var(--bg));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 50%, transparent);
+  color: var(--fg);
+  text-align: left;
+}
+:root:root :is(.tr-message.warn, .tr-walk-feedback.wrong, .hma-said.nudge, .fx-feedback, .vp-nudge:not(:empty), .fq-status.bad:not(:empty), .set-verdict.bad, .eqv-error, .control-error:not(:empty)) { --tone: var(--red); --icon: var(--i-again); }
+:root:root:root:root :is(.fx-hint, .tr-hint, .eqv-hint) { --tone: var(--yellow); --icon: var(--i-hint); }
+/* No second try here, so a cross instead of the arrow. */
+:root:root :is(.fq-status.bad:not(:empty), .set-footer:has(button) .set-verdict.bad) { --icon: var(--i-cross); }
+:root :is(
+  .tr-message.good, .tr-walk-feedback.right, .tr-walk-done, .hma-said.good, p.hma-good, .fx-solved, .vp-good:not(:empty), .fq-status.good:not(:empty), .set-verdict.good, .eqv-headline,
+  .tr-message.warn, .tr-walk-feedback.wrong, .hma-said.nudge, .fx-feedback, .vp-nudge:not(:empty), .fq-status.bad:not(:empty), .set-verdict.bad, .eqv-error, .control-error:not(:empty),
+  .fx-hint, .tr-hint, .eqv-hint
+)::before { content: ""; position: absolute; left: 0.75em; top: 0.42em; width: 1.05em; height: 1.05em; background: var(--tone); mask: var(--icon) center / contain no-repeat; }
+:root :is(.hma-said, .fx-feedback, .fx-hint, .fq-status) { margin-inline: auto; }
+:root .fq-status:is(.good, .bad):not(:empty) { min-height: 0; padding: 0.4em 1.1em 0.4em 2.4em; margin-block: 0.35em; }
+:root .fq-status:is(.good, .bad):not(:empty)::before { left: 0.85em; top: 0.6em; }
+
+/* The answer you chose. Right is filled. "Not yet" is an outline, and doesn't shout. */
+:root :is(.practice, .fq-root, .tr-walk) button.right { background: var(--green); border-color: var(--green); color: var(--bg); font-weight: 600; opacity: 1; }
+:root :is(.practice, .fq-root, .tr-walk) button.wrong { background: color-mix(in srgb, var(--red) 13%, var(--bg)); border-color: var(--red); color: var(--fg); opacity: 1; }
+:root button.right > .eqv-mark { stroke: var(--bg); }
+:root :is(.fq-root, .tr-walk) button:is(.right, .wrong)::after { content: ""; display: inline-block; width: 1em; height: 1em; margin-left: 0.5em; vertical-align: -0.12em; background: currentColor; mask: var(--i-tick) center / contain no-repeat; }
+:root :is(.fq-root, .tr-walk) button.wrong::after { background: var(--red); mask-image: var(--i-cross); }
+:root :is(.eqv-spot li, .eqv-offer) .eqv-mark { background: var(--bg); }
+:root :is(.eqv-spot li button, .eqv-offer).right > .eqv-mark { stroke: var(--green); }
+:root button.right :is(.eqv-offer-title, .eqv-leads, .katex) { color: inherit; }
+
+/* The strip under a practice problem takes the color of the answer, so you know at a glance. */
+:root .set-footer { transition: background 0.3s; }
+:root .set-footer:has(.set-verdict.good) { background: color-mix(in srgb, var(--green) 17%, var(--bg)); border-top-color: var(--green); }
+:root .set-footer:has(.set-verdict.bad) { background: color-mix(in srgb, var(--red) 13%, var(--bg)); border-top-color: var(--red); }
+:root .set-footer .set-verdict:is(.good, .bad) { background: none; box-shadow: none; font-size: 1.12rem; font-weight: 600; }
+
+/* ---- 4. What just happened? The explanation of a move sits on its own card. ---- */
+:root :is(.eqv-caption > div:not(:has(.eqv-goal)), .fx-caption > div:not(:empty, :has(.fx-feedback, .fx-hint)), .wb-note > *, .eqv-spot-caption:not(.first)) { width: fit-content; margin-inline: auto; padding: 0.3em 1.1em; border-radius: 14px; background: var(--glass); }
+:root .eqv-spot-caption:not(.first) { min-height: 0; margin-bottom: 1.2em; }
+:root .set-dots i.missed { border-color: var(--red); background: linear-gradient(var(--red), var(--red)) center / 100% 2px no-repeat; }
+:root .eqv-tok.selected { background: color-mix(in srgb, var(--cyan) 26%, transparent); }
+:root :is(.eqv-level.active, .tr-level.active, .fq-pills button.active) { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }
+:root :is(.tr-level.done, .fq-pills button.cleared):not(.active) { background: color-mix(in srgb, var(--green) 18%, var(--bg)); border-color: var(--green); color: var(--green); }
+
+/* ---- Choosing a game: the same paper cards as the home page's, with a colored strip for the title ---- */
+:root .cards { gap: 1.2rem; margin-block: 1.4rem; }
+:root .card { --hue: var(--butter); overflow: hidden; padding: 0 1.15rem 1.15rem; border: 1.5px solid transparent; border-radius: 16px; background: var(--panel); box-shadow: 0 6px 0 #0a081466; transition: translate 0.25s, box-shadow 0.3s, border-color 0.3s; }
+:root .card:nth-child(3n + 2) { --hue: var(--cyan); }
+:root .card:nth-child(3n) { --hue: var(--lilac); }
+:root .card:is(:hover, :focus-visible) { translate: 0 -4px; border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
+:root .card h3 { margin: 0 -1.15rem 0.9rem; padding: 0.6rem 1.15rem; background: var(--hue); color: var(--bg); font-size: 1.24rem; }
+:root .card p { line-height: 1.5; }
+:root .tag { padding: 0.1em 0.7em; font-size: 0.82rem; color: var(--fg-dim); border-color: var(--border); }
+
+/* Students' cards print on white paper (classroom.css). */
+@media print { :root:has(.card-sheet) { background: #fff; } }
