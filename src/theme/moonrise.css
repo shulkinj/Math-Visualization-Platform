@@ -123,6 +123,7 @@
 :root [data-topic="Algebra"] { --hue: var(--cyan); --land: #221f48; }
 :root [data-topic="Linear Algebra"] { --hue: var(--lilac); --land: #261d47; }
 :root [data-topic="Calculus"] { --hue: var(--peach); --land: #261d47; }
+:root [data-topic="Logic"] { --hue: var(--mint); --land: #221f48; }
 :root .home h2 { margin: 0; font-size: 2.1rem; line-height: 1.2; color: var(--hue); }
 :root .home h3 { margin: 0.5rem 0 0.75rem; font-family: var(--font-ui); font-size: 1.06rem; color: var(--fg); }
 :root .home section section > .home-grid { row-gap: 1.3rem; }

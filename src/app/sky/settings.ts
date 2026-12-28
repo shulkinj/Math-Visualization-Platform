@@ -6,6 +6,7 @@ const TOPICS: Record<string, string[]> = {
   Algebra: ["parabola", "mandelbrot", "caustic"], // quadratics, z² + c, curves
   "Linear Algebra": ["tesseract", "hopf", "cell24", "belt"], // four dimensions, and rotations
   Calculus: ["lorenz", "caustic", "pendulum"], // differential equations, envelopes, motion
+  Logic: ["mandelbrot", "tree", "mobius"], // simple rules, branching, a surprise
 };
 
 /** What the page shows of the animation: its name, its Wikipedia page, and whether it's paused. */

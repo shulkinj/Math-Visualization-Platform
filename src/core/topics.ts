@@ -10,6 +10,8 @@ export const TOPICS = [
   },
   { name: "Linear Algebra", subtopics: ["Matrices & transformations"] },
   { name: "Calculus", subtopics: ["Derivatives"] },
+  // Games only, so far.
+  { name: "Logic", subtopics: [] },
 ] as const;
 
 type Topic = (typeof TOPICS)[number];

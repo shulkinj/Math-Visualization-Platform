@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useState, type ReactNode } from "react";
 import { SiteFooter } from "../../components/SiteFooter";
 import { Thumbnail } from "../../components/thumbnail";
 import { listVisualizations } from "../../core/registry";
-import { groupByTopic, type TopicName } from "../../core/topics";
+import { groupByTopic, TOPICS, type TopicName } from "../../core/topics";
 import type { ThumbnailDef } from "../../core/types";
 import { Link } from "react-router";
 import { Stars, Waves } from "../HomeArt";
@@ -48,18 +48,21 @@ interface Props {
   bands: (view: View) => Band[];
 }
 
-const TOPIC_NAMES = groupByTopic(listVisualizations()).map((t) => t.name);
+const LEARNED = groupByTopic(listVisualizations()).map((t) => t.name);
 
 /** The layout that Learn, Practice and Play share: the bar, a title, subjects and search, then cards. */
 export function SectionPage({ section, title, intro, things, find, bands }: Props) {
   const [view, setView] = useState(lastView);
   const change = (next: Partial<View>) => setView(rememberView({ ...view, ...next }));
-  useEffect(() => setSkyTopic(view.topic), [view.topic]);
+  // Subjects with activities, and any others this section has something in: Logic has only games.
+  const names = TOPICS.map((t) => t.name).filter((n) => LEARNED.includes(n) || find("").some((f) => f.topic === n));
+  const topic = view.topic && names.includes(view.topic) ? view.topic : null;
+  useEffect(() => setSkyTopic(topic), [topic]);
   useSpot(section);
   const search = useDeferredValue(view.search.trim());
 
   const found = find(search);
-  const shown = bands({ topic: view.topic, search });
+  const shown = bands({ topic, search });
   const count = (band: Band) => band.groups.reduce((n, g) => n + g.cards.length, 0);
 
   return (
@@ -74,11 +77,11 @@ export function SectionPage({ section, title, intro, things, find, bands }: Prop
 
         <div className="home-bar">
           <div className="home-topics" role="group" aria-label="Topic">
-            <button aria-pressed={!view.topic} onClick={() => change({ topic: null })}>
+            <button aria-pressed={!topic} onClick={() => change({ topic: null })}>
               All <span>{found.length}</span>
             </button>
-            {TOPIC_NAMES.map((name) => (
-              <button key={name} aria-pressed={view.topic === name} onClick={() => change({ topic: name })}>
+            {names.map((name) => (
+              <button key={name} aria-pressed={topic === name} onClick={() => change({ topic: name })}>
                 {name} <span>{found.filter((f) => f.topic === name).length}</span>
               </button>
             ))}
@@ -96,8 +99,7 @@ export function SectionPage({ section, title, intro, things, find, bands }: Prop
         {shown.length === 0 && (
           <p role="status">
             {search ? `No ${things} found` : `No ${things} yet`}
-            {view.topic && ` in ${view.topic}`}.{" "}
-            <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
+            {topic && ` in ${topic}`}. <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
           </p>
         )}
         <div className="home-grid home-topics-grid" data-span={COLUMNS}>

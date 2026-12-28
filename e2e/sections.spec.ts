@@ -34,8 +34,19 @@ test("every practice set and game is one click from its section, and the subject
   await page.getByRole("button", { name: /^Calculus/ }).click();
   await expect(page.getByRole("status")).toHaveText(/No practice sets yet in Calculus/);
   await page.getByRole("button", { name: "Show all" }).click();
+  // Logic has only games, so it's a subject on Play and nowhere else.
+  const logic = page.getByRole("button", { name: /^Logic/ });
+  await expect(logic).toBeHidden();
 
   await nav(page, "Play").click();
+  await logic.click();
+  await expect(card(page, "/host/life-wars")).toBeVisible();
+  await expect(card(page, "/host/slope-snipers")).toBeHidden();
+  await nav(page, "Learn").click();
+  await expect(logic).toBeHidden();
+  await expect(page.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+  await nav(page, "Play").click();
+  await page.getByRole("button", { name: /^All/ }).click();
   await expect(nav(page, "Play")).toHaveAttribute("aria-current", "page");
   for (const id of games) await expect(card(page, `/host/${id}`)).toContainText(/students.*min.*Host/);
   await expect(card(page, "/solo/slope-snipers")).toContainText("Play alone");
