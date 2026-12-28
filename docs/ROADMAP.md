@@ -62,9 +62,9 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 | Functions | Mystery Machine, Move the Picture | F-IF.1, 2, 5, F-BF.3 |
 | Growth | Can You Stay Ahead?, What Comes Between? | F-IF.3, F-LE.1, 3, F-BF.2 |
 
-**Number puzzles,** alongside these. They share [their rules](PUZZLES.md) and some code, which are ready. Three of the seven are built.
+**Number puzzles,** alongside these. They share [their rules](PUZZLES.md) and some code, which are ready. Four of the seven are built.
 
-- [ ] Odd Sum Out
+- [x] Odd Sum Out _(live)_
 - [x] Signs Wanted _(built, not published yet)_
 - [x] Crossed Facts _(built, not published yet)_
 - [ ] Target Rings
