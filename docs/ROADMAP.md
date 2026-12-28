@@ -65,8 +65,8 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 **Number puzzles,** alongside these. They share [their rules](PUZZLES.md) and some code, which are ready. Four of the seven are built.
 
 - [x] Odd Sum Out _(live)_
-- [x] Signs Wanted _(built, not published yet)_
-- [x] Crossed Facts _(built, not published yet)_
+- [x] Signs Wanted _(live)_
+- [x] Crossed Facts _(live)_
 - [ ] Target Rings
 - [ ] Common Ground
 - [x] Knight Errands _(live)_
