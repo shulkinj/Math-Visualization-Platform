@@ -464,6 +464,10 @@ test("Knight Errands asks its questions, then makes puzzles that a link brings b
   for (const [i, { prompt, options }] of WALK.entries()) {
     await expect(page.getByText(prompt)).toBeVisible();
     await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+    // The last board can't be done, so the reason is drawn before going on.
+    await expect(
+      page.getByRole("img", { name: /no light circle for number 8, and a dark one is left over/ }),
+    ).toHaveCount(i + 1 < WALK.length ? 0 : 1);
     await page.getByRole("button", { name: i + 1 < WALK.length ? "Next question" : "Finish" }).click();
   }
   await page.getByRole("button", { name: "4. Twelve circles" }).click();

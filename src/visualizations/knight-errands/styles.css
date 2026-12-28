@@ -53,6 +53,10 @@
 .kn-status {
   min-height: 3.2em;
 }
+/* Less of it beside a question, so the reason and the next button fit on a Chromebook. */
+.kn-side:has(.pz-walk) .kn-status {
+  min-height: 1.45em;
+}
 .stage.tall .kn-status {
   min-height: 2em;
 }
@@ -221,4 +225,58 @@
 }
 .kn-knight circle {
   fill: var(--bg);
+}
+
+/* ---- why the colors don't work: the color each landing needs ---- */
+.kn-turns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.4em;
+  margin-top: 0.6em;
+}
+.kn-turn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+}
+.kn-turn.light {
+  background: #4b4676;
+}
+.kn-turn.dark {
+  background: #241f42;
+}
+.kn-turn > span {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 2px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg);
+  line-height: 1;
+}
+/* No circle of this color is left: a cross as well as a color. */
+.kn-turn.missing > span {
+  border: 2px dashed var(--red);
+  color: var(--red);
+}
+.kn-turn.missing::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--red);
+  mask: var(--i-cross) center / contain no-repeat;
+}
+.kn-spare {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-left: 0.8em;
+  color: var(--fg-dim);
 }

@@ -44,6 +44,12 @@ export const S = {
   broken: "This link's puzzle can't be used. Make a new one, or go through the questions.",
   locked: "This link's puzzle can't be used.",
 
+  turns: {
+    picture: (n: number, light: number, dark: number) =>
+      `The knight has to land on dark, light, dark, light, up to ${n}. With ${light} light and ${dark} dark circles, there is no light circle for number ${n}, and a dark one is left over.`,
+    left: "left over",
+  },
+
   practice: {
     ask: "Number the circles in the order the knight lands on them.",
     maybe: "If it can't be done, say so.",
@@ -76,8 +82,8 @@ const EIGHT: Errands = { size: 5, knight: 22, circles: [6, 8, 11, 12, 13, 17, 19
 /** The same, with the middle circle moved to a square of the other color. */
 const BROKEN: Errands = { ...EIGHT, circles: [3, 6, 8, 11, 13, 17, 19, 20], maybe: true };
 
-/** The questions, each with the board it's about. `lit` squares are pointed out. */
-export const WALK: readonly (WalkStep & { board: Errands; lines?: true; lit?: number[] })[] = [
+/** The questions, each with the board it's about. `lit` squares are pointed out, and `turns` draws the order of colors. */
+export const WALK: readonly (WalkStep & { board: Errands; lines?: true; lit?: number[]; turns?: true })[] = [
   {
     board: FLAGGED,
     prompt: "Now the last circle has a flag. How many circles could the knight have come from, just before it?",
@@ -137,7 +143,8 @@ export const WALK: readonly (WalkStep & { board: Errands; lines?: true; lit?: nu
       { label: "No, however long you try", correct: true, feedback: "Yes, and you know without trying every route!" },
       { label: "There's no way to know", correct: false, feedback: "Which colors would the eight circles need to be?" },
     ],
-    why: "The colors take turns, so eight moves always land on four of each. You've shown that something can't be done, which trying alone never could.",
+    why: "The knight starts on light, so it lands on dark, light, dark, light, and so on. The 8th has to be light, but all 3 light circles are used by then. A dark one is always left over.",
+    turns: true,
   },
 ];
 export const NAMES =

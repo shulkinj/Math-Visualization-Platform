@@ -9,6 +9,8 @@ export interface WalkthroughProps {
   steps: readonly WalkStep[];
   /** This question has just been answered, so the puzzle can light up what it's about. Null when moving on. */
   onSolved?: (step: number | null) => void;
+  /** Something to show with the reason, once a question is answered. */
+  picture?: (step: number) => ReactNode;
   /** What comes after the last question, such as a "New puzzle" button. */
   children?: ReactNode;
 }
@@ -17,7 +19,7 @@ export interface WalkthroughProps {
  * Questions about a puzzle, one at a time, and nothing is scored. A wrong answer gets a nudge and another try. The
  * right one says why. Give it a new key for each puzzle.
  */
-export function Walkthrough({ steps, onSolved, children }: WalkthroughProps) {
+export function Walkthrough({ steps, onSolved, picture, children }: WalkthroughProps) {
   const [index, setIndex] = useState(0);
   const [tried, setTried] = useState<number[]>([]);
   const [skipped, setSkipped] = useState(false);
@@ -88,6 +90,7 @@ export function Walkthrough({ steps, onSolved, children }: WalkthroughProps) {
               <TexText>{why}</TexText>
             </p>
           )}
+          {solved && picture?.(index)}
         </div>
         {solved ? (
           <button type="button" className="primary" onClick={() => leave(() => setIndex(index + 1))}>

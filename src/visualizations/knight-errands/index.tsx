@@ -9,6 +9,7 @@ import meta from "./meta";
 import { Play } from "./Play";
 import practice from "./practice";
 import { PracticeGame } from "./PracticeGame";
+import { Turns } from "./Turns";
 import { NAMES, OPENING, S, WALK } from "./strings";
 import "./styles.css";
 
@@ -107,7 +108,11 @@ function Questions({ lines, children }: { lines: boolean; children: ReactNode })
   return (
     // No key, or moving to another board would start the questions again.
     <Play puzzle={step.board} lines={lines || !!step.lines} lit={step.lit}>
-      <Walkthrough steps={WALK} onSolved={(i) => i === null && setAt(at + 1)}>
+      <Walkthrough
+        steps={WALK}
+        onSolved={(i) => i === null && setAt(at + 1)}
+        picture={(i) => WALK[i].turns && <Turns puzzle={WALK[i].board} />}
+      >
         <p>{NAMES}</p>
         {children}
       </Walkthrough>
