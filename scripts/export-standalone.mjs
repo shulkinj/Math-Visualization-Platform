@@ -16,8 +16,12 @@ if (ids.length === 0) {
 
 mkdirSync(join(root, "exports"), { recursive: true });
 
+/** Not a visualization, but it exports the same way. */
+const LAB = "engine3d-lab";
+
 for (const id of ids) {
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !existsSync(join(root, "src/visualizations", id, "index.tsx"))) {
+  const found = id === LAB || existsSync(join(root, "src/visualizations", id, "index.tsx"));
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !found) {
     console.error(`✗ No visualization "${id}" in src/visualizations/`);
     process.exit(1);
   }

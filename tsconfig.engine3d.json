@@ -1,0 +1,11 @@
+{
+  // The engine's pure half may not touch a page, so the DOM's types aren't here.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.engine3d.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/core/engine3d"],
+  "exclude": ["src/**/*.test.ts"]
+}

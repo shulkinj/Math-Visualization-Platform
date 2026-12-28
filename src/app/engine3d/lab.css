@@ -1,0 +1,82 @@
+.lab3d .app-header {
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.lab3d .app-header select {
+  width: auto;
+}
+.lab3d button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.lab3d-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.lab3d-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.lab3d-arrows {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  grid-template: "a up b" 52px "left down right" 52px / 52px 52px 52px;
+  gap: 6px;
+}
+.lab3d-arrows button {
+  font-size: 1.3rem;
+  padding: 0;
+}
+.lab3d-arrows .up {
+  grid-area: up;
+}
+.lab3d-arrows .left {
+  grid-area: left;
+}
+.lab3d-arrows .down {
+  grid-area: down;
+}
+.lab3d-arrows .right {
+  grid-area: right;
+}
+.lab3d-hud {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.lab3d-hud div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.lab3d-hud dt {
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+.lab3d-hud dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lab3d-log {
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+  min-height: 8.5em;
+  font-size: 0.85rem;
+}
+.lab3d-pod {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.8rem;
+}

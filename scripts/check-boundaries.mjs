@@ -7,6 +7,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SHARED = ["core", "components", "theme"];
 
+/** The 3D engine: plain math in one folder, and three.js in another that nobody loads until they need it. */
+const ENGINE = "src/core/engine3d/";
+const THREE = "src/components/stage3d/three/";
+
 /** The module kind a repo path belongs to: { layer: "games", id: "slope-snipers" }. */
 export function layerOf(path) {
   const parts = path.split(sep).join("/").split("/");
@@ -56,8 +60,22 @@ export function problemWith(from, to) {
   return null;
 }
 
+/** Why `from` may not import `to` because of the 3D engine. `loads` is false for types and for dynamic import(). */
+export function engineProblem(from, to, loads = true) {
+  const [a, b] = [slashes(from), slashes(to)];
+  if (a.startsWith(ENGINE) && !b.startsWith(ENGINE) && !/^src\/core\/(easing|math\/)/.test(b))
+    return "core/engine3d/ may use only itself, core/easing and core/math/";
+  if (loads && b.startsWith(THREE) && !a.startsWith(THREE))
+    return "load components/stage3d/three/ with a dynamic import(), so pages without 3D don't download three.js";
+  return null;
+}
+
 /** Why `from` may not use this package, or null if it may. The server must run anywhere, so nothing tied to one place. */
 export function packageProblem(from, spec) {
+  const file = slashes(from);
+  if (file.startsWith(ENGINE) && !isTest(file)) return "core/engine3d/ is plain TypeScript, with no packages";
+  if (/^(three|@react-three)(\/|$)/.test(spec) && !file.startsWith(THREE))
+    return "only components/stage3d/three/ may use three.js";
   if (layerOf(from).layer !== "server" || isTest(from)) return null;
   return /^(node|cloudflare):/.test(spec) ? "server/ must run on both Cloudflare and Node" : null;
 }
@@ -72,6 +90,13 @@ export function importsIn(code) {
     /@import\s+(?:url\()?["']?([^"')\s;]+)/g,
   ];
   return patterns.flatMap((re) => [...text.matchAll(re)].map((m) => m[1]));
+}
+
+/** The modules that come along when this one loads: everything except types and dynamic import(). */
+export function loadedBy(code) {
+  const later = /\bimport\s*\(\s*["'`][^"'`]+["'`]/g;
+  const types = /\b(?:import|export)\s+type\b[^;"'`]*?\bfrom\s*["'][^"']+["']/g;
+  return importsIn(code.replace(later, "").replace(types, ""));
 }
 
 /** The file an import means, or null if there isn't one. */
@@ -120,14 +145,16 @@ export function checkBoundaries(root) {
       if (!entry.isFile() || !/\.(tsx?|mjs|css)$/.test(entry.name)) continue;
       const file = join(entry.parentPath, entry.name);
       const from = relative(root, file);
-      for (const spec of importsIn(readFileSync(file, "utf8"))) {
+      const code = readFileSync(file, "utf8");
+      const loaded = new Set(loadedBy(code));
+      for (const spec of importsIn(code)) {
         if (!spec.startsWith(".")) {
           const why = packageProblem(from, spec);
           if (why) problems.push(`${from} imports "${spec}": ${why}`);
           continue;
         }
         const to = relative(root, resolve(dirname(file), spec));
-        const why = problemWith(from, to);
+        const why = problemWith(from, to) ?? engineProblem(from, to, loaded.has(spec));
         if (why) problems.push(`${from} imports "${spec}": ${why}`);
       }
     }
