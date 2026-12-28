@@ -23,9 +23,9 @@ Homework in [class mode](#class-mode) is different: it is saved.
 
 ## Classroom games
 
-This covers `#/host` and `#/play`.
+This covers `#/game`, `#/host`, `#/solo` and `#/play`.
 
-**What students give:** a nickname. By default they pick from made-up names like "Brave Otter", so no real names are needed. Games use no accounts, emails or passwords.
+**What students give:** a nickname. By default they pick from made-up names like "Brave Otter", so no real names are needed. In [class mode](#class-mode), they can also use one their teacher has approved. Games use no accounts, emails or passwords.
 
 **Where the game runs:** in the teacher's browser. Student computers send their moves to it, and it sends each student only what that student may see.
 
@@ -56,7 +56,9 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 
 **Students**
 
-- Students sign in with a code on a card. No name, email address, photo, birthday or ID number is collected. Only a scrambled version of the code is stored.
+- A student may ask for a nickname. We store it by seat number once it's sent, and only the student and their teacher can see it until the teacher approves it. One the teacher refuses, or takes back, is deleted. Students are told not to use their real name, and the teacher checks.
+- An approved nickname can be used in classroom games. The game doesn't contact the class server. The student's browser keeps the nickname and a random code for up to an hour, or until they sign out, and the teacher's browser keeps a list of approved ones. The student's screen shows its code to the teacher's, through the relay, which doesn't store it.
+- Students sign in with a code on a card. No real name, email address, photo, birthday or ID number is collected. Only a scrambled version of the code is stored.
 - We store, by seat number ("Period 2, Seat 12"), on Cloudflare in the United States: each answer and whether it was right, tries, hints, roughly how long each problem took, and when it was done. From the times, the teacher is shown who worked surprisingly fast. No grade or automatic decision comes from that. Also any due date or score the teacher changed.
 - One cookie keeps a student signed in. It ends with the browser, after 60 minutes without use, or after 8 hours. Answers not yet sent wait in that browser, by seat, until they are.
 - To limit guessing, Cloudflare counts sign-ins by internet address for a minute. We don't store addresses.

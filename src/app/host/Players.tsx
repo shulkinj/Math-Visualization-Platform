@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { HostSession, RoomPlayer } from "../../multiplayer/hostSession";
-import { NAME_LENGTH } from "../../multiplayer/protocol";
+import { NAME_LENGTH } from "../../core/nickname";
 
 /** Everyone in the room. Click a name to rename or remove that student. */
 export function Players({ session }: { session: HostSession }) {

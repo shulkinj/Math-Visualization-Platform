@@ -10,7 +10,8 @@ import { DownloadPanel } from "../sheets/DownloadPanel";
 import { PACE, resultFor, STATUS, statusWords } from "../sheets/results";
 import { plural, showDay } from "../words";
 import { CardSheet } from "./CardSheet";
-import { useAction, useClassDetail, useTeach } from "./hooks";
+import { useAction, useClassDetail, useNicknames, useTeach } from "./hooks";
+import { NicknamesToCheck } from "./Nicknames";
 import { Alert, ClassForm, Sure, Waiting } from "./parts";
 
 const TABS = { homework: "Homework", students: "Students and cards", settings: "Settings" };
@@ -25,6 +26,7 @@ export function ClassPage() {
   const tab: Tab = Object.hasOwn(TABS, search.get("tab") ?? "") ? (search.get("tab") as Tab) : "homework";
 
   if (!detail) return <Waiting problem={problem} />;
+  const nicknames = detail.seats.filter((s) => s.proposed !== null).length;
   if (cards)
     return (
       <CardSheet
@@ -53,6 +55,7 @@ export function ClassPage() {
             onClick={() => setSearch({ tab: t }, { replace: true })}
           >
             {words}
+            {t === "students" && nicknames > 0 && ` · ${plural(nicknames, "nickname")} to check`}
           </button>
         ))}
       </nav>
@@ -175,6 +178,7 @@ function StudentsTab({ detail, reload, onCards }: TabProps & { onCards: (cards: 
   const roster = useRoster();
   const { id, seats } = detail;
   const { run, busy, problem } = useAction();
+  const nicknames = useNicknames(id, reload);
   const { reload: reloadAll } = useTeach();
   const [chosen, setChosen] = useState<string[]>([]);
   const [more, setMore] = useState(1);
@@ -205,7 +209,8 @@ function StudentsTab({ detail, reload, onCards }: TabProps & { onCards: (cards: 
 
   return (
     <>
-      <Alert problem={problem} />
+      <Alert problem={problem ?? nicknames.problem} />
+      <NicknamesToCheck detail={detail} reload={reload} />
       {seats.length > 0 && (
         <>
           <p className="hint">In your gradebook's order. Spreadsheets use the same order.</p>
@@ -215,6 +220,7 @@ function StudentsTab({ detail, reload, onCards }: TabProps & { onCards: (cards: 
                 <th scope="col">Choose</th>
                 <th scope="col">Seat</th>
                 <th scope="col">Name (stays on this computer)</th>
+                <th scope="col">Nickname</th>
                 <th scope="col">Order</th>
               </tr>
             </thead>
@@ -237,6 +243,20 @@ function StudentsTab({ detail, reload, onCards }: TabProps & { onCards: (cards: 
                       name={roster.nameOf(id, s.number) ?? ""}
                       onName={(name) => roster.setNames(id, { ...names(), [s.number]: name })}
                     />
+                  </td>
+                  <td>
+                    {s.nickname !== null && (
+                      <span className="row">
+                        {s.nickname}
+                        <button
+                          aria-label={`Take back ${s.nickname}`}
+                          disabled={nicknames.busy}
+                          onClick={() => void nicknames.decide([s], "remove")}
+                        >
+                          Take back
+                        </button>
+                      </span>
+                    )}
                   </td>
                   <td className="row">
                     <button

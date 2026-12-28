@@ -324,3 +324,9 @@
     font-size: max(16px, 1em);
   }
 }
+.class-notice h2 {
+  margin-top: 0;
+}
+.nickname p {
+  margin: 0.5rem 0;
+}

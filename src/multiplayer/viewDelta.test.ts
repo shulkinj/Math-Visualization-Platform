@@ -48,7 +48,7 @@ describe("sending only what changed", () => {
       const a = await join();
       a.submitName("Ada One");
       await until(() => host.named.length === 1);
-      host.start(def, { ...defaultsOf(def.config), practice: true });
+      host.start(def, defaultsOf(def.config), 0, { count: 7, skill: "mixed" });
       const upToDate = (p: PlayerSession) => () => {
         const now = host.inspect(p.transport.playerId);
         return !!now && JSON.stringify(Object.entries(p.state?.view ?? {}).sort()) === JSON.stringify(Object.entries(JSON.parse(JSON.stringify(def.viewForPlayer(now.state, p.transport.playerId))) as object).sort()); // prettier-ignore

@@ -1,5 +1,5 @@
 /**
- * Practice bots and the simulator's bots. Like the ones in Slope Snipers, each is a function of its own player view
+ * The bots and the simulator's bots. Like the ones in Slope Snipers, each is a function of its own player view
  * and some seeded chance, so it knows no more than a student in its seat would. What it knows about mistakes
  * comes from the public prompt bank, looked up by the expression on show, and only for writing.
  */
@@ -37,7 +37,7 @@ export function botOf(seat: number, seed: number): Style & { skill: Skill } {
   return { skill: SKILLS[(seat + offset) % 3], habit: rng(), curious: rng(), bold: rng() };
 }
 
-/** How long before a practice bot acts, on the game's clock. Never at once, and sharp ones aren't always first. */
+/** How long before a bot acts, on the game's clock. Never at once, and sharp ones aren't always first. */
 export function thinkMs(skill: Skill = "average", first: boolean, rng: () => number): number {
   const slow = { novice: 1.15, average: 1, sharp: 0.9 }[skill];
   // Two numbers added together, so most bots are near the middle and a few are quick or slow.

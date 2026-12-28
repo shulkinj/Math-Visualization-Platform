@@ -3,6 +3,7 @@ import { Link, Outlet, Route, Routes, useSearchParams } from "react-router";
 import { HomeLink } from "../../components/HomeLink";
 import { SiteFooter } from "../../components/SiteFooter";
 import type { Workspace } from "../../core/classApi";
+import { saveApproved } from "../../core/nicknamePass";
 import { getWorkspace, signOut, type Problem } from "../api";
 import { RosterContext, useRosterStore } from "../roster/useRoster";
 import { tellOtherTabs, useSession } from "../useSession";
@@ -38,6 +39,8 @@ export function TeachApp() {
     }
     setProblem(null);
     setWorkspace(reply.data);
+    // For games opened in this browser, which never ask who is signed in.
+    saveApproved(reply.data.nicknames);
   }, [check]);
   useEffect(() => {
     void (async () => {

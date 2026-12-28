@@ -1,8 +1,7 @@
 import { useDeferredValue, useEffect, useState, type ReactNode } from "react";
 import { SiteFooter } from "../../components/SiteFooter";
 import { Thumbnail } from "../../components/thumbnail";
-import { listVisualizations } from "../../core/registry";
-import { groupByTopic, type TopicName } from "../../core/topics";
+import type { TopicName } from "../../core/topics";
 import type { ThumbnailDef } from "../../core/types";
 import { Link } from "react-router";
 import { Stars, Waves } from "../HomeArt";
@@ -33,7 +32,15 @@ export interface Band {
   name: string;
   /** Which subject's color it has. */
   color: TopicName;
-  groups: { name: string; cards: Card[] }[];
+  /** Without a name, a group's cards go straight under the band's heading. */
+  groups: { name?: string; cards: Card[] }[];
+}
+
+/** A button that narrows the list. */
+export interface Filter {
+  name: string;
+  /** Whose hill and sky go with it. */
+  color: TopicName;
 }
 
 interface Props {
@@ -42,24 +49,26 @@ interface Props {
   intro: ReactNode;
   /** What this section lists, for its search box and its messages: "activities". */
   things: string;
-  /** Everything that matches a search, in every subject. */
-  find: (search: string) => { topic: TopicName }[];
+  /** What the filters are, for screen readers: "Topic". */
+  filterBy: string;
+  filters: readonly Filter[];
+  /** For everything that matches a search, whatever the filter, the names of the filters it's under. */
+  find: (search: string) => (readonly string[])[];
   /** The bands to show, already narrowed. */
   bands: (view: View) => Band[];
 }
 
-const TOPIC_NAMES = groupByTopic(listVisualizations()).map((t) => t.name);
-
-/** The layout that Learn, Practice and Play share: the bar, a title, subjects and search, then cards. */
-export function SectionPage({ section, title, intro, things, find, bands }: Props) {
-  const [view, setView] = useState(lastView);
-  const change = (next: Partial<View>) => setView(rememberView({ ...view, ...next }));
-  useEffect(() => setSkyTopic(view.topic), [view.topic]);
+/** The layout that Learn, Practice and Play share: the bar, a title, filters and search, then cards. */
+export function SectionPage({ section, title, intro, things, filterBy, filters, find, bands }: Props) {
+  const [view, setView] = useState(() => lastView(section));
+  const change = (next: Partial<View>) => setView(rememberView(section, { ...view, ...next }));
+  const color = filters.find((f) => f.name === view.filter)?.color ?? null;
+  useEffect(() => setSkyTopic(color), [color]);
   useSpot(section);
   const search = useDeferredValue(view.search.trim());
 
   const found = find(search);
-  const shown = bands({ topic: view.topic, search });
+  const shown = bands({ filter: view.filter, search });
   const count = (band: Band) => band.groups.reduce((n, g) => n + g.cards.length, 0);
 
   return (
@@ -73,13 +82,13 @@ export function SectionPage({ section, title, intro, things, find, bands }: Prop
         {intro}
 
         <div className="home-bar">
-          <div className="home-topics" role="group" aria-label="Topic">
-            <button aria-pressed={!view.topic} onClick={() => change({ topic: null })}>
+          <div className="home-topics" role="group" aria-label={filterBy}>
+            <button aria-pressed={!view.filter} onClick={() => change({ filter: null })}>
               All <span>{found.length}</span>
             </button>
-            {TOPIC_NAMES.map((name) => (
-              <button key={name} aria-pressed={view.topic === name} onClick={() => change({ topic: name })}>
-                {name} <span>{found.filter((f) => f.topic === name).length}</span>
+            {filters.map(({ name }) => (
+              <button key={name} aria-pressed={view.filter === name} onClick={() => change({ filter: name })}>
+                {name} <span>{found.filter((f) => f.includes(name)).length}</span>
               </button>
             ))}
           </div>
@@ -96,8 +105,8 @@ export function SectionPage({ section, title, intro, things, find, bands }: Prop
         {shown.length === 0 && (
           <p role="status">
             {search ? `No ${things} found` : `No ${things} yet`}
-            {view.topic && ` in ${view.topic}`}.{" "}
-            <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
+            {view.filter && ` in ${view.filter}`}.{" "}
+            <button onClick={() => change({ filter: null, search: "" })}>Show all</button>
           </p>
         )}
         <div className="home-grid home-topics-grid" data-span={COLUMNS}>
@@ -107,8 +116,8 @@ export function SectionPage({ section, title, intro, things, find, bands }: Prop
               <h2>{band.name}</h2>
               <div className="home-grid" data-span={span(count(band))}>
                 {band.groups.map(({ name, cards }) => (
-                  <section key={name} data-span={span(cards.length)}>
-                    <h3>{name}</h3>
+                  <section key={name ?? band.name} data-span={span(cards.length)}>
+                    {name && <h3>{name}</h3>}
                     <div className="home-grid" data-span={span(cards.length)}>
                       {cards.map((c) => (
                         <CardLink key={c.to} card={c} />

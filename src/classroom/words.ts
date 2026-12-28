@@ -17,6 +17,8 @@ export const PROBLEMS: Record<Problem, [title: string, detail: string]> = {
   "wrong-code": ["That code doesn't match a card", "Check each letter and number."],
   closed: ["This homework has closed", "Ask your teacher if you still need to do it."],
   started: ["Students have already started", "The mode, level and number of problems can't change now."],
+  "bad-nickname": ["That nickname won't work", "Try a different one."],
+  "nickname-taken": ["Someone in the class already has that nickname", "Each one can be used once in a class."],
 };
 /** The same, in one line beside a button. */
 export const problemLine = (p: Problem) => PROBLEMS[p].join(". ").replace(/\.\./g, ".");

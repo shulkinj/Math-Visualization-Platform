@@ -280,12 +280,12 @@ function act(s: State, id: string, a: Action, now: number): GameStep<State> {
   return save({ anchor, planes, locked });
 }
 
-// ---------- Practice bots ----------
+// ---------- The bots ----------
 
 /** Once every student has locked in, the bots stop taking their time. */
 const HURRY = 4;
 
-/** Practice bots play through the same views and moves as everyone else. */
+/** The bots play through the same views and moves as everyone else. */
 function runBots(s: State, now: number): State {
   if (s.phase !== "plan") return s;
   const waiting = s.players.filter((p) => p.bot && !isLocked(s, p.id));

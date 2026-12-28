@@ -7,7 +7,7 @@ import { Note } from "../Note";
 import { Podium } from "../Podium";
 import { useSession } from "../useSession";
 
-export const Home = () => (
+const Home = () => (
   <p>
     <Link to="/play">All games</Link>
   </p>
@@ -19,14 +19,14 @@ export function Playing({
   title,
   again,
   leave,
-  practice,
+  ownBots,
 }: {
   solo: SoloGame;
   title: string;
   again: () => void;
   leave: () => void;
-  /** The game's own bots are playing, and its last screen shows how everyone did. */
-  practice?: boolean;
+  /** The game brought its own bots, so its last screen shows how everyone did. */
+  ownBots?: boolean;
 }) {
   useSession(solo);
   const [leaving, setLeaving] = useState(false);
@@ -35,7 +35,7 @@ export function Playing({
     return () => solo.stop();
   }, [solo]);
 
-  if (solo.finished && !practice) return <Result solo={solo} again={again} leave={leave} />;
+  if (solo.finished && !ownBots) return <Result solo={solo} again={again} leave={leave} />;
   return (
     <div className="mp-play mp-touch">
       <header className="mp-bar">
@@ -45,7 +45,7 @@ export function Playing({
         <span className="mp-phase">{solo.phase.label}</span>
         <Countdown remaining={solo.remainingMs} />
         <span className="spacer" />
-        {practice && !solo.finished && !solo.phase.choosing && (
+        {ownBots && !solo.finished && !solo.phase.choosing && (
           <button className="primary" onClick={solo.skip}>
             Next
           </button>

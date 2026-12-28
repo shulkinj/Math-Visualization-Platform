@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useLayoutEffect } from "react";
+import { Link, Navigate, useParams } from "react-router";
 import { SiteFooter } from "../../components/SiteFooter";
 import type { HostSession } from "../../multiplayer/hostSession";
 import { getGameMeta, listGames } from "../../multiplayer/registry";
@@ -8,25 +8,28 @@ import "../multiplayer.css";
 import { useSession } from "../useSession";
 import { HostEnd } from "./HostEnd";
 import { HostPlay } from "./HostPlay";
-import { useHostStore } from "./hostStore";
-import { Lobby, SetUp } from "./Lobby";
+import { GamePage } from "./GamePage";
+import { useHostStore, type Way } from "./hostStore";
+import { Lobby } from "./Lobby";
 
-/** `#/host` and `#/host/:gameId`: choose a game, open a room, run the game. */
-export default function HostApp() {
+/**
+ * `#/game/:gameId`: a game's one page, then its room. `#/host/:gameId` and `#/solo/:gameId` are the same page with the
+ * switch set by `way`. `#/host` is for choosing the next game while a room is open.
+ */
+export default function HostApp({ way }: { way?: Way }) {
   const { gameId } = useParams();
-  const { session } = useHostStore();
+  const { session, saved, problem, setWay } = useHostStore();
+  useLayoutEffect(() => {
+    if (way) setWay(way);
+  }, [way, gameId, setWay]);
   if (gameId && !getGameMeta(gameId)) return <NotFound message={`No game called "${gameId}".`} />;
   if (session) return <Hosting session={session} gameId={gameId} />;
-  const top = (
-    <>
-      <Problem />
-      <SavedRoom />
-    </>
-  );
-  if (gameId) return <SetUp key={gameId} gameId={gameId} top={top} />;
+  if (gameId) return <GamePage key={gameId} gameId={gameId} saved={<SavedRoom />} problem={<Problem />} />;
+  if (!saved && !problem) return <Navigate to="/play" replace />;
   return (
     <div className="mp-page">
-      {top}
+      <Problem />
+      <SavedRoom />
       <GamePicker />
     </div>
   );
@@ -108,12 +111,12 @@ function GamePicker() {
       <p className="hint">Pick a game. Students join from their own computers with a short code.</p>
       <div className="cards">
         {listGames().map((g) => (
-          <Link key={g.id} className="card" to={`/host/${g.id}`}>
+          <Link key={g.id} className="card" to={`/game/${g.id}`}>
             <h3>{g.title}</h3>
             <p>{g.blurb}</p>
             <div className="tags">
               <span className="tag">{g.topic}</span>
-              <span className="tag">{g.minPlayers}+ students</span>
+              <span className="tag">{g.genres[0]}</span>
               <span className="tag">about {g.estimatedMinutes} min</span>
             </div>
           </Link>

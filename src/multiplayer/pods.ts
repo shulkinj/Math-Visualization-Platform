@@ -13,3 +13,14 @@ export function splitIntoPods<T>(players: readonly T[], max: number): T[][] {
   }
   return pods;
 }
+
+/** How many bots each pod gets: one at a time to the emptiest, and never more than fit. Any left over sit out. */
+export function shareBots(sizes: readonly number[], bots: number, max: number): number[] {
+  const filled = [...sizes];
+  for (let i = 0; i < bots; i++) {
+    const at = filled.indexOf(Math.min(...filled));
+    if (at < 0 || filled[at] >= max) break;
+    filled[at]++;
+  }
+  return filled.map((n, i) => n - sizes[i]);
+}

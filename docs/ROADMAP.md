@@ -24,15 +24,12 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 - [x] **A look of its own.** The Moonrise design replaces the 3Blue1Brown style: smart, welcoming, whimsical, not childish. It should be obvious what to do and what's right.
 - [x] **Three sections: Learn, Practice, Play.** One top bar and layout. Learn opens first. Every link already shared keeps working.
 - [x] **Open practice.** Anyone can do a practice set. It says clearly that a visitor's work isn't saved, and nothing is sent.
+- [x] **One page for each game.** One card and one button on Play, with kinds of games for filters. Each game's page has a large switch for [on your own or with your class](MULTIPLAYER.md#play-against-bots), and bots can join either way.
 - [x] **A 3D engine** for games and activities, with a 2D fallback for computers that can't show it.
 
 ## Next
 
-**One page for each game.** [The plan](MULTIPLAYER.md#planned-one-page-for-each-game).
-
-- [ ] One card a game, and a large Multiplayer switch on its page
-- [ ] Bots in any multiplayer game. Slope Snipers is the only one that can't have them yet
-- [ ] The top bar on game setup pages, and the section words kept clear of the moving picture on phones
+- [ ] The section words kept clear of the moving picture on phones
 
 **Practice sets,** in this order. Each has levels on one idea, and ends with Spot the mistake.
 
@@ -42,6 +39,7 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 
 **Class mode,** tested with made-up students until [the launch list](CLASS_MODE_LAUNCH.md) is done.
 
+- [x] **Nicknames:** a student asks for one, and it shows on their page and in games only after the teacher approves it. On the branch, not on staging yet
 - [ ] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, and practice that saves. The server never learns what a student browses
 - [ ] **Phase 2.2, assign anything, to anyone:** a class, a few students, or one who was absent, including activities with no practice set
 - [ ] **Phase 2.3, nothing gets lost:** receipts for saved work, and a way to add a set finished before signing in

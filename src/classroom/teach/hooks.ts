@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { ClassDetail, GradebookForm, Workspace } from "../../core/classApi";
-import { getClass, type Problem, type Reply } from "../api";
+import type { ClassDetail, GradebookForm, NicknameDecision, Seat, Workspace } from "../../core/classApi";
+import { decideNicknames, getClass, type Problem, type Reply } from "../api";
 
 export interface TeachContext {
   workspace: Workspace;
@@ -76,4 +76,20 @@ export function useClassDetail(id: string) {
     void (async () => reload())();
   }, [reload]);
   return { detail, now, reload, problem };
+}
+
+/** Sends the teacher's answer about some seats' nicknames, then loads the class again. */
+export function useNicknames(classId: string, reload: () => Promise<void>) {
+  const { run, busy, problem } = useAction();
+  const { reload: reloadAll } = useTeach();
+  const decide = async (seats: Seat[], decision: NicknameDecision) => {
+    const answers = seats.flatMap((s) => {
+      const nickname = decision === "remove" ? s.nickname : s.proposed;
+      return nickname === null ? [] : [{ seat: s.id, nickname, decision }];
+    });
+    await run(decideNicknames(classId, answers));
+    // Loaded again even if it failed, in case a student changed something. The list for games comes with the classes.
+    await Promise.all([reload(), reloadAll()]);
+  };
+  return { decide, busy, problem };
 }

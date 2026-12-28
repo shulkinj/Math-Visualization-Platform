@@ -1,4 +1,5 @@
-import type { Override, SavedAttempt, SetSummary, SetTotals } from "../../src/core/classApi";
+import { sameName } from "../../src/core/nickname";
+import type { MyNickname, Override, SavedAttempt, SetSummary, SetTotals } from "../../src/core/classApi";
 import { Refused } from "../shape";
 import type { SqlDriver } from "./driver";
 import {
@@ -86,11 +87,27 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
     };
   };
 
+  const nickname = async (): Promise<MyNickname> => {
+    const [row] = await db.all<{
+      approved: string | null;
+      pass: string | null;
+      proposed: string | null;
+      refused: number;
+    }>("SELECT approved, pass, proposed, refused FROM nicknames WHERE user_id = ? AND tenant_id = ?", mine);
+    if (!row) return { approved: null, proposed: null, refused: false };
+    const { approved, pass } = row;
+    return {
+      approved: approved !== null && pass !== null ? { name: approved, pass } : null,
+      proposed: row.proposed,
+      refused: row.refused === 1,
+    };
+  };
+
   return {
     id: who.userId,
 
     async home() {
-      const [[seat], work, changes, done] = await Promise.all([
+      const [[seat], work, changes, done, called] = await Promise.all([
         db.all<{ seat: number; classLabel: string }>(
           `SELECT e.seat, c.label AS classLabel FROM enrollments e JOIN classes c ON c.id = e.class_id
             WHERE e.user_id = ? AND e.tenant_id = ?`,
@@ -99,9 +116,34 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
         assignments(),
         overrides(),
         sets(),
+        nickname(),
       ]);
       if (!seat) throw new Refused("not-found");
-      return { ...seat, assignments: work.map(assignmentFrom), overrides: changes, sets: done };
+      return { ...seat, nickname: called, assignments: work.map(assignmentFrom), overrides: changes, sets: done };
+    },
+
+    /** Waits for the teacher. Until then, any nickname they approved before stays. */
+    async proposeNickname(name: string) {
+      const others = await db.all<{ approved: string }>(
+        `SELECT n.approved FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
+          WHERE n.approved IS NOT NULL AND n.user_id <> ? AND n.tenant_id = ?
+            AND e.class_id = (SELECT class_id FROM enrollments WHERE user_id = ?)`,
+        [...mine, who.userId],
+      );
+      if (others.some((o) => sameName(o.approved, name))) throw new Refused("nickname-taken");
+      await db.write([
+        {
+          sql: `INSERT INTO nicknames (user_id, tenant_id, proposed) VALUES (?, ?, ?)
+                ON CONFLICT (user_id) DO UPDATE SET refused = 0,
+                  proposed = CASE WHEN approved IS excluded.proposed THEN NULL ELSE excluded.proposed END`,
+          params: [...mine, name],
+        },
+      ]);
+    },
+    async withdrawNickname() {
+      await db.write([
+        { sql: "UPDATE nicknames SET proposed = NULL WHERE user_id = ? AND tenant_id = ?", params: mine },
+      ]);
     },
 
     /** One assignment, with how this student in particular should work on it. */

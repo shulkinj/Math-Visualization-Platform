@@ -157,7 +157,7 @@ Rules:
 | `#/` | Learn: every registered visualization, grouped by topic and subtopic, with search |
 | `#/practice` | Practice: the same list, only of activities with a `practice.ts` |
 | `#/practice/:id` | One activity's practice sets, for guests. `?mode=…&level=…` starts from those choices |
-| `#/play` | Play: the code box, then every game. [More below](#11-multiplayer-games) |
+| `#/play` | Play: the code box, then every game, with kinds of games for filters. [More below](#11-multiplayer-games) |
 | `#/privacy` | What is and isn't kept, for families |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
@@ -241,7 +241,7 @@ A teacher hosts a game from their browser and students join with a room code. Gu
 - **Pods:** a class is split into boards of up to `maxPlayersPerPod`, each its own copy of the game.
 
 ### Privacy model
-- Nicknames only, made-up by default. No accounts, analytics, chat or third-party requests.
+- Nicknames only, made-up by default, or one a teacher approved in class mode. No accounts, analytics, chat or third-party requests.
 - The relay stores hashes of the host key and seat tokens, seat ids and connection times. It never stores or logs names or messages. Rooms are deleted when closed, 10 minutes after the host leaves, or after 4 hours.
 - Hidden information is never sent to the wrong player, and the host never sends its full state through the relay.
 - Text written by students is filtered, then held until the teacher approves it.
@@ -249,10 +249,11 @@ A teacher hosts a game from their browser and students join with a room code. Gu
 ### Routes
 | Route | Purpose |
 |---|---|
-| `#/host`, `#/host/:gameId` | Teacher: pick a game, lobby, projector |
-| `#/play` | The Play page: join with a code, or choose a game to host or play alone |
+| `#/game/:gameId` | A game's one page, with a switch for On your own or With your class. Then its room: lobby, projector |
+| `#/play` | The Play page: join with a code, or choose a game |
 | `#/play/:code` | Student |
-| `#/solo/:gameId` | One person against bots, with no server |
+| `#/host/:gameId`, `#/solo/:gameId` | Older links. The same page, with the switch set |
+| `#/host` | Choose the next game while a room is open |
 
 ### Folder boundaries (checked by `npm test`)
 | Folder | May import |
@@ -305,7 +306,8 @@ Tests check that:
 - The browser says how long ago an answer was given, so work done offline isn't late. A student could lie about this, so the teacher sees "sent later" when an answer arrived over 10 minutes after.
 - `src/core/practice/pace.ts` counts surprisingly fast first answers, and `paceFlag` turns that into a flag only the teacher gets.
 - Mode, level and number of problems can't change for students who have started.
-- A request with any field the server doesn't expect is refused. No field is for a name.
+- A request with any field the server doesn't expect is refused. No field is for a name. The one thing a student may make up is a nickname, which is checked for length, characters and rude words, and which nobody else sees until the teacher approves it.
+- **An approved nickname reaches a game without the sign-in.** Each has a random pass (`core/nicknamePass.ts`). The class pages leave the student's own in the student's browser and all of a teacher's in the teacher's, and the host compares them. Games still never contact the class server.
 - `scripts/trial.test.ts` has 30 made-up students work over a bad connection, then compares the spreadsheet with what they did.
 
 ### Practice sets

@@ -11,7 +11,6 @@ const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import(".
 const PlayPage = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayPage"));
 // Class mode needs a server too. Nothing else on the site loads it or knows about it.
 const ClassroomApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("../classroom/ClassroomApp"));
-const SoloApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./solo/SoloApp"));
 
 // The rest of the site around the activities. A standalone file has only its one activity.
 const PracticeSet = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./practice/PracticeSet"));
@@ -55,16 +54,25 @@ export function App() {
           />
           {!STANDALONE_ID && <Route path="/practice" element={<PracticePage />} />}
           <Route path="/v/:id" element={<Viewer />} />
-          {HostApp && (
-            <Route
-              path="/host/:gameId?"
-              element={
-                <Suspense fallback={loading}>
-                  <HostApp />
-                </Suspense>
-              }
-            />
-          )}
+          {/* Each game has one page. The other two addresses are older links, and open it with its switch set. */}
+          {HostApp &&
+            (
+              [
+                ["/game/:gameId", undefined],
+                ["/host/:gameId?", "class"],
+                ["/solo/:gameId?", "alone"],
+              ] as const
+            ).map(([path, way]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={loading}>
+                    <HostApp way={way} />
+                  </Suspense>
+                }
+              />
+            ))}
           {PracticeSet && (
             <Route
               path="/practice/:id"
@@ -91,16 +99,6 @@ export function App() {
               element={
                 <Suspense fallback={loading}>
                   <PlayOrPage page={<PlayPage />} app={<PlayApp />} />
-                </Suspense>
-              }
-            />
-          )}
-          {SoloApp && (
-            <Route
-              path="/solo/:gameId?"
-              element={
-                <Suspense fallback={loading}>
-                  <SoloApp />
                 </Suspense>
               }
             />

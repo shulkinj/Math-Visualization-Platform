@@ -16,9 +16,9 @@ Everyone starts with a small plot on a shared map of points. Each round, everyon
 
 ### Before class
 
-1. Open `#/host` and pick **Half-Plane Land Grab**.
+1. Open `#/play`, choose **Half-Plane Land Grab**, and pick **With your class**.
 2. Choose the rounds. For a full class, choose **Map size: Roomy** and a **Reach** of 3 or 4, or most of the land goes in round 1 (see [Making the land last](#making-the-land-last)).
-3. To try it alone, turn on **Practice with bots** and press **Play**. You play as a student in the same tab.
+3. To try it alone, pick **On your own** and press **Play**. You play as a student in the same tab. With a small class, add bots.
 
 ### During the game
 
@@ -90,7 +90,6 @@ With **Start simple** on, round 1 has eight easy slopes and solid lines only. Ro
 | Zones on students' maps     | Shaded            | Or only the inequality. The shading is then hidden on every screen while planning, and returns afterwards |
 | Most time to plan           | 75 seconds        | 30 to 240                                                                                                 |
 | Start each round by itself  | Off               | On, the look back lasts 20 seconds                                                                        |
-| Practice with bots          | Off               | 1 to 12 bots: a mix, novice, average or sharp                                                             |
 
 ## Work on the code
 

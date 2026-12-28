@@ -65,6 +65,29 @@ describe("lobby", () => {
     expect(host.named.map((p) => p.name)).toEqual(["Ana", "Ben"]);
   });
 
+  it("lets only its owner use an approved nickname, in a room of made-up names", async () => {
+    let approved = [{ name: "Nova", pass: "p1" }];
+    const host = await openHost({ nameMode: "generated", approved: () => approved });
+    const [a, b] = [await connect(host.code), await connect(host.code)];
+    await stage(a, "name");
+    await stage(b, "name");
+    b.session.submitName("Nova");
+    await until(() => /someone's nickname/.test(b.session.state?.nameProblem ?? ""));
+    b.session.submitName("Nova", "guess");
+    await until(() => /screen doesn't have/.test(b.session.state?.nameProblem ?? ""));
+    // One that isn't approved yet, then is, with the room already open.
+    b.session.submitName("Comet", "p2");
+    await until(() => b.session.state?.nameProblem !== undefined);
+    a.session.submitName("Nova", "p1");
+    await stage(a, "lobby");
+    approved = [...approved, { name: "Comet", pass: "p2" }];
+    b.session.submitName("Comet", "p2");
+    await stage(b, "lobby");
+    expect(host.named.map((p) => p.name)).toEqual(["Nova", "Comet"]);
+    // Nobody else is ever sent a pass.
+    expect(JSON.stringify([...a.incoming, ...b.incoming])).not.toMatch(/p1|p2/);
+  });
+
   it("lets the teacher rename and kick", async () => {
     const host = await openHost();
     const a = await join(host, "Ana");

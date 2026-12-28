@@ -8,6 +8,8 @@ const STATUS: Record<ClassError["error"], number> = {
   "wrong-code": 403,
   closed: 409,
   started: 409,
+  "bad-nickname": 400,
+  "nickname-taken": 409,
   "slow-down": 429,
   server: 500,
   "not-set-up": 503,

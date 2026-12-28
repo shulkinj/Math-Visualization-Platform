@@ -56,6 +56,11 @@ export default function PrivacyPage() {
               associating seat numbers with names is retained solely on the teacher's computer.
             </li>
             <li>
+              A student may propose a nickname. It is visible only to the student and the teacher until the teacher
+              approves it, after which the student may use it in classroom games. A nickname that is refused or
+              withdrawn by the teacher is deleted. Students are instructed not to use their real names.
+            </li>
+            <li>
               We collect and retain homework responses, whether each response was correct, the number of attempts, the
               use of hints, and the approximate time spent on each problem. This information is used solely for the
               educational purposes of the class.

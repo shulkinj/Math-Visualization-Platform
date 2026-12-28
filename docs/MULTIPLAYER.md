@@ -3,7 +3,6 @@
 - [Run a game](#run-a-game)
 - [Slope Snipers: briefing and equations](#slope-snipers-briefing-and-equations)
 - [Play against bots](#play-against-bots)
-- [Planned: one page for each game](#planned-one-page-for-each-game)
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
 - [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
 - [Half-Plane Land Grab](games/half-plane-land-grab.md): rules, teacher guide, and every option
@@ -16,19 +15,37 @@
 
 ## Run a game
 
-1. Open `…/#/play`, choose **Host** on a game, set the options, and press **Open lobby**.
+1. Open `…/#/play` and choose a game. Pick **With your class** at the top, set the options, and press **Open the room**.
 2. Students go to `…/#/play` and type the 4-letter code, or scan the QR code.
 3. Press **Start**. A big class is split into boards of up to 6 (8 with the fleet rules).
 
 While playing, keep the host tab showing: the game runs in it, and browsers slow down hidden tabs. If you refresh by accident, choose **Go back to it** within 10 minutes. Click a student's name to rename or remove them.
 
-To play alone, see [Play against bots](#play-against-bots). To see both the teacher and student screens with no server, open `…/?transport=local#/host` and join from other tabs of the same browser.
+**Approved nicknames.** In [class mode](CLASS_MODE_SETUP.md), a student can ask for a nickname on their homework page, and you approve it under **Students and cards**. They can then choose it in your games, even when everyone else picks from made-up names, and nobody else can take it.
+
+- You need to have opened **Your classes** in the browser that runs the game, since the approval. The student needs to have signed in on their device within the last hour. Otherwise they pick another name.
+- With **Type their own, unchecked**, students can type any name that passes the basic word filter. You don't approve those first.
+
+To play alone, see [Play against bots](#play-against-bots). To see both the teacher and student screens with no server, open `…/?transport=local#/play` and join from other tabs of the same browser.
 
 ## Play against bots
 
-To play any game alone, open `#/host`, pick the game, turn on **Practice with bots**, and press **Play**. You play as a student in that same tab, with no code to join, and it doesn't need the game server. The game moves on by itself once you've made each move.
+Every game can be played alone, with others, or with others and bots. It's all on the game's own page, `#/game/:id`, under the large switch at the top.
 
-Students can play Slope Snipers alone too: under **On your own** on the Play page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
+- **On your own:** you against bots, on this screen. There's no code, nothing is sent anywhere, and it doesn't need the game server, so it also works for practice at home. A timer is off unless you turn it on, or set generously. The game moves on by itself.
+- **With your class:** everyone joins with a code, friends and family too. Under **Add bots**, choose how many. The screen that opens the room shows the board, so whoever opens it doesn't play.
+
+Changing the switch keeps your other choices.
+
+In a room, bots:
+
+- take empty seats, the emptiest board first. They never add a board, so there may be fewer than you asked for. The lobby says how many will play
+- count toward the fewest players, so one student and one bot can play Slope Snipers
+- are always named as bots ("Otter Bot"), and are left out of the leaderboard and podium
+- give up their seat to a student who arrives late to a full board
+- wait while the game is paused, and come back after a refresh.
+
+Choose easy, medium, hard, or a mix. In Slope Snipers:
 
 | Level  | Classic                                           | Fleet                                                                              |
 | ------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -38,38 +55,9 @@ Students can play Slope Snipers alone too: under **On your own** on the Play pag
 
 Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
 
-Fake Equivalents and Half-Plane Land Grab bring their own bots. In those, press **Next** to skip a wait.
+Fake Equivalents and Half-Plane Land Grab bring their own bots. Alone, press **Next** in those to skip a wait.
 
-## Planned: one page for each game
-
-Decided 2026-12-28. Not built yet. Today a game can have two cards and two setup pages, and three of the four games hide playing alone behind a "Practice with bots" checkbox.
-
-**The Play page** lists each game once, by subject. "With your class" and "On your own" go away. A card says "1 or more players · about 15 min" and has one button, **Play**.
-
-**The game's page** is `#/game/:id`. It has the site's top bar, which setup pages lack today, and "← Play". From the top:
-
-1. The title, one sentence about the game, and its moving picture.
-2. **A large Multiplayer switch,** off to begin with. Off: "You against bots, on this screen." On: "Everyone joins from their own device with a code."
-3. **Bots:** how many, and how good. Off needs enough to play against. On starts at 0, under the label "Add bots".
-4. The two or three options that matter most, then **More options**, folded away. Teams, student names and anything only a teacher can use appear only with Multiplayer on.
-5. One peach button that stays in view: **Play**, or **Open the room**.
-
-Turning the switch keeps every other choice. The lobby shows the same options and the bots.
-
-| Game | Alone today | Bots in a room today | Work |
-|---|---|---|---|
-| Slope Snipers | Yes, on a page of its own | No | The platform has to run bots in a room (below) |
-| Fake Equivalents | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
-| Half-Plane Land Grab | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
-| Block Party (on its own branch) | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
-
-- **One set of bot options for every game,** supplied by the platform: a number and easy, medium or hard. A game that brings its own bots maps these to its own skills, and its `practice` option goes away. A room saved with the old names still opens.
-- **Platform bots in a room.** `HostSession` runs them the way `SoloGame` does, and the two should share that code. Bots count toward the fewest players, so two friends or one student can start any game. They even out small boards, are always named as bots ("Otter Bot"), give up their seat when a person needs it, and get only a player's view.
-- **Playing with friends.** The device that opens the room shows the board and doesn't play, because that screen can show what players shouldn't see. The page says so. Letting that person play too is a later question.
-- **Old links keep working.** `#/host/:id` opens the page with Multiplayer on, and `#/solo/:id` with it off. `#/host` alone still chooses the next game while a room is open, and otherwise leads to Play, as does `#/solo`. `#/play/:code` doesn't change.
-- **With Multiplayer off, nothing is sent anywhere,** so it still works with no game server.
-
-_Done when:_ every game has one card; each can be played alone, with others, and with others and bots; a test opens every old link; and the switch works by keyboard, on a phone, and at 1366 × 768 without scrolling to find the button.
+Older links still work: `#/host/:id` opens the page set to **With your class**, and `#/solo/:id` to **On your own**. `#/host` is for choosing the next game while a room is open.
 
 ## Slope Snipers: briefing and equations
 
@@ -133,7 +121,7 @@ Students have these in the side panel, for free and in private:
 - **What if?** They stand at a rival's base, try a slope on their own vault, and see whether it would hit and whether their shield would stop it.
 - **Slopes that threaten my vaults** lists those slopes for them. It's off by default, because working them out is good practice.
 
-All the vaults are shown at the end. Two students can share a laptop with a name like "Ava & Ben" (16 characters at most) if you set **Student names** to **Type their own**.
+All the vaults are shown at the end. Two students can share a laptop with a name like "Ava & Ben" (16 characters at most) if you set **Student names** to **Type their own, unchecked**.
 
 Vaults can only go where at least one rival's line could hit them. Rise and run only go up to 6, so with two players more than half the grid is out of bounds; on a full board it's about 1 point in 50. The game says why when it refuses a spot. Fleet is best with five or more on a board.
 
@@ -190,17 +178,18 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 | The browser searches the web, or says the page isn't secure    | `http://` was left off                                                                             | Type the whole address, starting with `http://`, or scan the QR code                                      |
 | School-network server: still nothing                           | You have several network addresses (VPN, cable and Wi-Fi)                                          | In the lobby, choose another address under "Students can't open it?" Turn off a VPN                       |
 | "There's no game with that code"                               | A typo, or the room closed                                                                         | Codes never contain A, E, I, L, O, U or Y                                                                 |
-| "Waiting for your teacher…"                                    | The host tab was closed, asleep or offline                                                         | Reopen `#/host` and choose **Go back to it**                                                              |
+| "Waiting for your teacher…"                                    | The host tab was closed, asleep or offline                                                         | Reopen the game's page and choose **Go back to it**                                                              |
 | "This page is out of date"                                     | The site was updated since the page loaded                                                         | Reload                                                                                                    |
 
 ## Add a new game
 
-1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. Choose its `subject`, the same ones activities have. The Play page finds it by itself.
+1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. The Play page finds it by itself.
+   Choose its `genres` from `multiplayer/genres.ts`, best first. They're the filters on the Play page. Its `subject` and `topic` are its math, which the search there finds. In `mainOptions`, list the two to four options that matter most: the game's page folds the others away.
    Draw its moving picture in `thumbnail.tsx` ([how](ADDING_ACTIVITIES.md#thumbnails)); `npm test` fails without one.
 2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. To tell the teacher something in the lobby, such as a problem with what they typed, add `setupNotes`. To gray out a choice and say why, add `problemWith`; to show what each round will have, add `timeline`. If views are big and change little, set `sendsChanges: true` and each student is sent only the parts that changed, with the whole view again after a refresh. With `supportsTeams` in `meta.ts`, the lobby offers teams, and each player arrives with a `teamId`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
 3. `reduce(state, event, ctx)` gets every event: `action`, `host` (pause, resume, skip, end), `join`, `leave`, `tick`. Return the same `state` object when nothing changed.
 4. Check everything from students in `parseAction`. Return null for anything odd.
-5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`. To let people play it alone, set `solo` in `meta.ts` and write a `soloAction` that plays sensibly at each level.
+5. Say what is hidden in `secretOf` (an array if there are several secrets; `sharesSecrets` for teammates), and give bots a random legal move in `botAction`. Every game can be played alone and can have bots in a room, so also write a `soloAction` that plays sensibly at each level. In `solo` in `meta.ts`, say what's different for one person: how many bots to suggest, options that start out different, and choices that need a teacher. A game may bring its own bots instead, with options called `bots` and `botSkill` (see `multiplayer/bots.ts`). The platform fills them in.
 6. Draw `HostScreen.tsx` (`view`, and `choose` if the teacher can make a choice there: it reaches every board as a `choose` host command) and `PlayerScreen.tsx` (`view`, `me`, `act`, `paused`). Use `components/board` for a coordinate grid (`CameraBoard` and `Minimap` for one too big to show at once, `HalfPlaneLayer` to shade inequalities), `core/math` for exact fractions and lines, `core/math/expr` and `components/ExpressionInput` for typed algebra, and `components/fx` for avatars, sparks, sound and motion. A `FxLab.tsx` in the game's folder opens at `#/games/<your-id>/fx-lab` under `npm run dev`, and is left out of the published site.
 7. Test it: `playThrough` (see the template's test) checks that state survives JSON, views are small, nothing leaks, and the game ends. Then play the real thing with bots:
 
@@ -208,7 +197,7 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
    npm run sim -- your-id --players 30 --rounds 8
    ```
 
-   Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`. Add `--teams 4` to play in teams.
+   Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`. Add `--teams 4` to play in teams, and `--bots 3` to fill empty seats with bots.
 
    To check balance too, give the game a `sim.ts` (see Fake Equivalents). The simulator then also plays `--games 20` quick games with no network and prints the report, and `--skill` sets how good the bots are.
 
@@ -227,6 +216,7 @@ student ◀─own view─ relay ◀──┘
 | `src/multiplayer/relayRoom.ts`                                                 | The whole relay, with no I/O. All three relays below are thin shells around it   |
 | `relay/worker.ts`, `relay/node.ts`, `src/multiplayer/transport/sameBrowser.ts` | Cloudflare, school network, and tabs of one browser                              |
 | `src/multiplayer/transport/`                                                   | `connect`, `send`, `onMessage`, `onPresence`, `close`. Also reconnects by itself |
+| `src/multiplayer/bots.ts`, `soloGame.ts`                                       | Bots, alone and in a room                                                        |
 | `src/multiplayer/hostSession.ts`, `playerSession.ts`                           | Lobby, pods, views, saving. No React                                             |
 | `src/app/host/`, `src/app/play/`                                               | The screens                                                                      |
 

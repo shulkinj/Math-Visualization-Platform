@@ -36,7 +36,7 @@ describe("bots", () => {
         expect(ms).toBeLessThan(33_000);
         expect(thinkMs(skill, 30_000, mulberry32(seed))).toBeLessThanOrEqual(24_000);
       }
-    const t = new Table({ players: 1, config: { practice: true, bots: 12 } }).to("plan");
+    const t = new Table({ players: 1, config: { bots: 12 } }).to("plan");
     for (let i = 0; i < 12; i++) t.wait(250);
     expect(t.host.done).toEqual([0, 13]);
     for (let i = 0; i < 52; i++) t.wait(250);
@@ -47,11 +47,11 @@ describe("bots", () => {
     expect(t.state.phase).toBe("plan"); // they wait for the student
   });
   it("hurry up once the student is done, and never push the class over 40", () => {
-    const t = new Table({ players: 1, config: { practice: true, bots: 12 } }).to("plan");
+    const t = new Table({ players: 1, config: { bots: 12 } }).to("plan");
     t.claim("p1", { anchor: t.hq("p1"), planes: [fence(t.hq("p1"), [1, 1])] });
     for (let i = 0; i < 40 && t.state.phase === "plan"; i++) t.wait(250);
     expect(t.state.phase).toBe("resolve");
-    expect(new Table({ players: 35, config: { practice: true, bots: 12 } }).state.players).toHaveLength(40);
+    expect(new Table({ players: 35, config: { bots: 12 } }).state.players).toHaveLength(40);
   });
 });
 

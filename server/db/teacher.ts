@@ -1,3 +1,5 @@
+import { sameName } from "../../src/core/nickname";
+import type { NicknamePass } from "../../src/core/nickname";
 import type {
   AssignmentDetails,
   AssignmentWork,
@@ -5,6 +7,7 @@ import type {
   ClassInfo,
   ClassSettings,
   NewAssignment,
+  NicknameAnswer,
   OverrideValues,
   Seat,
   SetWork,
@@ -54,7 +57,9 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
   const classes = (id?: string) =>
     db.all<ClassInfo>(
       `SELECT c.id, c.label, c.gradebook, c.year_end AS yearEnd,
-              (SELECT count(*) FROM enrollments e WHERE e.class_id = c.id) AS seats
+              (SELECT count(*) FROM enrollments e WHERE e.class_id = c.id) AS seats,
+              (SELECT count(*) FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
+                WHERE e.class_id = c.id AND n.proposed IS NOT NULL) AS waiting
          FROM classes c
         WHERE c.id IN (${MINE}) ${id ? "AND c.id = ?" : ""}
         ORDER BY c.created_at, c.label`,
@@ -66,9 +71,12 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
     return found;
   };
   const seatsOf = (classId: string) =>
-    db.all<Seat>("SELECT user_id AS id, seat AS number FROM enrollments WHERE class_id = ? ORDER BY position, seat", [
-      classId,
-    ]);
+    db.all<Seat>(
+      `SELECT e.user_id AS id, e.seat AS number, n.approved AS nickname, n.proposed
+         FROM enrollments e LEFT JOIN nicknames n ON n.user_id = e.user_id
+        WHERE e.class_id = ? ORDER BY e.position, e.seat`,
+      [classId],
+    );
   const assignmentOf = async (id: string) => {
     const [found] = await db.all<AssignmentRow & { classId: string }>(
       `SELECT ${ASSIGNMENT}, a.class_id AS classId FROM assignments a WHERE a.id = ? AND a.class_id IN (${MINE})`,
@@ -118,7 +126,12 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
         [who.tenantId],
       );
       if (!tenant) throw new Refused("not-found");
-      return { ...tenant, classes: await classes() };
+      const nicknames = await db.all<NicknamePass>(
+        `SELECT n.approved AS name, n.pass FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
+          WHERE n.approved IS NOT NULL AND e.class_id IN (${MINE}) ORDER BY n.approved, n.pass`,
+        me,
+      );
+      return { ...tenant, classes: await classes(), nicknames };
     },
 
     async addClass(settings: ClassSettings): Promise<string> {
@@ -387,6 +400,35 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
       );
       await db.write([audit("view-work", `${id} ${seat}`)]);
       return withAttempts(sets);
+    },
+
+    /** Says yes or no to nicknames. Does nothing about one the student has changed since the teacher saw it. */
+    async decideNicknames(classId: string, answers: NicknameAnswer[]) {
+      await classOf(classId);
+      const ids = answers.map((a) => a.seat);
+      await mustSeat(classId, ids);
+      const yes = answers.filter((a) => a.decision === "approve");
+      const taken = (await seatsOf(classId)).flatMap((s) =>
+        s.nickname !== null && !ids.includes(s.id) ? [s.nickname] : [],
+      );
+      for (const { nickname } of yes) {
+        if (taken.some((t) => sameName(t, nickname))) throw new Refused("nickname-taken");
+        taken.push(nickname);
+      }
+      const set = {
+        approve: "approved = proposed, pass = ?, proposed = NULL, refused = 0 WHERE proposed",
+        refuse: "proposed = NULL, refused = 1 WHERE proposed",
+        remove: "approved = NULL, pass = NULL, refused = 1 WHERE approved",
+      };
+      await db.write(
+        answers.flatMap(({ seat, nickname, decision }) => [
+          {
+            sql: `UPDATE nicknames SET ${set[decision]} = ? AND user_id = ?`,
+            params: [...(decision === "approve" ? [crypto.randomUUID()] : []), nickname, seat],
+          },
+          audit(`${decision}-nickname`, seat),
+        ]),
+      );
     },
 
     /** Every answer on these assignments, a page at a time, for a spreadsheet. */

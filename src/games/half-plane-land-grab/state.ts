@@ -98,7 +98,7 @@ export interface State {
   /** Nobody could claim anything more, so the game stopped early. */
   full?: true;
   seed: number;
-  /** When each practice bot will act. */
+  /** When each bot will act. */
   wake: Record<string, number>;
 }
 

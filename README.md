@@ -57,7 +57,7 @@ Open `http://localhost:5173`.
 
 Open an activity, set it up, and choose **Share with students**. You can lock controls, hide the options, add a prompt, or ask for an unlock code. The code is a classroom convenience, not real security.
 
-For a game, open **Play** and choose **Host**. Students type the code in the same place.
+For a game, open **Play**, choose one, and pick **With your class**. Students type the code in the same place.
 
 ## Add to it
 

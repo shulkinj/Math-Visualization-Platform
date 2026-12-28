@@ -10,6 +10,7 @@ import {
   type Deed,
   type DeedsSaved,
   type NewAssignment,
+  type NicknameAnswer,
   type OverrideValues,
   type SetWork,
   type SignedOut,
@@ -56,7 +57,10 @@ export const openSet = (assignment: string, kind: StudentSet["kind"]) =>
   send<StudentSet>(`/api/class/assignments/${assignment}/set`, { kind });
 export const sendDeeds = (set: string, deeds: Deed[]) => send<DeedsSaved>(`/api/class/sets/${set}/deeds`, { deeds });
 
-// ---------- Teachers. Nothing here takes a name. ----------
+/** Asks the teacher for this nickname. Null takes the asking back. */
+export const askForNickname = (nickname: string | null) => send("/api/class/nickname", { nickname });
+
+// ---------- Teachers. Nothing here takes a student's real name. ----------
 export const getWorkspace = () => ask<Workspace>("/api/teach/workspace");
 export const addClass = (settings: ClassSettings) => send<{ id: string }>("/api/teach/classes", settings);
 export const getClass = (id: string) => ask<ClassDetail>(`/api/teach/classes/${id}`);
@@ -66,6 +70,8 @@ export const addSeats = (id: string, count: number) =>
 export const replaceCards = (id: string, seats: string[]) =>
   send<{ cards: Card[] }>(`/api/teach/classes/${id}/cards`, { seats });
 export const orderSeats = (id: string, seats: string[]) => send(`/api/teach/classes/${id}/order`, { seats });
+export const decideNicknames = (id: string, answers: NicknameAnswer[]) =>
+  send(`/api/teach/classes/${id}/nicknames`, { answers });
 export const deleteSeats = (id: string, seats: string[]) => send(`/api/teach/classes/${id}/delete-seats`, { seats });
 export const deleteClass = (id: string) => send(`/api/teach/classes/${id}/delete`);
 export const deleteEverything = () => send("/api/teach/delete-everything");

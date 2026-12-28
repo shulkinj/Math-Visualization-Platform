@@ -380,7 +380,7 @@ function swap(s: State, player: Player): GameStep<State> {
   };
 }
 
-// ---------- Practice bots ----------
+// ---------- The bots ----------
 
 /** When each bot first does something in this step. */
 const firstWake = (s: State, now: number): State["wake"] =>
@@ -393,7 +393,7 @@ const firstWake = (s: State, now: number): State["wake"] =>
 /** Once every student has finished, the bots stop taking their time. */
 const HURRY_MS = 5000;
 
-/** Practice bots play through the same views and moves as everyone else. */
+/** The bots play through the same views and moves as everyone else. */
 function runBots(s: State, ctx: GameContext): State {
   if (s.phase !== "write" && s.phase !== "vote") return s;
   if (!s.players.some((p) => p.bot)) return s;

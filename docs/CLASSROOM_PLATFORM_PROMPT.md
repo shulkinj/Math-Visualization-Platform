@@ -43,7 +43,7 @@ This document records decisions already made. Follow them. If the code or a vend
 
 Guest use is a permanent feature, not a trial version of class mode.
 
-- Every existing URL keeps working with no login: `#/`, `#/v/:id`, `#/v/:id?s=…`, `#/practice`, `#/practice/:id`, `#/host/:gameId?`, `#/solo/:gameId?`, `#/play`, `#/play/:code`, `#/privacy`. Links already sent to students must open exactly as before, so `SharePayload` v1 stays decodable forever.
+- Every existing URL keeps working with no login: `#/`, `#/v/:id`, `#/v/:id?s=…`, `#/practice`, `#/practice/:id`, `#/game/:gameId`, `#/host/:gameId?`, `#/solo/:gameId?`, `#/play`, `#/play/:code`, `#/privacy`. Links already sent to students must open exactly as before, so `SharePayload` v1 stays decodable forever.
 - **Visitors stay anonymous.** With nobody signed in, no page contacts `/api` or `/auth`, sets a cookie or records anything. Practice is open to everyone, and says throughout that a visitor's work isn't saved.
 - **Games, shared links (`?s=`) and exported files never use the sign-in,** even in a signed-in browser.
 - **What a student browses is never sent or recorded.** When someone is signed in, Learn and Practice may ask the class server one general question, "What's my homework and progress?" The request never names the page. Only assigned work and signed-in practice are saved.
@@ -87,9 +87,10 @@ Extend `scripts/check-boundaries.mjs`, which today scans only `src/` and `relay/
 
 ### Names stay on the teacher's computer
 
-- The database knows "Period 2, Seat 12", never who that is. The server has no field for a name on a class-card seat, and refuses one if sent.
+- The database knows "Period 2, Seat 12", never who that is. The server has no field for a name on a class-card seat, and refuses one if sent. The exception is a nickname the student makes up (below).
 - The teacher types or pastes names on `#/teach`. They are kept in that browser and in a **roster file** the teacher saves on their computer. The page never uploads either. A test watches the network and proves it.
 - **Reconnect to the roster file.** Where the browser supports it (Chrome and Edge, through the File System Access API), remember which file the teacher chose and read it again when they sign in, so edits to it show up. The browser may ask for permission first, and only after a click: offer one "Reconnect roster" button, and use the saved copy until then. If the file and the saved copy differ, say so and let the teacher choose; never overwrite either silently. If the file was moved or deleted, keep the saved copy and say so. Other browsers use the saved copy, or the teacher opens the file.
+- **Nicknames are approved first.** _Built 2026-12-28._ A student can ask for a nickname on My work. Only they and their teacher see it until the teacher approves it. Then it shows on the student's page, and they can choose it in games. Refused ones are deleted. Games learn it from a random pass left in each browser, never from the sign-in: see `core/nicknamePass.ts`.
 - **Hide names when signed out.** Show names only during a teacher session. When it ends, by signing out, running out of time or in another tab, remove them from the page at once, including from open menus, print views and the page title. Pressing Back must not bring them back. The saved copy stays on the computer, so tell the teacher plainly that this doesn't replace locking it, and offer "Remove names from this browser" for a shared computer.
 - To use another computer, or after clearing the browser, the teacher opens the roster file again. Without it, everything still works and shows seat numbers.
 - Teacher pages and spreadsheets are put together in the teacher's browser, which joins names to seats there.
@@ -232,7 +233,7 @@ Decided by the teacher on 2026-12-28:
 
   The relay and the game still know only nicknames. The server learns that a seat used a code, not which nickname it had or whether it won, beyond the amount. Students could trade codes, which the cap keeps small. Games against bots alone pay nothing, because the result comes from the student's own browser and could be faked.
 - Lunes never affect grades, and grades never affect what's for sale. The teacher can turn rewards off for a class.
-- Item names and character names come from a list. No free text from students.
+- Item names and character names come from a list. The only free text from students is a nickname, which the teacher approves first.
 
 ### The signed-in site
 
@@ -286,7 +287,7 @@ Signing in adds one page to the site and small marks to the pages already there.
 
 #### Games
 
-Games stay outside class mode: nicknames only, never assigned, never part of mastery, and never using a student's sign-in. In Phase 4 a class game can end with a code for [lunes](#student-home-and-collectibles). Teachers use the same page for each game as everyone else. See [One page for each game](MULTIPLAYER.md#planned-one-page-for-each-game).
+Games stay outside class mode: nicknames only, never assigned, never part of mastery, and never using a student's sign-in. In Phase 4 a class game can end with a code for [lunes](#student-home-and-collectibles). Teachers use the same page for each game as everyone else. See [how a game's page works](MULTIPLAYER.md#play-against-bots).
 
 #### How a page knows who is signed in
 
@@ -333,7 +334,7 @@ Every table except the shared catalogues has a `tenant_id` (the school or, for n
 | Group | Tables |
 |---|---|
 | Who | `tenants`, `users` (random id, role), `identities` (provider + subject → user), `profiles` (display name; encrypted online), `sessions` (hashed token) |
-| Classes | `classes`, `enrollments`, `class_teachers` |
+| Classes | `classes`, `enrollments`, `class_teachers`, `nicknames` |
 | Work | _Phases 2.1 to 2.3 change three things here: see [What the database needs](#what-the-database-needs)._ `assignments`, `assignment_targets`, `practice_sets` (seed and stored problems), `attempts`, `overrides` |
 | Rewards | `coin_ledger`, `owned_items`, `equipped_items` |
 | Google | `connections` (encrypted tokens), `export_jobs`, `external_links` (our id → Google's id) |

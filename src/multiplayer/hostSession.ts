@@ -6,14 +6,17 @@
 import { hashString, mulberry32, shuffle, streamFor } from "../core/math";
 import type { ParamSchema } from "../core/types";
 import { resolveParams } from "../core/params";
+import { BotCrew, bringsBots, NO_BOTS, withBots, type Bots } from "./bots";
 import { maxPodSize, type AnyGame, type GameEffect, type GameEvent, type GamePlayer, type PhaseInfo } from "./game";
 import type { PlayerState, ToHost, ToPlayer } from "./messages";
-import { checkName, type NameMode } from "./names";
-import { splitIntoPods } from "./pods";
+import { sameName, type NameResult } from "../core/nickname";
+import type { NicknamePass } from "../core/nickname";
+import { isClean } from "../core/wordFilter";
+import { botNames, checkName, type NameMode } from "./names";
+import { shareBots, splitIntoPods } from "./pods";
 import { isTooBig, randomId, TokenBucket, type ByeReason } from "./protocol";
 import type { HostTransport, KeyValue } from "./transport";
 import { diffView } from "./viewDelta";
-import { isClean } from "./wordFilter";
 
 export interface RoomPlayer {
   id: string;
@@ -27,6 +30,8 @@ interface Pod {
   /** Counting from 1. */
   id: number;
   players: string[];
+  /** The platform's bots here. A game's own are only in its state. */
+  bots?: { id: string; name: string }[];
   state: unknown;
   /** Counts changes. Together with the seed it gives each step its own random numbers. */
   step: number;
@@ -37,6 +42,8 @@ interface RunningGame {
   title: string;
   config: Record<string, unknown>;
   seed: number;
+  /** How many were asked for, and how good. Missing in a room saved before every game could have them. */
+  bots?: Bots;
   pods: Pod[];
   /** Who is on which team, if the class plays in teams. */
   teams?: { names: string[]; of: Record<string, string> };
@@ -81,6 +88,8 @@ export interface HostSnapshot {
 export interface HostOptions {
   transport: HostTransport;
   nameMode?: NameMode;
+  /** Nicknames the teacher has approved. Asked for each time, so one approved in the lobby works at once. */
+  approved?: () => NicknamePass[];
   /** Where to keep the snapshot. Leave out to keep none. */
   storage?: KeyValue | null;
   now?: () => number;
@@ -116,9 +125,11 @@ export class HostSession {
   ended: ByeReason | "lost" | null = null;
 
   private def: AnyGame | null = null;
+  private crew: BotCrew | null = null;
   private readonly now: () => number;
   private readonly storage: KeyValue | null;
   private readonly fixedSeed: number | undefined;
+  private readonly approved: () => NicknamePass[];
   private readonly onSend: HostOptions["onSend"];
   private readonly heldActions = new Map<string, unknown>();
   private readonly lastSent = new Map<string, string>();
@@ -136,6 +147,7 @@ export class HostSession {
   constructor(options: HostOptions) {
     this.transport = options.transport;
     this.nameMode = options.nameMode ?? "generated";
+    this.approved = options.approved ?? (() => []);
     this.now = options.now ?? Date.now;
     this.storage = options.storage ?? null;
     this.fixedSeed = options.seed;
@@ -186,6 +198,7 @@ export class HostSession {
     this.stage = s.stage;
     this.paused = s.paused;
     this.clockBase = s.clock;
+    this.hireBots();
   }
 
   get code() {
@@ -258,13 +271,21 @@ export class HostSession {
 
   // ---------- What the teacher can do ----------
 
-  canStart(def: AnyGame): boolean {
-    return this.named.length >= def.meta.minPlayers;
+  /** Bots count toward the fewest players, but somebody has to be here. */
+  canStart(def: AnyGame, bots = 0): boolean {
+    return this.named.length > 0 && this.named.length + bots >= def.meta.minPlayers;
   }
 
-  /** `teams` is how many teams to make, for games that support them. Fewer than 2 means none. */
-  start(def: AnyGame, config: Record<string, unknown>, teams = 0) {
-    if (!this.canStart(def) || this.ended) return;
+  get canPlayAgain(): boolean {
+    return !!this.def && this.canStart(this.def, this.game?.bots?.count);
+  }
+
+  /**
+   * `teams` is how many teams to make, for games that support them. Fewer than 2 means none. Bots take empty seats, so
+   * they never add a board, and there may be fewer than were asked for.
+   */
+  start(def: AnyGame, config: Record<string, unknown>, teams = 0, bots: Bots = NO_BOTS) {
+    if (!this.canStart(def, bots.count) || this.ended) return;
     const seed = this.fixedSeed ?? hashString(randomId(16));
     this.def = def;
     this.clockBase = 0;
@@ -274,7 +295,8 @@ export class HostSession {
     this.held = [];
     this.heldActions.clear();
     const values = resolveParams(def.config as ParamSchema, config) as Record<string, unknown>;
-    this.game = { id: def.meta.id, title: def.meta.title, config: values, seed, pods: [] };
+    this.game = { id: def.meta.id, title: def.meta.title, config: values, seed, bots, pods: [] };
+    this.hireBots();
     const order = shuffle(
       mulberry32(seed),
       this.named.map((p) => p.id),
@@ -283,7 +305,20 @@ export class HostSession {
       this.game.teams = { names: TEAM_NAMES.slice(0, teams), of: {} };
       for (const id of order) this.joinTeam(id);
     }
-    for (const ids of splitIntoPods(order, maxPodSize(def, values))) this.addPod(ids);
+    const max = maxPodSize(def, values);
+    const pods = splitIntoPods(order, max);
+    const shares = shareBots(
+      pods.map((p) => p.length),
+      bots.count,
+      max,
+    );
+    const names = bringsBots(def) ? [] : botNames(streamFor("bots:names", seed), bots.count);
+    let hired = 0;
+    pods.forEach((ids, i) => {
+      const own = names.slice(hired, hired + shares[i]).map((name, j) => ({ id: `bot${hired + j + 1}`, name }));
+      hired += own.length;
+      this.addPod(ids, shares[i], own);
+    });
     this.stage = "play";
     this.run();
     this.changed();
@@ -291,7 +326,7 @@ export class HostSession {
 
   /** Same room, same game, new pods and boards. */
   playAgain() {
-    if (this.def && this.game) this.start(this.def, this.game.config, this.game.teams?.names.length);
+    if (this.def && this.game) this.start(this.def, this.game.config, this.game.teams?.names.length, this.game.bots);
   }
 
   /** Back to the lobby to choose a different game. Everyone stays. */
@@ -448,7 +483,7 @@ export class HostSession {
     if (!p || !m || typeof m !== "object") return;
     if (m.k === "name") {
       if (p.name !== null) return;
-      const result = checkName(m.name, this.nameMode, this.namesExcept(from));
+      const result = this.nameFor(from, m.name, m.pass);
       p.name = result.ok ? result.name : null;
       p.nameProblem = result.ok ? undefined : result.why;
       // Send the answer even if it's the same as last time, so the student's button stops waiting.
@@ -480,6 +515,19 @@ export class HostSession {
     this.changed();
   }
 
+  /** Whether a student may have this name. An approved nickname needs its pass, however names are chosen. */
+  private nameFor(id: string, name: unknown, pass: unknown): NameResult {
+    if (typeof name === "string") {
+      const owned = this.approved().filter((a) => sameName(a.name, name.trim()));
+      if (typeof pass === "string" && owned.some((a) => a.pass === pass))
+        return checkName(name, "custom", this.namesExcept(id));
+      if (typeof pass === "string" && this.nameMode === "generated")
+        return { ok: false, why: "Your teacher's screen doesn't have your nickname. Pick another name for now." };
+      if (owned.length) return { ok: false, why: "That's someone's nickname. Pick another name." };
+    }
+    return checkName(name, this.nameMode, this.namesExcept(id));
+  }
+
   private *namesExcept(id: string) {
     for (const p of this.players.values()) if (p.id !== id && p.name) yield p.name;
   }
@@ -487,6 +535,34 @@ export class HostSession {
   // ---------- Pods ----------
 
   private podOf = (id: string) => this.game?.pods.find((p) => p.players.includes(id));
+
+  private hireBots() {
+    this.crew?.stop();
+    const { def, game } = this;
+    if (!def || !game) return;
+    const at = (id: string) =>
+      this.game === game ? game.pods.find((p) => p.bots?.some((b) => b.id === id)) : undefined;
+    this.crew = new BotCrew(
+      def,
+      game.bots?.skill ?? "easy",
+      streamFor("bots", game.seed),
+      (id) => {
+        const pod = at(id);
+        return pod ? def.viewForPlayer(pod.state, id) : null;
+      },
+      (id, raw) => {
+        const pod = at(id);
+        const action: unknown = def.parseAction(raw);
+        if (pod && action !== null && this.apply(pod, { type: "action", playerId: id, action })) this.changed();
+      },
+    );
+  }
+
+  private wakeBots() {
+    if (this.stage !== "play" || this.paused || this.closed) return;
+    for (const pod of this.game!.pods)
+      if (pod.bots?.length && !this.def!.isFinished(pod.state)) this.crew?.wake(pod.bots.map((b) => b.id));
+  }
 
   /** Put someone on the smallest team. */
   private joinTeam(id: string) {
@@ -497,25 +573,30 @@ export class HostSession {
   }
 
   /** What a game is told about a student who has a name. */
-  private gamePlayer(id: string): GamePlayer {
+  private gamePlayer(id: string, name = this.players.get(id)!.name!): GamePlayer {
     this.joinTeam(id);
     const teamId = this.game?.teams?.of[id];
-    return { id, name: this.players.get(id)!.name!, ...(teamId && { teamId }) };
+    return { id, name, ...(teamId && { teamId }) };
   }
 
-  private addPod(ids: string[]) {
+  /** `count` is how many bots, for a game that brings its own. `bots` are the platform's. */
+  private addPod(ids: string[], count = 0, bots: { id: string; name: string }[] = []) {
     const game = this.game!;
     const id = Math.max(0, ...game.pods.map((p) => p.id)) + 1;
-    const players = ids.map((pid) => this.gamePlayer(pid));
+    const players = [...ids.map((pid) => this.gamePlayer(pid)), ...bots.map((b) => this.gamePlayer(b.id, b.name))];
+    const config = withBots(this.def!, game.config, { ...(game.bots ?? NO_BOTS), count });
     const rng = streamFor(`${game.id}:${id}:init`, game.seed);
-    const state: unknown = this.def!.init({ config: game.config as never, players, now: this.clock(), rng });
-    const pod: Pod = { id, players: ids, state, step: 0 };
+    const state: unknown = this.def!.init({ config: config as never, players, now: this.clock(), rng });
+    const pod: Pod = { id, players: ids, ...(bots.length > 0 && { bots }), state, step: 0 };
     game.pods.push(pod);
     for (const pid of ids)
       if (!this.players.get(pid)!.online) this.apply(pod, { type: "leave", playerId: pid, gone: false });
   }
 
-  /** Put late arrivals into the smallest pod with space, or into a new pod once there are enough of them. */
+  /**
+   * Put late arrivals into the pod with the fewest people, or into a new pod once there are enough of them. If a bot
+   * has the last seat, it gives it up.
+   */
   private seatWaiting() {
     if (this.stage !== "play" || !this.def) return;
     const min = this.def.meta.minPlayers;
@@ -525,6 +606,12 @@ export class HostSession {
         (a, b) => a.players.length - b.players.length,
       )[0];
       if (!open) break;
+      const bot = open.players.length + (open.bots?.length ?? 0) >= max ? open.bots?.at(-1) : undefined;
+      if (bot) {
+        open.bots = open.bots!.filter((b) => b !== bot);
+        if (this.game!.teams) delete this.game!.teams.of[bot.id];
+        this.apply(open, { type: "leave", playerId: bot.id, gone: true });
+      }
       open.players = [...open.players, p.id];
       this.apply(open, { type: "join", player: this.gamePlayer(p.id), back: false });
       if (!p.online) this.apply(open, { type: "leave", playerId: p.id, gone: false });
@@ -570,12 +657,14 @@ export class HostSession {
     this.clockFrom ??= this.now();
     clearInterval(this.timers.tick);
     this.timers.tick = setInterval(() => this.tick(), TICK_MS);
+    this.wakeBots();
   }
 
   private stopClock() {
     this.clockBase = this.clock();
     this.clockFrom = null;
     clearInterval(this.timers.tick);
+    this.crew?.stop();
   }
 
   private tick() {
@@ -598,6 +687,7 @@ export class HostSession {
     if (this.closed) return;
     const pods = this.game?.pods ?? [];
     if (this.stage === "play" && pods.length && pods.every((p) => this.def!.isFinished(p.state))) return this.finish();
+    this.wakeBots();
     this.notify();
     this.timers.flush ??= setTimeout(() => this.flush(), FLUSH_MS);
     if (this.storage) this.timers.save ??= setTimeout(() => this.save(), SAVE_MS);
@@ -720,7 +810,14 @@ export class HostSession {
   /** For the simulator: compare what was sent with what each player may know. */
   inspect(playerId: string): { def: AnyGame; state: unknown; podPlayers: string[]; podId: number } | null {
     const pod = this.podOf(playerId);
-    return pod && this.def ? { def: this.def, state: pod.state, podPlayers: pod.players, podId: pod.id } : null;
+    return pod && this.def
+      ? {
+          def: this.def,
+          state: pod.state,
+          podPlayers: [...pod.players, ...(pod.bots ?? []).map((b) => b.id)],
+          podId: pod.id,
+        }
+      : null;
   }
 }
 

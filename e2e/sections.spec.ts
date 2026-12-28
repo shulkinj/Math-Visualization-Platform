@@ -37,8 +37,10 @@ test("every practice set and game is one click from its section, and the subject
 
   await nav(page, "Play").click();
   await expect(nav(page, "Play")).toHaveAttribute("aria-current", "page");
-  for (const id of games) await expect(card(page, `/host/${id}`)).toContainText(/students.*min.*Host/);
-  await expect(card(page, "/solo/slope-snipers")).toContainText("Play alone");
+  // Its filters are kinds of games, so the subject stays behind. One card and one button for each game.
+  await expect(page.getByRole("button", { name: /^(Algebra|Calculus)/ })).toHaveCount(0);
+  await expect(page.locator("a.activity")).toHaveCount(games.length);
+  for (const id of games) await expect(card(page, `/game/${id}`)).toContainText(/min\s*Play$/);
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
   await page.waitForLoadState("networkidle");

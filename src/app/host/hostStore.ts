@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { AnyGame } from "../../multiplayer/game";
+import { readApproved } from "../../core/nicknamePass";
+import type { AnyGame, BotSkill } from "../../multiplayer/game";
 import { HostSession, readSnapshot, SNAPSHOT_KEY, type HostSnapshot } from "../../multiplayer/hostSession";
 import type { NameMode } from "../../multiplayer/names";
 import { RelayError } from "../../multiplayer/protocol";
@@ -16,7 +17,16 @@ const storage: KeyValue | null = (() => {
   }
 })();
 
+/** One person with bots, or everyone on their own device. */
+export type Way = "alone" | "class";
+
 interface HostStore {
+  /** The switch at the top of every game's page. It stays as it was left, for the next game too. */
+  way: Way;
+  setWay(way: Way): void;
+  /** The bots chosen for each game so far. How many is kept for each way of playing. */
+  bots: Record<string, { skill?: BotSkill } & Partial<Record<Way, number>>>;
+  setBots(gameId: string, bots: { skill?: BotSkill } & Partial<Record<Way, number>>): void;
   session: HostSession | null;
   /** A room from before a refresh that may still be open. */
   saved: HostSnapshot | null;
@@ -45,7 +55,7 @@ export const useHostStore = create<HostStore>((set, get) => {
     try {
       const def: AnyGame | undefined = saved?.game ? await loadGame(saved.game.id) : undefined;
       const transport = createHostTransport(openWire, saved);
-      session = new HostSession({ transport, nameMode: get().nameMode, storage });
+      session = new HostSession({ transport, nameMode: get().nameMode, approved: readApproved, storage });
       await session.open(saved, def);
       set({ session, saved: null, busy: false, nameMode: session.nameMode });
     } catch (e) {
@@ -60,6 +70,10 @@ export const useHostStore = create<HostStore>((set, get) => {
     }
   };
   return {
+    way: "alone",
+    setWay: (way) => set({ way }),
+    bots: {},
+    setBots: (id, bots) => set((s) => ({ bots: { ...s.bots, [id]: { ...s.bots[id], ...bots } } })),
     session: null,
     saved: readSnapshot(storage),
     busy: false,

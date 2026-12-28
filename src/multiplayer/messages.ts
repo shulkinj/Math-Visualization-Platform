@@ -4,8 +4,8 @@ import type { NameMode } from "./names";
 import type { ViewPatch } from "./viewDelta";
 
 export type ToHost =
-  /** "Call me this." */
-  | { k: "name"; name: string }
+  /** "Call me this." With a pass, it's a nickname a teacher approved: see core/nicknamePass. */
+  | { k: "name"; name: string; pass?: string }
   /** A move in the game. The game checks it. */
   | { k: "act"; a: unknown }
   /** "I missed something. Send me the whole view again." */

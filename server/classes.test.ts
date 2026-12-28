@@ -6,7 +6,8 @@ import { LIFETIME } from "./auth/sessions";
 import { deleteExpired } from "./db/deleting";
 import { DAY, deed, homework, START, testSite } from "./testing/site";
 
-const TABLES = "classes class_teachers enrollments assignments assignment_targets overrides practice_sets attempts";
+const TABLES =
+  "classes class_teachers enrollments assignments assignment_targets overrides practice_sets attempts nicknames";
 const roleOf = async (site: ReturnType<typeof testSite>, cookie: string) =>
   (await site.ok<{ role: string | null }>("/api/session", cookie)).role;
 
@@ -153,6 +154,8 @@ describe("deleting", () => {
     const ada = await site.teacher("ada");
     const [one, two] = [await site.classOf(ada, 2, "One"), await site.classOf(ada, 2, "Two")];
     for (const c of [one, two]) {
+      for (const [i, card] of c.cards.entries())
+        await site.ok("/api/class/nickname", await site.student(card.code), { nickname: `Comet ${i}` });
       const hw = await site.assign(ada, [c.id], { targets: [{ seat: c.seats[0].id, mode: "avoid", level: 2 }] });
       for (const [i, card] of c.cards.entries()) {
         const student = await site.student(card.code);

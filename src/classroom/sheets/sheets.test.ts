@@ -54,10 +54,10 @@ const detail = (gradebook: GradebookForm): ClassDetail => ({
   ...{ id: "c", label: "Period 2", gradebook, yearEnd: NOW },
   // The gradebook's order, not the seats'.
   seats: [
-    { id: "s3", number: 3 },
-    { id: "s1", number: 1 },
-    { id: "s2", number: 2 },
-    { id: "s4", number: 4 },
+    { id: "s3", number: 3, nickname: null, proposed: null },
+    { id: "s1", number: 1, nickname: null, proposed: null },
+    { id: "s2", number: 2, nickname: null, proposed: null },
+    { id: "s4", number: 4, nickname: null, proposed: null },
   ],
   assignments: [homework("A"), homework("B", { dueAt: NOW + 1e9, extra: { points: 1, accuracy: 75, cap: 1 } })],
   targets: [],

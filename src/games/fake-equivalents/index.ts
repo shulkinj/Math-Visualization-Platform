@@ -215,8 +215,7 @@ export default defineGame({
       default: false,
       hint: "Off, you press a button for each card.",
     },
-    practice: { type: "boolean", label: "Practice with bots", default: false, hint: "Try the game without a class." },
-    bots: { type: "number", label: "Bots", default: 7, min: 1, max: 12, step: 1 },
+    bots: { type: "number", label: "Bots", default: 0, min: 0, max: 12, step: 1 },
     botSkill: {
       type: "select",
       label: "Bots' skill",
@@ -229,7 +228,6 @@ export default defineGame({
   hidesOption: (key, config) =>
     (config.topics === "all" && (Object.values(categoryKeys) as string[]).includes(key)) ||
     (config.houseFakes === "off" && key === "minOptions") ||
-    (!config.practice && (key === "bots" || key === "botSkill")) ||
     hidesSpice(key, config),
   problemWith(key, option, { rounds }) {
     const least = key === "spice" ? spiceNeeds(option as Spice, rounds) : null;
@@ -238,7 +236,7 @@ export default defineGame({
   timeline: (config) => timelineOf(config),
   setupNotes(config, players) {
     const { prompts, problems } = readCustom(config.customPrompts);
-    const total = players + (config.practice ? config.bots : 0);
+    const total = players + config.bots;
     return [
       ...problems,
       ...spiceNotes(config),
@@ -279,7 +277,7 @@ export default defineGame({
       prompts,
       players: withBots(
         players.map((p, i) => newPlayer(p, i, 1)),
-        config.practice ? config.bots : 0,
+        config.bots,
         seed,
         skill,
       ),

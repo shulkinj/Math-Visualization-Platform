@@ -1,8 +1,11 @@
 import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
-import { SectionPage, type Card } from "./site/SectionPage";
+import { SectionPage, type Card, type Filter } from "./site/SectionPage";
 import type { View } from "./site/view";
+
+/** Every subject with an activity. Learn and Practice have the same ones, even if one of them has nothing there yet. */
+const filters: Filter[] = groupByTopic(listVisualizations()).map(({ name }) => ({ name, color: name }));
 
 /** A section that lists activities by topic and subtopic (core/topics.ts). Learn and Practice are both this. */
 function activityList(
@@ -11,10 +14,12 @@ function activityList(
 ) {
   const find = (search: string) => all.filter((m) => matchesSearch(m, search));
   return {
-    find,
-    bands: ({ topic, search }: View) =>
+    filterBy: "Topic",
+    filters,
+    find: (search: string) => find(search).map((m) => [m.topic]),
+    bands: ({ filter, search }: View) =>
       groupByTopic(find(search))
-        .filter((t) => !topic || t.name === topic)
+        .filter((t) => !filter || t.name === filter)
         .map((t) => ({
           name: t.name,
           color: t.name,

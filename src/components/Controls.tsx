@@ -9,15 +9,17 @@ interface ControlsProps {
   isLocked: (key: string) => boolean;
   /** Why an option of a select can't be chosen now, in a few words. It stays in the list, grayed out. */
   problemWith?: (key: string, option: string) => string | null;
+  /** The heading, or null for none. */
+  title?: string | null;
 }
 
 /** A controls panel generated from a visualization's param schema. */
-export function Controls({ schema, values, onChange, isLocked, problemWith }: ControlsProps) {
+export function Controls({ schema, values, onChange, isLocked, problemWith, title = "Controls" }: ControlsProps) {
   const entries = Object.entries(schema);
   if (entries.length === 0) return null;
   return (
     <section>
-      <h2>Controls</h2>
+      {title && <h2>{title}</h2>}
       {entries.map(([key, def]) => (
         <Control
           key={key}

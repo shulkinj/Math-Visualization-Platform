@@ -1,8 +1,10 @@
 import { Component, createElement, Suspense, use, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
+import { NAME_LENGTH } from "../../core/nickname";
+import { readMine } from "../../core/nicknamePass";
 import { nameChoices } from "../../multiplayer/names";
 import type { PlayerSession } from "../../multiplayer/playerSession";
-import { NAME_LENGTH, normalizeRoomCode, secureRandom } from "../../multiplayer/protocol";
+import { normalizeRoomCode, secureRandom } from "../../multiplayer/protocol";
 import { loadPlayerScreen } from "../../multiplayer/registry";
 import { Countdown } from "../Countdown";
 import "../multiplayer.css";
@@ -171,17 +173,26 @@ class GameBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 function ChooseName({ session }: { session: PlayerSession }) {
   const { nameMode, nameProblem } = session.state!;
   const [choices, setChoices] = useState(() => nameChoices(secureRandom, 6));
+  const [mine] = useState(readMine);
   const [typed, setTyped] = useState("");
   // Waiting for the teacher's browser to say yes or no.
   const [sentAt, setSentAt] = useState(-1);
   const waiting = sentAt === session.getVersion();
-  const submit = (name: string) => {
-    session.submitName(name);
+  const submit = (name: string, pass?: string) => {
+    session.submitName(name, pass);
     setSentAt(session.getVersion());
   };
   return (
     <div className="center-message">
       <h1>What should we call you?</h1>
+      {mine && (
+        <>
+          <button className="primary mp-big" disabled={waiting} onClick={() => submit(mine.name, mine.pass)}>
+            Play as {mine.name}
+          </button>
+          <p className="hint">Your nickname. Or choose another name:</p>
+        </>
+      )}
       {nameMode === "generated" ? (
         <>
           <div className="mp-names">

@@ -1,16 +1,20 @@
 import { useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router";
-import type { TopicName } from "../../core/topics";
 import type { SectionName } from "./TopBar";
 
-/** What the lists are narrowed to. The three sections share it, so choosing Algebra in one is choosing it in all. */
+/** What a list is narrowed to. `filter` is a subject, or a kind of game on the Play page. */
 export interface View {
-  topic: TopicName | null;
+  filter: string | null;
   search: string;
 }
-let last: View = { topic: null, search: "" };
-export const lastView = () => last;
-export const rememberView = (view: View) => (last = view);
+/** Learn and Practice share theirs, so choosing Algebra in one is choosing it in both. Play has its own. */
+const last: Record<"math" | "games", View> = {
+  math: { filter: null, search: "" },
+  games: { filter: null, search: "" },
+};
+const shelf = (section: SectionName) => (section === "play" ? "games" : "math");
+export const lastView = (section: SectionName) => last[shelf(section)];
+export const rememberView = (section: SectionName, view: View) => (last[shelf(section)] = view);
 
 /** How far down each section's list was. All of this lasts only while the page is open. */
 const spots: Partial<Record<SectionName, number>> = {};

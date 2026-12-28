@@ -479,7 +479,7 @@ describe("whole games with bots", () => {
   it("turns away some of the bots' fakes", () => {
     let rejected = 0;
     for (let seed = 0; seed < 10; seed++) {
-      const t = new Table({ seed, players: 1, config: { practice: true, bots: 12 } }).to("write");
+      const t = new Table({ seed, players: 1, config: { bots: 12 } }).to("write");
       for (let i = 0; i < 60; i++) t.wait(250);
       rejected += t.host.tiles.reduce((sum, x) => sum + x.rejected, 0);
       expect(t.host.tiles.filter((x) => x.bot && x.status !== "thinking").length).toBeGreaterThan(6);

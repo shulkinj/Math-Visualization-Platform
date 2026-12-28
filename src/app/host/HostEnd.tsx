@@ -19,17 +19,13 @@ export function HostEnd({ session }: { session: HostSession }) {
       <h1>{game.title}: results</h1>
       <Podium top={session.podium()} />
       <div className="row mp-actions">
-        <button
-          className="primary mp-big"
-          disabled={session.named.length < getGameMeta(game.id)!.minPlayers}
-          onClick={() => session.playAgain()}
-        >
+        <button className="primary mp-big" disabled={!session.canPlayAgain} onClick={() => session.playAgain()}>
           Play again
         </button>
         <button className="mp-big" onClick={() => (session.backToLobby(), navigate("/host"))}>
           Pick another game
         </button>
-        <button onClick={() => (session.closeRoom(), clear(), navigate("/host"))}>Close room</button>
+        <button onClick={() => (session.closeRoom(), clear(), navigate("/play"))}>Close room</button>
       </div>
       <h2>Talk about it</h2>
       <ul className="mp-lead">

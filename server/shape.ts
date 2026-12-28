@@ -1,6 +1,7 @@
 /**
  * Checks what was sent before anything uses it. An object must have exactly the fields listed: anything else is
- * refused, not ignored. That's what stops a name being sent by mistake, since no field anywhere is for one.
+ * refused, not ignored. That's what stops a name being sent by mistake, since no field is for one. A nickname
+ * a student makes up is the exception, and has its own checks.
  */
 import type { ClassError } from "../src/core/classApi";
 
