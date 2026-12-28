@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
+import { SiteFooter } from "../../components/SiteFooter";
 import type { HostSession } from "../../multiplayer/hostSession";
 import { getGameMeta, listGames } from "../../multiplayer/registry";
 import { NotFound } from "../common";
@@ -119,8 +120,9 @@ function GamePicker() {
         ))}
       </div>
       <p>
-        <Link to="/">All visualizations</Link>
+        <Link to="/play">All games</Link>
       </p>
+      <SiteFooter />
     </>
   );
 }

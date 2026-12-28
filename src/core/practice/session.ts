@@ -1,4 +1,4 @@
-import type { Checked } from "./types";
+import type { AnyPractice, Checked } from "./types";
 
 /** One answer, as it will be saved. */
 export interface Attempt {
@@ -118,4 +118,11 @@ export function totalsOf(s: SetProgress) {
     answers: s.attempts.length,
     hintsUsed: s.hints.reduce((a, b) => a + b, 0),
   };
+}
+
+/** Checks an answer in the browser the way the server will, after the same trip through JSON. */
+export function checkHere(practice: AnyPractice, problem: unknown, raw: unknown): Checked {
+  const response: unknown = practice.parseResponse(JSON.parse(JSON.stringify(raw)));
+  if (response === null) throw new Error("The activity sent something that isn't a response");
+  return practice.check(problem, response);
 }

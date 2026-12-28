@@ -45,7 +45,12 @@ export function matchesSearch(
   m: TopicPlace & { title: string; description: string; tags?: string[] },
   search: string,
 ): boolean {
-  const text = [m.title, m.description, m.topic, m.subtopic, ...(m.tags ?? [])].join(" ").toLowerCase();
+  return hasEveryWord([m.title, m.description, m.topic, m.subtopic, ...(m.tags ?? [])], search);
+}
+
+/** Whether every word typed appears somewhere in these. */
+export function hasEveryWord(places: string[], search: string): boolean {
+  const text = places.join(" ").toLowerCase();
   return search
     .toLowerCase()
     .split(/\s+/)

@@ -93,8 +93,11 @@ export type VisualizationMeta = TopicPlace & {
   renderer: "2d" | "3d";
   /** Changing the options is how you use this activity, so new student links show them unless the teacher says not to. */
   optionsForStudents?: boolean;
-  /** It has a practice.ts, so a teacher can assign it to a class. A test checks that this is right. */
-  practice?: boolean;
+  /**
+   * Only if it has a practice.ts, which puts it on the Practice page and lets a teacher assign it. How many levels it
+   * has, and how many ways to work on them if more than one, for its card. A test checks that these are right.
+   */
+  practice?: { levels: number; ways?: number };
 };
 
 // ---------- Home page thumbnail ----------
@@ -117,7 +120,7 @@ export interface VisualizationProps<S extends ParamSchema> {
   /** True when a student link has locked this param. */
   isLocked: (key: keyof S) => boolean;
   mode: ViewMode;
-  /** Set only while showing a problem from a practice set (class mode). Without it, nothing about the activity changes. */
+  /** Set only while showing a problem from a practice set (a guest's or homework). Without it, nothing about the activity changes. */
   practice?: PracticeProps;
 }
 

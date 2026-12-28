@@ -129,6 +129,8 @@
 @media (min-width: 861px) {
   :root [data-topic="Algebra"] [data-span="4"], :root [data-topic="Algebra"][data-span="4"] { --s: 3; }
 }
+/* Two cards keep the size that three have, instead of filling the row. */
+@media (min-width: 861px) { :root section[data-topic][data-span="2"] > .home-grid { max-width: 806px; } }
 /* A card. Under the mouse, all of it lights up. */
 :root a.activity { position: relative; isolation: isolate; border: 1.5px solid transparent; border-radius: 120px 120px 16px 16px; background: var(--bg); box-shadow: 0 6px 0 #0a081466; transition: translate 0.25s, box-shadow 0.3s, border-color 0.3s; }
 :root a.activity:is(:hover, :focus-visible) { translate: 0 -4px; border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
@@ -153,7 +155,7 @@
   :root .gallery-header { row-gap: 0.5rem; }
   :root .gallery-header h1 { font-size: 2.3rem; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg); }
   :root .home > p { margin-block: 0.4rem; }
-  :root .home > p.hint { font-size: 1rem !important; line-height: 1.35; }
+  :root .home > p.hint { font-size: 1rem !important; line-height: 1.35; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg); }
   :root .home h2 { font-size: 1.75rem; }
   :root .home h3 { margin: 0.1rem 0 0.5rem; }
   :root .home-bar { margin-top: 0.7rem; row-gap: 0.55rem; }
@@ -170,8 +172,15 @@
   :root .activity-words { display: contents; }
   :root .activity h4 { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
   :root .activity h4::after { right: 0.9rem; top: calc(50% - 9px); }
+  :root .activity-foot { grid-column: 1 / -1; margin: 0; padding: 0 0.9rem 0.8rem; }
   :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
 }
+
+/* ---- The bar at the top, and what Practice and Play add ---- */
+:root .site-page > .site-bar { border-color: color-mix(in srgb, var(--lilac) 18%, transparent); }
+:root .site-sign-in a { border-radius: 99px; }
+:root .activity-go { background: var(--hue); border-color: var(--hue); border-radius: 99px; color: var(--bg); font-weight: 600; }
+:root .activity-foot { font-size: 0.95rem; }
 
 /* ---- Every activity page ---- */
 :root .app-header { background: color-mix(in srgb, var(--panel) 70%, transparent); border-color: color-mix(in srgb, var(--lilac) 18%, transparent); }

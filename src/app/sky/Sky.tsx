@@ -15,10 +15,10 @@ const PUSH = 130;
 const FADE = 700;
 const IDS = SCENES.map((s) => s.id);
 
-/** The math animation behind the home page. Every other page is left alone, so that nothing competes with its math. */
+/** The math animation behind Learn, Practice and Play. Every other page is left alone, so that nothing competes with its math. */
 export default function Sky() {
   const { pathname } = useLocation();
-  return pathname === "/" ? <HomeSky /> : null;
+  return ["/", "/practice", "/play"].includes(pathname) ? <HomeSky /> : null;
 }
 
 /** Decoration only: it takes no clicks, and stays still for anyone who has asked their device for less motion. */

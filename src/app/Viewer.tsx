@@ -7,6 +7,8 @@ import { getMeta, loadVisualization } from "../core/registry";
 import { decodeShare, hashUnlockCode, isLocked, type SharePayload } from "../core/share";
 import type { ParamSchema, ParamValues } from "../core/types";
 import { CLASS_MODE, NotFound, STANDALONE_ID } from "./common";
+import { SignInLinks, TopBar } from "./site/TopBar";
+import { BACK } from "./site/view";
 
 /** The same screens as in theme.css: phones, either way up, and small windows. */
 const SMALL_SCREEN = "(max-width: 800px), (max-height: 500px)";
@@ -25,13 +27,21 @@ export function Viewer() {
 
   if (!getMeta(id)) return <NotFound message={`No visualization called "${id}".`} />;
 
-  return (
+  const activity = (
     <Suspense fallback={<div className="center-message hint">Loading…</div>}>
       {/* Keyed by the link so state resets when only the URL hash changes */}
       <Gate key={`${id}:${s ?? ""}`} id={id} payload={payload}>
         <ViewerInner id={id} payload={payload} />
       </Gate>
     </Suspense>
+  );
+  // A teacher's link, or a file with one activity, opens with nothing around it.
+  if (payload || STANDALONE_ID) return activity;
+  return (
+    <div className="viewer-page">
+      <TopBar section="learn" />
+      {activity}
+    </div>
   );
 }
 
@@ -97,13 +107,18 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
     <div className="viewer">
       <header className="app-header">
         {mode === "teacher" && !STANDALONE_ID && (
-          <Link to="/" className="app-back">
-            ← All
+          <Link to="/" state={BACK} className="app-back">
+            ← Learn
           </Link>
         )}
         <h1>{mod.meta.title}</h1>
         <span className="spacer" />
         {mode === "teacher" && <span className="hint app-topic">{mod.meta.topic}</span>}
+        {mode === "teacher" && !STANDALONE_ID && mod.meta.practice && (
+          <Link to={`/practice/${id}`} className="app-practice">
+            Practice<span> this</span>
+          </Link>
+        )}
         {hasPanel && (
           <button
             className="options-toggle"
@@ -140,6 +155,13 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
                 schema={schema}
                 values={values as ParamValues<ParamSchema>}
               />
+            )}
+            {mode === "teacher" && !STANDALONE_ID && (
+              <div className="panel-foot">
+                {/* Only on a small screen, where the bar with these isn't shown. */}
+                <SignInLinks />
+                <Link to="/privacy">Privacy</Link>
+              </div>
             )}
           </aside>
         )}

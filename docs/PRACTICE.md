@@ -1,6 +1,6 @@
 # Practice sets
 
-A practice set is a series of problems made from a seed, with every answer checked. In class mode, a set is what a teacher assigns. Guests can't open one yet; [open practice](ROADMAP.md#now) will change that, without saving anything.
+A practice set is a series of problems made from a seed, with every answer checked. Anyone can do one on the Practice page (`#/practice`), where nothing is sent or saved. In class mode, a set is what a teacher assigns.
 
 - [Try them](#try-them)
 - [Adding an activity](#adding-an-activity)
@@ -11,7 +11,7 @@ A practice set is a series of problems made from a seed, with every answer check
 
 ## Try them
 
-Run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no account, saves nothing, and isn't part of the published site. "What the teacher would see" lists each answer and any mistake it recognized.
+Open `#/practice` for what guests see. To choose the seed and see what a teacher would, run `npm run dev` and open `http://localhost:5173/#/dev/practice`. It needs no account, saves nothing, and isn't part of the published site. "What the teacher would see" lists each answer and any mistake it recognized.
 
 ## Adding an activity
 
@@ -40,7 +40,7 @@ Students' clicks should be the answer wherever possible, not something they type
    - `useHint()` when they take a hint
 
    When it isn't there, change nothing.
-5. **`practice: true`** in the activity's `meta.ts`, so "Assign to a class" appears beside it.
+5. **`practice: { levels: 6, ways: 2 }`** in the activity's `meta.ts`, with how many levels and modes it has (leave `ways` out if there's one). That puts it on the Practice page, with "Assign to a class" beside it.
 6. Run `npm run practice:list`, which tells the server about it, then `npm test`.
 7. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
 
@@ -118,6 +118,7 @@ These cover every activity with a `practice.ts`, including new ones.
 | `src/core/practice/contract*.test.ts` | 1,000 seeds per level, in every mode: no repeats in a set, solvable, right difficulty, wrong answers recognized, junk refused, same result every time |
 | `scripts/check-boundaries.mjs`        | Nothing it imports, however far away, needs a page or a package                                                                                       |
 | `scripts/practice-list.test.ts`       | The server's list is up to date                                                                                                                       |
+| `e2e/sections.spec.ts`                | Every one is on the Practice page, and a guest can finish a set without anything being sent                                                           |
 | `e2e/practice.spec.ts`                | Every mode and level opens at Chromebook and phone size without errors                                                                                |
 
 `e2e/guest.spec.ts` covers every activity, with practice or without.

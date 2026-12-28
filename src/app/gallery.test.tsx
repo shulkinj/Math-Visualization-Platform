@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { importsIn } from "../../scripts/check-boundaries.mjs";
 import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch, TOPICS } from "../core/topics";
+import { listGames } from "../multiplayer/registry";
+import { getGameThumbnail } from "./play/gameArt";
 
 const all = listVisualizations();
-const sources = import.meta.glob<string>("../visualizations/*/thumbnail.tsx", {
+const sources = import.meta.glob<string>(["../visualizations/*/thumbnail.tsx", "../games/*/thumbnail.tsx"], {
   eager: true,
   query: "?raw",
   import: "default",
@@ -39,12 +41,14 @@ describe("search", () => {
   });
 });
 
-/** Every activity needs a thumbnail.tsx. Start from the one in _template. */
-describe.each(all.map((m) => m.id))("the thumbnail of %s", (id) => {
-  const thumbnail = getThumbnail(id);
+/** Every activity and game needs a thumbnail.tsx. Start from the one in _template. */
+describe.each([
+  ...all.map((m) => ({ id: m.id, folder: "visualizations", thumbnail: getThumbnail(m.id) })),
+  ...listGames().map((g) => ({ id: g.id, folder: "games", thumbnail: getGameThumbnail(g.id) })),
+])("the thumbnail of $folder/$id", ({ id, folder, thumbnail }) => {
 
   it("exists, and plays for 5 seconds at most", () => {
-    expect(thumbnail, `src/visualizations/${id}/thumbnail.tsx is missing`).toBeDefined();
+    expect(thumbnail, `src/${folder}/${id}/thumbnail.tsx is missing`).toBeDefined();
     expect(thumbnail!.seconds).toBeGreaterThan(0);
     expect(thumbnail!.seconds).toBeLessThanOrEqual(5);
   });
@@ -60,9 +64,9 @@ describe.each(all.map((m) => m.id))("the thumbnail of %s", (id) => {
     expect(new Set(frames).size).toBeGreaterThan(20);
   });
 
-  it("imports only light things, because the home page loads it", () => {
+  it("imports only light things, because its page loads them all", () => {
     const allowed = ["components/thumbnail", "core/defineVisualization", "core/easing", "theme/colors"];
-    const imports = importsIn(sources[`../visualizations/${id}/thumbnail.tsx`]);
+    const imports = importsIn(sources[`../${folder}/${id}/thumbnail.tsx`]);
     expect(imports.filter((i) => !allowed.some((a) => i === `../../${a}`))).toEqual([]);
   });
 });

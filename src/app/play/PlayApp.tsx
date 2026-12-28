@@ -1,17 +1,18 @@
 import { Component, createElement, Suspense, use, useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { nameChoices } from "../../multiplayer/names";
 import type { PlayerSession } from "../../multiplayer/playerSession";
-import { NAME_LENGTH, normalizeRoomCode, ROOM_CODE_LENGTH, secureRandom } from "../../multiplayer/protocol";
+import { NAME_LENGTH, normalizeRoomCode, secureRandom } from "../../multiplayer/protocol";
 import { loadPlayerScreen } from "../../multiplayer/registry";
 import { Countdown } from "../Countdown";
 import "../multiplayer.css";
 import { Note } from "../Note";
 import { Podium } from "../Podium";
 import { useSession } from "../useSession";
+import { CodeForm } from "./CodeForm";
 import { usePlayStore } from "./playStore";
 
-/** `#/play` and `#/play/:code`: a student's whole experience. */
+/** `#/play/:code`: a student's whole experience. */
 export default function PlayApp() {
   const { code: raw } = useParams();
   const code = raw ? normalizeRoomCode(raw) : null;
@@ -24,7 +25,14 @@ export default function PlayApp() {
 
   if (store.session && code) return <InRoom key={code} session={store.session} />;
   if (code && !store.problem) return <Message title="Joining…" />;
-  return <EnterCode problem={store.problem ?? (raw && !code ? "Room codes are 4 letters." : null)} failed={code} />;
+  return (
+    <CodeForm
+      heading="h1"
+      className="center-message mp-touch"
+      problem={store.problem ?? (raw && !code ? "Room codes are 4 letters." : null)}
+      failed={code}
+    />
+  );
 }
 
 function Message({ title, children }: { title: string; children?: ReactNode }) {
@@ -33,48 +41,6 @@ function Message({ title, children }: { title: string; children?: ReactNode }) {
       <h1>{title}</h1>
       {children}
     </div>
-  );
-}
-
-function EnterCode({ problem, failed }: { problem: string | null; failed: string | null }) {
-  const navigate = useNavigate();
-  const { reset, join } = usePlayStore();
-  const [text, setText] = useState(failed ?? "");
-  const [bad, setBad] = useState(false);
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = normalizeRoomCode(text);
-    if (!code) return setBad(true);
-    reset();
-    if (code === failed) void join(code);
-    else navigate(`/play/${code}`);
-  };
-  return (
-    <form className="center-message mp-touch" onSubmit={submit}>
-      <h1>Join a game</h1>
-      <label htmlFor="room-code">Type the code on the board</label>
-      <input
-        id="room-code"
-        className="mp-code-input"
-        type="text"
-        value={text}
-        maxLength={ROOM_CODE_LENGTH + 2}
-        autoFocus
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        onChange={(e) => (setText(e.target.value.toUpperCase()), setBad(false))}
-      />
-      <button className="primary mp-big" type="submit">
-        Join
-      </button>
-      <p className="control-error" role="alert">
-        {bad ? "Codes are 4 letters, with no vowels." : problem}
-      </p>
-      <p>
-        No code? <Link to="/solo">Play against bots</Link>
-      </p>
-    </form>
   );
 }
 

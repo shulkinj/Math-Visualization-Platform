@@ -15,7 +15,7 @@
 
 ## Run a game
 
-1. Open `…/#/host`, pick a game, set the options, and press **Open lobby**.
+1. Open `…/#/play`, choose **Host** on a game, set the options, and press **Open lobby**.
 2. Students go to `…/#/play` and type the 4-letter code, or scan the QR code.
 3. Press **Start**. A big class is split into boards of up to 6 (8 with the fleet rules).
 
@@ -27,7 +27,7 @@ To play alone, see [Play against bots](#play-against-bots). To see both the teac
 
 To play any game alone, open `#/host`, pick the game, turn on **Practice with bots**, and press **Play**. You play as a student in that same tab, with no code to join, and it doesn't need the game server. The game moves on by itself once you've made each move.
 
-Students can play Slope Snipers alone too: open `…/#/solo`, or follow **Play against bots** from the join page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
+Students can play Slope Snipers alone too: under **On your own** on the Play page. There's no code, and nothing is sent anywhere, so it also works for practice at home. Students choose how many bots, how good they are, and which rules to use. There's no timer unless they add one.
 
 | Level  | Classic                                           | Fleet                                                                              |
 | ------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -163,7 +163,8 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
 
 ## Add a new game
 
-1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. The host page finds it by itself.
+1. Copy `src/games/_template/` to `src/games/<your-id>/`, and set `id` in `meta.ts` to the folder's name. Choose its `subject`, the same ones activities have. The Play page finds it by itself.
+   Draw its moving picture in `thumbnail.tsx` ([how](ADDING_ACTIVITIES.md#thumbnails)); `npm test` fails without one.
 2. Write the rules in `index.ts` as pure functions: `init`, `reduce`, `viewForPlayer`, `viewForHost`, `phase`, `isFinished`, `scores`. If pods should be a different size with some options, add `podSize`; to hide options that don't apply, add `hidesOption`. To tell the teacher something in the lobby, such as a problem with what they typed, add `setupNotes`. To gray out a choice and say why, add `problemWith`; to show what each round will have, add `timeline`. If views are big and change little, set `sendsChanges: true` and each student is sent only the parts that changed, with the whole view again after a refresh. With `supportsTeams` in `meta.ts`, the lobby offers teams, and each player arrives with a `teamId`. Use `ctx.now` for time and `ctx.rng` for chance, never `Date.now()` or `Math.random()`.
 3. `reduce(state, event, ctx)` gets every event: `action`, `host` (pause, resume, skip, end), `join`, `leave`, `tick`. Return the same `state` object when nothing changed.
 4. Check everything from students in `parseAction`. Return null for anything odd.

@@ -9,7 +9,7 @@ import { useSession } from "../useSession";
 
 export const Home = () => (
   <p>
-    <Link to="/">All visualizations</Link>
+    <Link to="/play">All games</Link>
   </p>
 );
 

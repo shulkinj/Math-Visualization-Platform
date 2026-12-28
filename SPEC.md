@@ -59,13 +59,16 @@ Guest use means everything except class mode (section 12), and it is permanent.
     ├── main.tsx                  # bootstraps router
     ├── app/                      # pages
     │   ├── App.tsx               # routes
-    │   ├── Gallery.tsx           # teacher home: visualizations by topic and subtopic, with search
+    │   ├── site/                 # the bar and the layout that Learn, Practice and Play share
+    │   ├── Gallery.tsx           # Learn and Practice: activities by topic and subtopic
+    │   ├── practice/             # one practice set, for guests
+    │   ├── PrivacyPage.tsx       # docs/PRIVACY.md in short
     │   └── Viewer.tsx            # renders one viz + controls + share
     ├── core/                     # framework code; visualizations depend on this, never the reverse
     │   ├── types.ts              # VisualizationModule, param schema types
     │   ├── defineVisualization.ts
     │   ├── registry.ts           # auto-discovers src/visualizations/*/{meta.ts,index.tsx,thumbnail.tsx}
-    │   ├── topics.ts             # the home page's topics and subtopics, in order
+    │   ├── topics.ts             # topics and subtopics, in order
     │   ├── params.ts             # defaults, validation, coercion
     │   ├── share.ts              # encode/decode share links (+ unlock code)
     │   ├── expression.ts         # mathjs wrapper for teacher-typed functions
@@ -124,7 +127,7 @@ export default defineVisualization({
 });
 ```
 
-`thumbnail.tsx` draws the activity's picture on the home page, as a function of time:
+`thumbnail.tsx` draws the activity's picture for its card, as a function of time:
 
 ```tsx
 // thumbnail.tsx
@@ -151,11 +154,17 @@ Rules:
 
 | Route | Purpose |
 |---|---|
-| `#/` | Gallery: every registered visualization, grouped by topic and subtopic, with search |
+| `#/` | Learn: every registered visualization, grouped by topic and subtopic, with search |
+| `#/practice` | Practice: the same list, only of activities with a `practice.ts` |
+| `#/practice/:id` | One activity's practice sets, for guests. `?mode=…&level=…` starts from those choices |
+| `#/play` | Play: the code box, then every game. [More below](#11-multiplayer-games) |
+| `#/privacy` | What is and isn't kept, for families |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
 
-**Coming:** `#/` becomes Learn, with new `#/practice` and `#/practice/:id`, and `#/play` becomes the Play section with the code box on top. Every address above and every shared link must keep working.
+**The bar** (site name, Learn, Practice, Play, and sign-in where class mode is on) is in the same place on every section, activity and practice set. On a phone the three sections move to the bottom, and activities leave the bar out for room: "← Learn" leads back, and sign-in is under Options. Pages opened from a share link have no bar.
+
+**The three sections share one choice of topic and search**, kept while the page is open. "← Learn" and "← Practice" go back to the same place in the list.
 
 **Share state** `s` = `lz-string.compressToEncodedURIComponent(JSON.stringify(payload))`, where:
 
@@ -240,7 +249,9 @@ A teacher hosts a game from their browser and students join with a room code. Gu
 | Route | Purpose |
 |---|---|
 | `#/host`, `#/host/:gameId` | Teacher: pick a game, lobby, projector |
-| `#/play`, `#/play/:code` | Student |
+| `#/play` | The Play page: join with a code, or choose a game to host or play alone |
+| `#/play/:code` | Student |
+| `#/solo/:gameId` | One person against bots, with no server |
 
 ### Folder boundaries (checked by `npm test`)
 | Folder | May import |
@@ -262,6 +273,7 @@ Optional sign-in for assignments, saved results and mastery. The plan and its ph
 Tests check that:
 - links made on 2026-12-25 open with the same settings (`src/core/frozenLinks.test.ts`);
 - guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
+- a guest's practice set sends and stores nothing, and says so from start to finish (`e2e/sections.spec.ts`);
 - standalone files contain none of it, and open offline;
 - activities added later open for guests too: the tests find them by themselves.
 
@@ -299,7 +311,7 @@ Tests check that:
 Guide: `docs/PRACTICE.md`.
 - An activity's `practice.ts` makes problems from a seed and checks answers. It is plain code, so the browser and the server run the same file.
 - **The checker decides correctness, from the student's response.** The page never sends a score. `SetPlayer` is given the checker, and the server checks homework again.
-- `src/core/practice/` holds the types, the skill catalogue and a set's progress. `src/classroom/practice/` holds the player.
+- `src/core/practice/` holds the types, the skill catalogue and a set's progress. `src/components/practice/` holds the player, which homework and guests share.
 - `server/practiceList.ts` is written by `npm run practice:list`, because the Worker's bundle can't find files by itself.
 - An activity can offer **modes**: different ways to work on the same levels, given separately. Solving Equations and Solving Inequalities have four: Explore, Spot the mistake, Avoid the mistake, Shortest path.
 - Both share `core/solving/` and `components/solving/`. The wrong steps live in `core/solving/slips.ts`, apart from `core/algebra`, which only ever makes correct moves. Every wrong step is checked to change the answer, so none is accidentally right.

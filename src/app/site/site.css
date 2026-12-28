@@ -1,0 +1,249 @@
+/* What every page shares: the bar at the top, and the links at the bottom. */
+.site-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.site-page > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+.viewer-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh;
+}
+.viewer-page > :not(.site-bar) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.site-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 1.6rem;
+  flex: none;
+  min-height: 46px;
+  padding: 0 1.2rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+}
+.site-page > .site-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.site-bar a {
+  color: var(--fg);
+}
+.site-bar a:hover {
+  text-decoration: none;
+  color: var(--blue);
+}
+.site-bar a:focus-visible,
+.site-footer a:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.site-bar .site-name {
+  font-family: var(--font-title, inherit);
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.site-nav {
+  display: flex;
+  align-self: stretch;
+}
+.site-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.9rem;
+  border-block: 3px solid transparent;
+}
+.site-nav a[aria-current] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.site-nav svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-sign-in {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+}
+.site-sign-in a {
+  padding: 0.2em 0.8em;
+  border: 1px solid var(--border);
+  border-radius: var(--r-s, 6px);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.site-sign-in a:hover {
+  border-color: var(--blue);
+}
+
+.site-footer {
+  flex: none;
+  padding: 1rem 1.2rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.site-footer a {
+  color: var(--fg-dim);
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+}
+
+/* An activity needs the whole of a small screen, so the bar is only on the lists. "← Learn" leads back to it. */
+@media (max-width: 800px), (max-height: 500px) {
+  .viewer-page > .site-bar {
+    display: none;
+  }
+}
+/* On a phone, Learn, Practice and Play are at the bottom, under your thumb. */
+@media (max-width: 600px) {
+  .site-page {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+  .site-bar {
+    padding: 0 0.75rem;
+  }
+  .site-sign-in a {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 0.7em;
+  }
+  .site-sign-in span {
+    display: none;
+  }
+  .site-nav {
+    position: fixed;
+    z-index: 10;
+    inset: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+  .site-nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 57px;
+    padding: 0;
+    border-block-width: 0;
+    border-top: 3px solid transparent;
+    font-size: 0.85rem;
+  }
+  .site-nav a[aria-current] {
+    border-top-color: var(--blue);
+  }
+  .site-nav svg {
+    display: block;
+  }
+}
+/* On a phone on its side there isn't the height for a bar that stays. */
+@media (max-height: 500px) {
+  .site-page > .site-bar {
+    position: static;
+  }
+}
+
+/* ---- The code box at the top of the Play page ---- */
+.join-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  width: 24rem;
+  max-width: 100%;
+  margin-top: 1rem;
+  padding: 0.9rem 1.2rem;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l, 10px);
+}
+.home .join-box h2 {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.3rem;
+}
+.join-box label {
+  flex-basis: 100%;
+  color: var(--fg-dim);
+}
+.mp-touch.join-box .mp-code-input {
+  width: 5.6em;
+  font-size: 1.7rem;
+}
+.join-box .control-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.join-box .mp-big {
+  font-size: 1.1rem;
+}
+
+/* ---- A page of words ---- */
+.reading {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  line-height: 1.5;
+}
+.reading :is(h1, h2) {
+  font-weight: normal;
+}
+.reading h2 {
+  margin: 1.6rem 0 0.4rem;
+  font-size: 1.3rem;
+  color: var(--blue);
+}
+.reading ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.reading li {
+  margin-bottom: 0.4rem;
+}
+
+/* ---- Around an activity ---- */
+.app-practice {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .app-practice span {
+    display: none;
+  }
+}
+.panel-foot {
+  margin-top: auto;
+  font-size: 0.85rem;
+}
+.panel-foot > a {
+  color: var(--fg-dim);
+}
+.panel-foot .site-sign-in {
+  display: none;
+  margin: 0 0 0.8rem;
+}
+@media (max-width: 800px), (max-height: 500px) {
+  .panel-foot .site-sign-in {
+    display: flex;
+  }
+}

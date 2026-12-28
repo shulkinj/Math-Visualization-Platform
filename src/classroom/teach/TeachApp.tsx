@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, Route, Routes, useSearchParams } from "react-router";
+import { SiteFooter } from "../../components/SiteFooter";
 import type { Workspace } from "../../core/classApi";
 import { getWorkspace, signOut, type Problem } from "../api";
 import { RosterContext, useRosterStore } from "../roster/useRoster";
@@ -94,6 +95,7 @@ export function TeachApp() {
           </button>
         )}
         <Link to="/">See all activities</Link>
+        <SiteFooter />
       </div>
     );
   }
@@ -136,6 +138,7 @@ export function TeachApp() {
             </Route>
           </Routes>
         </main>
+        <SiteFooter />
       </div>
     </RosterContext>
   );

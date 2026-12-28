@@ -1,5 +1,5 @@
 /* The home page: topics, then subtopics, then activities. All three line up on one grid of columns. */
-.gallery.home { max-width: 1240px; }
+.gallery.home { max-width: 1240px; padding-top: 0.5rem; }
 
 /* ---- Choosing a topic, and searching ---- */
 .home-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 1.5rem; }
@@ -51,3 +51,9 @@
   .activity p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .home-bar input { flex-basis: 100%; font-size: 16px; }
 }
+
+/* ---- What a practice set or a game adds to its card ---- */
+.section-intro.hint { font-size: 1rem; }
+.activity-words { display: flex; flex-direction: column; flex: 1; }
+.activity-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin-top: auto; padding-top: 0.7rem; font-size: 0.85rem; color: var(--fg-dim); }
+.activity-go { padding: 0.25em 1em; border: 1px solid var(--blue); border-radius: var(--r-s, 6px); color: var(--blue); white-space: nowrap; }

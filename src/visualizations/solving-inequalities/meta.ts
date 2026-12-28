@@ -9,5 +9,5 @@ export default defineMeta({
   subtopic: "Inequalities",
   tags: ["inequalities", "inverse operations", "number line", "like terms", "distributing"],
   renderer: "2d",
-  practice: true,
+  practice: { levels: 8, ways: 4 },
 });

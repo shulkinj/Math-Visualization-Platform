@@ -4,6 +4,7 @@ export default defineGameMeta({
   id: "slope-snipers",
   title: "Slope Snipers",
   blurb: "Aim one straight line from your base with rise and run. Hit targets nobody else hits.",
+  subject: "Algebra",
   topic: "Linear Functions",
   minPlayers: 2,
   maxPlayersPerPod: 6,

@@ -1,16 +1,21 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
-import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { NotFound, STANDALONE_ID } from "./common";
-import { Gallery } from "./Gallery";
+import { LearnPage, PracticePage } from "./Gallery";
 import { Viewer } from "./Viewer";
 
 // Classroom games need a server, so standalone exports leave them out. The build replaces the variable with
 // the id, which removes these imports and everything behind them (scripts/standalone.test.ts checks).
 const HostApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./host/HostApp"));
 const PlayApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayApp"));
+const PlayPage = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./play/PlayPage"));
 // Class mode needs a server too. Nothing else on the site loads it or knows about it.
 const ClassroomApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("../classroom/ClassroomApp"));
 const SoloApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./solo/SoloApp"));
+
+// The rest of the site around the activities. A standalone file has only its one activity.
+const PracticeSet = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./practice/PracticeSet"));
+const PrivacyPage = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./PrivacyPage"));
 
 // Pages for trying out a game's animations on their own. Development only: the build drops them.
 const labs: Record<string, () => Promise<{ default: ComponentType }>> = import.meta.env.DEV
@@ -21,7 +26,7 @@ const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("
 // For trying practice sets without accounts. Development only, like the labs above.
 const PracticeLab = import.meta.env.DEV ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
 
-// The math animation behind the home page. An exported activity has no home page, so it leaves this out.
+// The math animation behind Learn, Practice and Play. An exported activity has none of them, so it leaves this out.
 const Sky = !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
 
 const loading = <div className="center-message hint">Loading…</div>;
@@ -31,7 +36,8 @@ export function App() {
     <HashRouter>
       <RoutedErrorBoundary>
         <Routes>
-          <Route path="/" element={STANDALONE_ID ? <Navigate to={`/v/${STANDALONE_ID}`} replace /> : <Gallery />} />
+          <Route path="/" element={STANDALONE_ID ? <Navigate to={`/v/${STANDALONE_ID}`} replace /> : <LearnPage />} />
+          {!STANDALONE_ID && <Route path="/practice" element={<PracticePage />} />}
           <Route path="/v/:id" element={<Viewer />} />
           {HostApp && (
             <Route
@@ -43,12 +49,32 @@ export function App() {
               }
             />
           )}
-          {PlayApp && (
+          {PracticeSet && (
+            <Route
+              path="/practice/:id"
+              element={
+                <Suspense fallback={loading}>
+                  <PracticeSet />
+                </Suspense>
+              }
+            />
+          )}
+          {PrivacyPage && (
+            <Route
+              path="/privacy"
+              element={
+                <Suspense fallback={loading}>
+                  <PrivacyPage />
+                </Suspense>
+              }
+            />
+          )}
+          {PlayApp && PlayPage && (
             <Route
               path="/play/:code?"
               element={
                 <Suspense fallback={loading}>
-                  <PlayApp />
+                  <PlayOrPage page={<PlayPage />} app={<PlayApp />} />
                 </Suspense>
               }
             />
@@ -108,12 +134,18 @@ export function App() {
   );
 }
 
+/** `#/play` lists the games. With a code, it's a student's place in one. */
+function PlayOrPage({ page, app }: { page: ReactNode; app: ReactNode }) {
+  return useParams().code ? app : page;
+}
+
 /** Resets the error screen when the user navigates somewhere else. */
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const at = pathname + search;
-  // Every page starts afresh at a new address, except in class mode, which would sign in and load names again.
-  const area = /^\/(class|teach)(?=\/|$)/.exec(pathname)?.[0];
+  // Every page starts afresh at a new address, except in class mode, which would sign in and load names again, and
+  // while choosing a practice set, which keeps the choices in its address.
+  const area = /^\/((class|teach)(?=\/|$)|practice\/.+)/.exec(pathname)?.[0];
   return (
     <ErrorBoundary key={area ?? at} at={at}>
       {children}

@@ -20,6 +20,10 @@ it("belongs to activities that exist", () => {
 it("is announced by each activity that has it, so teachers are offered it", () => {
   const announced = listVisualizations().filter((v) => v.practice);
   expect(announced.map((v) => v.id).sort()).toEqual(cases.map((c) => c.id).sort());
+  for (const { id, practice } of cases) {
+    const { levels, ways = 1 } = announced.find((v) => v.id === id)!.practice!;
+    expect({ id, levels, ways }).toEqual({ id, levels: practice.levels.length, ways: practice.modes?.length ?? 1 });
+  }
 });
 
 describe.each(cases)("practice for $id", ({ id, practice }) => {

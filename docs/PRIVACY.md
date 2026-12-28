@@ -1,16 +1,25 @@
 # Privacy
 
-A plain summary for teachers, families and school IT.
+A plain summary for teachers, families and school IT. The site has a shorter one at `#/privacy`, linked from every section. Change them together.
 
 - [Activities](#activities): no accounts, and nothing is sent anywhere
+- [Practice sets](#practice-sets): checked on your own device, and not saved
 - [Classroom games](#classroom-games): nicknames only
 - [Class mode](#class-mode): optional sign-in, not in use with real students yet
 
-Activities and games never use an account, even in a browser that is signed in to class mode. An automatic test checks this.
+Nothing about anyone is sold, used for ads or sent to an AI service, and we don't build profiles of visitors.
+
+Activities, practice sets on the Practice page and games never use an account, even in a browser that is signed in to class mode. An automatic test checks this.
 
 ## Activities
 
 Opening an activity or a link from a teacher sends nothing anywhere and sets no cookies. Links a teacher saves stay in the teacher's browser.
+
+## Practice sets
+
+Anyone can do a set on the Practice page. Answers are checked in the browser. They aren't sent anywhere or kept, so they're gone when the page closes. The page says so before the first problem, beside every problem and at the end.
+
+Homework in [class mode](#class-mode) is different: it is saved.
 
 ## Classroom games
 
@@ -67,4 +76,5 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 **Use, and deleting**
 
 - These are still student records, because the teacher can match them to students. They are used only for the class, never for ads, and never sent to an AI service.
+- To see what is kept about a student, or have it deleted, families ask the student's teacher or school.
 - The teacher can delete one student, a class or everything. A class is deleted by itself 60 days after its last day of school. Cloudflare keeps restorable copies for up to 7 days on its free plan and 30 on its paid one, so deleted data can last that much longer. If a copy is ever restored, students deleted since then are deleted again. To do that, a list of deleted random ids is kept for 45 days.

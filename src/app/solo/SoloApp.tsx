@@ -1,6 +1,7 @@
 import { use, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Controls } from "../../components/Controls";
+import { SiteFooter } from "../../components/SiteFooter";
 import { hashString } from "../../core/math";
 import { resolveParams } from "../../core/params";
 import type { ParamSchema } from "../../core/types";
@@ -37,6 +38,7 @@ export default function SoloApp() {
           ))}
         </div>
         <Home />
+        <SiteFooter />
       </div>
     );
   if (!getGameMeta(id)?.solo) return <NotFound message={`You can't play "${id}" alone.`} />;
@@ -117,6 +119,7 @@ function OneGame({ gameId }: { gameId: string }) {
         </details>
       </form>
       <Home />
+      <SiteFooter />
     </div>
   );
 }

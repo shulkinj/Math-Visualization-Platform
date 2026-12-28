@@ -4,6 +4,7 @@ export default defineGameMeta({
   id: "half-plane-land-grab",
   title: "Half-Plane Land Grab",
   blurb: "Fence off land with an inequality. When two fences overlap, the tighter one wins.",
+  subject: "Algebra",
   topic: "Linear Inequalities",
   // One student and some practice bots are enough to try it.
   minPlayers: 1,

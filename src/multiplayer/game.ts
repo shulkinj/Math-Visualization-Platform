@@ -1,5 +1,6 @@
 /** The contract every game in src/games/ fills in. See docs/MULTIPLAYER.md for a walkthrough. */
 import type { ComponentType } from "react";
+import type { TopicName } from "../core/topics";
 import type { ParamSchema, ParamValues } from "../core/types";
 
 export interface GameMeta {
@@ -7,6 +8,9 @@ export interface GameMeta {
   id: string;
   title: string;
   blurb: string;
+  /** Where it goes on the Play page, which has the same subjects as Learn and Practice (core/topics.ts). */
+  subject: TopicName;
+  /** What it's about, in a few words. */
   topic: string;
   minPlayers: number;
   /** The platform splits the class into pods of up to this many. Each pod plays its own copy of the game. */

@@ -6,7 +6,7 @@ import { hasPractice, loadPractice } from "../../core/practice/registry";
 import { listVisualizations } from "../../core/registry";
 import { decodeShare } from "../../core/share";
 import { assign, deleteAssignment, editAssignment, getClass, type AssignmentEdit, type Problem } from "../api";
-import { SetPlayer } from "../practice/SetPlayer";
+import { SetPlayer } from "../../components/practice/SetPlayer";
 import { useRoster } from "../roster/useRoster";
 import { boxDate, DAY, fromBox, useAction, useClassDetail, useTeach } from "./hooks";
 import { Alert, Sure, Waiting } from "./parts";

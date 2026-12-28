@@ -19,18 +19,18 @@ Exploring has no scores. Checked practice comes after, as a separate mode, and s
 3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
 4. In `thumbnail.tsx`, draw its [moving picture](#thumbnails). `npm test` fails without one.
 
-It then appears on the home page, open to everyone. Every param gets a control and is saved in share links. The full contract is in [the spec](../SPEC.md#5-the-visualization-module-contract).
+It then appears on Learn, open to everyone. With [practice](PRACTICE.md#make-an-activity-assignable), it's on the Practice page too. Every param gets a control and is saved in share links. The full contract is in [the spec](../SPEC.md#5-the-visualization-module-contract).
 
 **Helpers:** `C` and `ROLE` in `src/theme/colors.ts` for colors ([what each means](../SPEC.md)), `<Tex>` for math, and `useTween` with `smooth` in `src/core/animation.ts` for motion.
 
 ## Thumbnails
 
-A thumbnail plays once when it scrolls into view, and again under the mouse. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
+Every activity and every game has one, on its card. It plays once when it scrolls into view, and again under the mouse. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
 
 - Show what students do, in the activity's own colors. **Don't give away an answer.**
 - Keep to one idea and 5 seconds or less. It must be readable about 130 pixels wide, on a phone.
 - Make `t = 1` a good picture by itself. It rests there, and people with reduced motion see only that. Don't start blank.
-- Import only from `components/thumbnail`, `core/easing`, `core/defineVisualization` and `theme/colors`, because the home page loads every thumbnail at once.
+- Import only from `components/thumbnail`, `core/easing`, `core/defineVisualization` and `theme/colors`, because each list loads all of its thumbnails at once.
 
 ## Before it's done
 

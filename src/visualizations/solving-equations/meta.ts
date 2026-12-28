@@ -9,5 +9,5 @@ export default defineMeta({
   subtopic: "Equations",
   tags: ["equations", "inverse operations", "like terms", "distributing"],
   renderer: "2d",
-  practice: true,
+  practice: { levels: 6, ways: 4 },
 });

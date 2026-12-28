@@ -30,6 +30,7 @@ export const toyGame = defineGame({
     id: "toy",
     title: "Toy",
     blurb: "",
+    subject: "Arithmetic",
     topic: "Test",
     minPlayers: 2,
     maxPlayersPerPod: 4,

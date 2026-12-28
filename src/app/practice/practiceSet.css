@@ -1,0 +1,104 @@
+/* Choosing how to practice, before a set starts. */
+.practice-setup {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 2rem;
+}
+.practice-setup h1 {
+  font-weight: normal;
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+.practice-setup fieldset {
+  border: 0;
+  margin: 0 0 1.4rem;
+  padding: 0;
+  min-width: 0;
+}
+.practice-setup legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  color: var(--fg-dim);
+}
+.practice-ways,
+.practice-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.6rem;
+}
+.practice-setup button {
+  min-height: 44px;
+}
+.practice-ways button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 1rem;
+  text-align: left;
+}
+.practice-ways span {
+  color: var(--fg-dim);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.practice-levels button {
+  text-align: left;
+}
+.practice-levels strong {
+  display: inline-block;
+  min-width: 1.2em;
+  color: var(--blue);
+}
+.practice-setup button strong {
+  font-weight: 600;
+}
+.practice-setup button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--blue) 16%, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.practice-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+}
+.practice-start button {
+  font-size: 1.2rem;
+  padding: 0.5em 2em;
+}
+.practice-start p {
+  margin: 0;
+}
+.practice-setup button:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+.guest-note {
+  color: var(--fg-dim);
+  font-size: 0.9rem;
+}
+.guest-short {
+  display: none;
+}
+/* Two short lines above the problem on a phone, so the problem gets the room. */
+@media (max-width: 600px) {
+  .set-player .guest-long {
+    display: none;
+  }
+  .set-player .guest-short {
+    display: inline;
+  }
+  .viewer-page .set-player .app-header {
+    gap: 0.1rem 0.8rem;
+    padding: 0.3rem 0.75rem;
+  }
+  .viewer-page .set-player .app-header :is(a, h1, .set-count, .guest-note) {
+    font-size: 0.88rem;
+  }
+  .viewer-page .set-player .set-done .guest-note {
+    font-size: 1rem;
+  }
+}

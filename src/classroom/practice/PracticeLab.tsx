@@ -1,9 +1,10 @@
 import { Suspense, use, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import type { SetProgress } from "../../core/practice";
+import { checkHere, type SetProgress } from "../../core/practice";
 import { hasPractice, loadPractice } from "../../core/practice/registry";
 import { listVisualizations } from "../../core/registry";
-import { SetPlayer } from "./SetPlayer";
+import { SetPlayer } from "../../components/practice/SetPlayer";
+import "./practice.css";
 
 const loading = <div className="center-message hint">Loading…</div>;
 
@@ -104,12 +105,7 @@ function Lab({ id }: { id: string }) {
           practice={practice}
           problems={problems}
           onProgress={setProgress}
-          check={async (index, raw) => {
-            // Through JSON and back, as if it had been sent to the server.
-            const response = practice.parseResponse(JSON.parse(JSON.stringify(raw)));
-            if (response === null) throw new Error("The activity sent something that isn't a response");
-            return practice.check(problems[index], response);
-          }}
+          check={async (index, raw) => checkHere(practice, problems[index], raw)}
         >
           <button className="primary" onClick={() => change({ seed: seed + 1 })}>
             New practice set

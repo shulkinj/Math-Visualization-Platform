@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Route, Routes } from "react-router";
+import { SiteFooter } from "../../components/SiteFooter";
 import type { StudentAssignment, StudentHome } from "../../core/classApi";
 import { getHome, sendDeeds, signOut, type Problem } from "../api";
 import { tellOtherTabs, useSession } from "../useSession";
@@ -200,6 +201,7 @@ function Home({
           </>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

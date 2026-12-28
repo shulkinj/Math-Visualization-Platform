@@ -4,6 +4,7 @@ export default defineGameMeta({
   id: "fake-equivalents",
   title: "Fake Equivalents",
   blurb: "Write a fake that looks equal but isn't. Fool your friends, then find the one that's true.",
+  subject: "Algebra",
   topic: "Expressions",
   // One student and some practice bots are enough to try it. The lobby suggests three or more.
   minPlayers: 1,

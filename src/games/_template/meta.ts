@@ -4,6 +4,7 @@ export default defineGameMeta({
   id: "_template", // change to your folder's name
   title: "Factor Grab",
   blurb: "Pick a factor nobody else will pick.",
+  subject: "Arithmetic",
   topic: "Number",
   minPlayers: 2,
   maxPlayersPerPod: 6,

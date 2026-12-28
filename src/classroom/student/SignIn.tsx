@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { SiteFooter } from "../../components/SiteFooter";
 import { readCardCode, showCardCode } from "../../core/cardCode";
 import { signInWithCard } from "../api";
 import { tellOtherTabs } from "../useSession";
@@ -21,6 +22,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       <CardForm scanned={scanned} onSignedIn={onSignedIn} />
       <p className="hint class-detail">The code is on the card your teacher gave you. Lost it? Ask for a new one.</p>
       <Link to="/">See all activities</Link>
+      <SiteFooter />
     </div>
   );
 }

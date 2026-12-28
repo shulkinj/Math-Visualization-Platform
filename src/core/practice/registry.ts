@@ -1,8 +1,8 @@
 import type { AnyPractice } from "./types";
 
 /*
- * Finds every activity's practice.ts by itself, like core/registry does for activities. Only class mode's pages load
- * this. The Worker's bundle has no import.meta.glob, so the server uses server/practiceList.ts instead.
+ * Finds every activity's practice.ts by itself, like core/registry does for activities. Only pages that
+ * show practice sets load this. The Worker's bundle has no import.meta.glob, so the server uses server/practiceList.ts instead.
  */
 const files = import.meta.glob<AnyPractice>(["../../visualizations/*/practice.ts", "!../../visualizations/_*/**"], {
   import: "default",

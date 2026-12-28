@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { StudentSet } from "../../core/classApi";
-import { applyAnswer, applyHints, type AnyPractice, type SetProgress } from "../../core/practice";
+import { applyAnswer, applyHints, checkHere, type AnyPractice, type SetProgress } from "../../core/practice";
 import { loadPractice } from "../../core/practice/registry";
 import { getHome, openSet, type Problem } from "../api";
-import { SetPlayer } from "../practice/SetPlayer";
+import { SetPlayer } from "../../components/practice/SetPlayer";
 import type { Outbox, Waiting } from "./outbox";
 import { Saving } from "./Saving";
 import { CardForm } from "./SignIn";
@@ -15,13 +15,6 @@ interface Loaded {
   set: StudentSet;
   practice: AnyPractice;
   start: SetProgress;
-}
-
-/** Checks an answer the way the server will, after the same trip through JSON. */
-function checkHere(practice: AnyPractice, problem: unknown, raw: unknown) {
-  const response: unknown = practice.parseResponse(JSON.parse(JSON.stringify(raw)));
-  if (response === null) throw new Error("The activity sent something that isn't a response");
-  return practice.check(problem, response);
 }
 
 /** Where the student is: what the server has, then anything still waiting to be sent. */

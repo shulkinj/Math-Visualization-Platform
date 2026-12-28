@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, use, type ReactNode } from "react";
-import { TallStage } from "../../components/Stage";
+import { TallStage } from "../Stage";
 import { resolveParams } from "../../core/params";
 import {
   firstOpen,
@@ -20,7 +20,7 @@ import {
 } from "../../core/practice";
 import { loadVisualization } from "../../core/registry";
 import type { ParamSchema, ParamValues } from "../../core/types";
-import "./practice.css";
+import "./setPlayer.css";
 
 export interface SetPlayerProps {
   /** The activity's id. */

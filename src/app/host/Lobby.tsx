@@ -8,6 +8,7 @@ import { splitIntoPods } from "../../multiplayer/pods";
 import { getGameMeta, loadGame } from "../../multiplayer/registry";
 import { randomId } from "../../multiplayer/protocol";
 import { SoloGame } from "../../multiplayer/soloGame";
+import { SiteFooter } from "../../components/SiteFooter";
 import { Playing } from "../solo/Playing";
 import { useSession } from "../useSession";
 import { useHostStore } from "./hostStore";
@@ -106,8 +107,9 @@ export function SetUp({ gameId, top }: { gameId: string; top: ReactNode }) {
         )}
       </div>
       <p>
-        <Link to="/host">Choose another game</Link>
+        <Link to="/play">All games</Link>
       </p>
+      <SiteFooter />
     </div>
   );
 }

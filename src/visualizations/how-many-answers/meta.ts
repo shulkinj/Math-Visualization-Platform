@@ -9,5 +9,5 @@ export default defineMeta({
   subtopic: "Order of operations",
   tags: ["order of operations", "parentheses", "exponents", "puzzle"],
   renderer: "2d",
-  practice: true,
+  practice: { levels: 6, ways: 2 },
 });

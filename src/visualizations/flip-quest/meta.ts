@@ -9,5 +9,5 @@ export default defineMeta({
   subtopic: "Inequalities",
   tags: ["inequalities", "negative numbers", "number line", "puzzle"],
   renderer: "2d",
-  practice: true,
+  practice: { levels: 3 },
 });
