@@ -1,0 +1,358 @@
+/* Crossed Facts: the board on one side, and what to do on the other. On an upright phone, one above the other. */
+.cf-root {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: "board ask" auto "board side" auto / auto minmax(0, 25em);
+  align-content: safe center;
+  justify-content: safe center;
+  gap: 0.8em 1.8em;
+  padding: 12px;
+  overflow: hidden auto;
+}
+.stage.tall .cf-root {
+  grid-template: "ask" auto "board" auto "side" auto / minmax(0, 1fr);
+}
+.cf-ask {
+  grid-area: ask;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.cf-side {
+  grid-area: side;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7em;
+}
+/* With no question above it, it takes the whole height. */
+.cf-root:not(:has(.cf-ask)) .cf-side {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.stage.tall .cf-root:not(:has(.cf-ask)) .cf-side {
+  grid-row: side;
+}
+.cf-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.cf-side button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cf-side button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cf-side button[aria-pressed="true"]:not(.right, .wrong) {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.cf-question {
+  font-size: 1.15em;
+}
+.cf-dim {
+  color: var(--fg-dim);
+}
+.cf-row,
+.cf-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+.cf-result {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+.cf-found {
+  color: var(--fg);
+  font-family: var(--font-math);
+  white-space: nowrap;
+}
+
+/* ---- the board: 1em is one square wide ---- */
+.cf-board {
+  grid-area: board;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1em;
+  max-width: 100%;
+}
+.cf-board.one {
+  width: 27em;
+}
+/* Room for what's said, so nothing jumps. */
+.cf-board.one .cf-result {
+  min-height: 11.5em;
+}
+.cf-grid {
+  display: grid;
+  margin: 8px 12px;
+}
+.cf-fact {
+  display: contents;
+}
+.cf-track {
+  margin: -0.07em;
+  border-radius: 0.26em;
+  background: color-mix(in srgb, var(--track) 14%, transparent);
+  pointer-events: none;
+}
+.cf-track.across {
+  --track: var(--cyan);
+}
+.cf-track.down {
+  --track: var(--lilac);
+}
+.cf-track.lit {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--track) 55%, transparent);
+}
+.cf-track.right {
+  box-shadow: 0 0 0 2px var(--green);
+}
+.cf-track.wrong {
+  outline: 2px dashed var(--red);
+  box-shadow: none;
+}
+.cf-sign {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-math);
+  line-height: 1;
+}
+.cf-sign > span {
+  font-size: 0.42em;
+}
+.cf-square {
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--fg) 60%, transparent);
+  border-radius: 0.2em;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-math);
+  font-size: 1em;
+  line-height: 1;
+}
+/* Already there, so it isn't a button. */
+.cf-square.given {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--fg) 20%, var(--bg));
+}
+.cf-square.empty {
+  border-style: dashed;
+}
+.cf-square.chosen {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 5px var(--cyan);
+}
+.cf-square[aria-disabled="true"] {
+  cursor: default;
+}
+.cf-n {
+  font-size: 0.44em;
+}
+.cf-n.long {
+  font-size: 0.38em;
+}
+.cf-n.longer {
+  font-size: 0.3em;
+}
+/* On a corner, because another fact can go on from the same square. */
+.cf-mark {
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 0.38em;
+  height: 0.38em;
+  margin: -0.19em;
+  border-radius: 50%;
+  background: var(--green);
+}
+.cf-mark.down {
+  align-self: end;
+  justify-self: start;
+}
+.cf-mark.wrong {
+  background: var(--red);
+}
+.cf-mark::before {
+  content: "";
+  width: 0.26em;
+  height: 0.26em;
+  background: var(--bg);
+  mask: var(--i-tick) center / contain no-repeat;
+}
+.cf-mark.wrong::before {
+  mask-image: var(--i-cross);
+}
+.cf-tray .pz-tray {
+  gap: 0.4em;
+}
+.cf-tray .pz-piece {
+  min-width: 48px;
+  min-height: 48px;
+  padding-inline: 0.3em;
+}
+
+/* ---- the bars ---- */
+.cf-split {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cf-bars {
+  display: flex;
+}
+.cf-bar {
+  --tone: var(--yellow);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  height: 2.3em;
+  padding: 0;
+  border: 2px solid var(--tone);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 28%, var(--bg));
+  color: var(--fg);
+  font-family: var(--font-math);
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+.cf-bar.one,
+.cf-slot.one {
+  --tone: var(--cyan);
+}
+.cf-bar.two,
+.cf-slot.two {
+  --tone: var(--lilac);
+}
+.cf-bar.covered {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fg) 12%, var(--bg)) 0 8px,
+    color-mix(in srgb, var(--fg) 22%, var(--bg)) 8px 16px
+  );
+}
+.cf-lengths {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+}
+.cf-lengths .cf-bar {
+  position: relative;
+  min-width: 48px;
+  height: 44px;
+  cursor: grab;
+  touch-action: none;
+}
+.cf-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  font-family: var(--font-math);
+}
+.cf-slot {
+  --tone: var(--yellow);
+  width: 56px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid var(--tone);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 28%, var(--bg));
+  color: var(--fg);
+  font-family: var(--font-math);
+  font-size: 1.4em;
+}
+.cf-slot.empty {
+  border: 2px dashed color-mix(in srgb, var(--fg) 60%, transparent);
+  background: var(--bg);
+}
+.cf-slot.chosen {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 5px var(--cyan);
+}
+.cf-equals {
+  font-size: 1.5em;
+}
+.cf-signs {
+  display: flex;
+  gap: 4px;
+}
+.cf-signs button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-family: var(--font-math);
+  font-size: 1.3em;
+}
+.cf-signs button[aria-pressed="true"] {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+.cf-test {
+  position: relative;
+  align-self: stretch;
+  height: 5.2em;
+}
+.cf-test .cf-bar {
+  position: absolute;
+  top: 0;
+}
+.cf-test .cf-bar.low {
+  top: calc(2.3em + 4px);
+}
+/* Taken off the end of the bar above it. */
+.cf-test .cf-bar.away {
+  height: 1.5em;
+  top: 0.8em;
+  justify-items: end;
+  padding-right: 0.4em;
+  /* Keeps the stripes off the number. */
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 3px var(--bg),
+    0 0 5px var(--bg),
+    0 0 5px var(--bg);
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--tone) 45%, var(--bg)) 0 6px,
+    var(--bg) 6px 12px
+  );
+}
+.cf-end {
+  position: absolute;
+  top: -0.3em;
+  bottom: -0.1em;
+  border-left: 3px solid var(--green);
+}
+.cf-end.off {
+  border-left: 3px dashed var(--red);
+}

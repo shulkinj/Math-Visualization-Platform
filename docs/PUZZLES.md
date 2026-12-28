@@ -10,7 +10,7 @@ The rules for the number puzzles: small puzzles where students reason their way 
 - [Shared code](#shared-code)
 - [Before it's done](#before-its-done)
 
-Seven are planned: `odd-sum-out`, `signs-wanted`, `crossed-facts`, `target-rings`, `common-ground`, `knight-errands` and `go-the-distance`. `knight-errands` and `signs-wanted` are built. Copy the first for a board, and the second for numbers. How far each has got is in [the roadmap](ROADMAP.md#new-activities).
+Seven are planned: `odd-sum-out`, `signs-wanted`, `crossed-facts`, `target-rings`, `common-ground`, `knight-errands` and `go-the-distance`. `knight-errands`, `signs-wanted` and `crossed-facts` are built. Copy the first for a board, the second for signs and the third for numbers. How far each has got is in [the roadmap](ROADMAP.md#new-activities).
 
 ## The Learn page
 

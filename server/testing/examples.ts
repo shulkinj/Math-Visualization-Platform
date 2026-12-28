@@ -1,4 +1,5 @@
 import type { PracticeExamples } from "../../src/core/practice";
+import crossedFacts from "../../src/visualizations/crossed-facts/practice.examples";
 import flipQuest from "../../src/visualizations/flip-quest/practice.examples";
 import fractions from "../../src/visualizations/fractions-explorer/practice.examples";
 import howMany from "../../src/visualizations/how-many-answers/practice.examples";
@@ -10,6 +11,7 @@ import inequalities from "../../src/visualizations/solving-inequalities/practice
 /** Right and wrong answers to every kind of problem, for made-up students. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const practiceExamples: Record<string, PracticeExamples<any, any>> = {
+  "crossed-facts": crossedFacts,
   "flip-quest": flipQuest,
   "fractions-explorer": fractions,
   "how-many-answers": howMany,
