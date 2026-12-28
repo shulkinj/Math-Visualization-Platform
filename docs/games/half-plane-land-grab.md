@@ -125,7 +125,7 @@ Add `--rounds 6`, `--spice hot`, `--seed 7`, `--skill sharp` or `--games 40`.
 
 ### Left for later
 
-These are in the [roadmap](../../SPEC.md#9-roadmap). Each has one place to start:
+For version 2, after students have played this one ([roadmap](../ROADMAP.md#games)). Each has one place to start:
 
 - **Taking owned land:** `resolveRound` decides who gets a point, and today it only looks at free ones.
 - **Income or harvests each round:** `award` in `rules.ts` is where scores change.

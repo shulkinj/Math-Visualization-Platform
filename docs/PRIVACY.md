@@ -59,6 +59,11 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 - Names show only while the teacher is signed in. Signing out hides them, but doesn't remove them from the computer. A button does that.
 - Spreadsheets are made on the teacher's computer. With names in them they are student records, for the teacher to keep safe and delete.
 
+**Planned, not built yet**
+
+- When a student is signed in, activity and practice pages will ask our server for that student's own homework and progress. They won't report which activities a student looks at. If nobody is signed in, they still send nothing.
+- Before real students sign in, the rest of the privacy list in [the launch list](CLASS_MODE_LAUNCH.md) will be done.
+
 **Use, and deleting**
 
 - These are still student records, because the teacher can match them to students. They are used only for the class, never for ads, and never sent to an AI service.

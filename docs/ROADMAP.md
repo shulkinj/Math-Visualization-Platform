@@ -1,0 +1,81 @@
+# Roadmap
+
+_Updated 2026-12-28_
+
+- [Goals](#goals)
+- [Now](#now)
+- [Next](#next)
+- [New activities](#new-activities)
+- [Games](#games)
+- [Later](#later)
+
+## Goals
+
+1. **Teach with it in 2027.** Use it heavily in one teacher's classes, with a few others trying it.
+2. **Cover every Michigan high school math standard.** Algebra 1, then Geometry, then Algebra 2. Games are for fun days and don't count toward this.
+3. **Show what each student has mastered.** Optional sign-in, checked practice, and results that fit a gradebook.
+4. **Keep guest use free of logins, for good.**
+5. **Share it more widely later.** Other teachers first, then possibly districts.
+
+## Now
+
+Each is being built on its own branch.
+
+- [ ] **A look of its own.** The Moonrise design replaces the 3Blue1Brown style: smart, welcoming, whimsical, not childish. It should be obvious what to do and what's right.
+- [ ] **Three sections: Learn, Practice, Play.** One top bar and layout. Learn opens first. Every link already shared keeps working.
+- [ ] **Open practice.** Anyone can do a practice set. It says clearly that a visitor's work isn't saved, and nothing is sent.
+- [ ] **A 3D engine** for games and activities, with a 2D fallback for computers that can't show it.
+
+## Next
+
+**Practice sets,** in this order. Each has levels on one idea, and ends with Spot the mistake.
+
+- [ ] **Tile Rectangles:** a quadratic is a rectangle, and its factors are the sides
+- [ ] **Ways Back:** every number except 0 has a move that undoes it
+- [ ] **How Do You See It?:** one pattern, many equal rules. Needs a pattern maker first
+
+**Class mode,** tested with made-up students until [the launch list](CLASS_MODE_LAUNCH.md) is done.
+
+- [ ] **Signed in everywhere:** My work, My classes, and progress on cards. The server never learns what a student browses
+- [ ] **Assign anything, to anyone:** a class, a few students, or one who was absent, including activities with no practice set
+- [ ] **Nothing gets lost:** receipts for saved work, and a way to add a set finished before signing in
+- [ ] **Phase 3, mastery:** skill levels, rechecks a few weeks later, a class grid and a reteach list
+- [ ] **Phase 4, collectibles** students earn, which a teacher can turn off
+
+## New activities
+
+Algebra 1 first, in this order. Standards are proposals until the teacher confirms them.
+
+| Topic | Activities, first one first | Standards |
+|---|---|---|
+| Order of operations | How Many Answers? _(live)_, The Best Agreement | A-SSE.1, A-SSE.2 |
+| Quadratics | The Missing Corner, Two Numbers That Add to 10 | A-REI.4, A-SSE.3, F-IF.8 |
+| Lines and slope | Which Is Steeper?, Which Points Obey?, How Deep Was It at First? | A-REI.10, A-CED.2, F-LE.5 |
+| Systems | Two Clues, When Are They Equal? | A-REI.5, 6, 10, 11 |
+| Functions | Mystery Machine, Move the Picture | F-IF.1, 2, 5, F-BF.3 |
+| Growth | Can You Stay Ahead?, What Comes Between? | F-IF.3, F-LE.1, 3, F-BF.2 |
+
+- **Inequalities, alongside these:** Inequality Shading, Guess My Club, Make a Club, Feasible Region (A-REI.12). They can reuse Half-Plane Land Grab's shading. Slope Fan goes with Which Is Steeper?
+- **Then, to finish Algebra 1:** data (the largest gap), units, and rearranging formulas.
+- **Geometry:** moving figures, proof, constructions, similarity, right triangles, circles, solids, probability.
+- **Algebra 2:** polynomials, rational and radical expressions, complex numbers, logarithms, trigonometry, statistics, vectors and matrices.
+
+## Games
+
+| Order | Game | Notes |
+|---|---|---|
+| 1 | Block Party | The first 3D game, on the new engine |
+| 2 | Life Wars, The Hidden Rule | The cheapest to build |
+| 3 | Fake Equivalents, round two | After students have played the first |
+| 4 | Sealed Programs, Mirror Maze | Reuse Block Party's moves and the 3D engine |
+| 5 | Branch Cutters, Sudoku Steal, Minesweeper Standoff, Cops and Robber | Logic games |
+| 6 | Half-Plane Land Grab, version 2 | After students have played the first. [Where to start](games/half-plane-land-grab.md#left-for-later) |
+
+## Later
+
+- **Teaching tools:** a QR code in the Share panel, a presenter mode, step-by-step walk-throughs, saved presets, and one command to start a new activity.
+- **A growing site:** a course filter when Geometry starts, and search by standard.
+- **School Google accounts,** and grades in Google Classroom. This waits for full-time classroom use. Class cards always work without it.
+- **Results kept only on a school computer,** if the school says no to online storage.
+- **Live class sync:** one activity across every student's device. Decide after class mode is settled.
+- **Before wider use:** an accessibility check (WCAG 2.1 AA), feedback from the first teachers, and Cloudflare's limits.

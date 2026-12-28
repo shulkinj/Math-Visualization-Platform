@@ -1,6 +1,6 @@
 # Math Visualization Platform — Code Spec
 
-_Status: v0.1 draft · 2026-12-20_
+_How the code is built, and the rules it keeps. What's next is in the [roadmap](docs/ROADMAP.md)._
 
 ## 1. Goals
 
@@ -84,9 +84,10 @@ Guest use means everything except class mode (section 12), and it is permanent.
         │   ├── meta.ts           # title, topic, subtopic, tags (loaded eagerly for the gallery)
         │   ├── thumbnail.tsx     # small moving picture for the gallery (loaded eagerly)
         │   └── index.tsx         # params + component (lazy-loaded when opened)
-        ├── linear-transformation/
-        └── function-explorer/
+        └── <id>/                 # 11 so far
 ```
+
+Also in `src/`: `games/` and `multiplayer/` (section 11), and `classroom/` (section 12). Beside it: `relay/` for games, `server/` for class mode, `e2e/` for browser tests, and `docs/`.
 
 ## 5. The visualization module contract
 
@@ -132,7 +133,7 @@ export default defineThumbnail({
 });
 ```
 
-It is **required**, and `src/app/gallery.test.tsx` checks every one. What makes a good one: [README](README.md#thumbnails).
+It is **required**, and `src/app/gallery.test.tsx` checks every one. What makes a good one: [Adding an activity](docs/ADDING_ACTIVITIES.md#thumbnails).
 
 Rules:
 - **Params are the only state that is shared.** Whatever is in `params` gets serialized into the share link, and nothing else does. Transient state such as animation progress stays inside the component.
@@ -140,7 +141,6 @@ Rules:
 - Modules import only from `core/`, `components/`, `theme/` and npm packages, **never from other visualizations**. This keeps them swappable.
 - Modules are **lazy-loaded**, so a heavy 3D module doesn't slow down a 2D one.
 - `id` is a stable URL contract. Don't rename a module after sharing it.
-
 - **Practice is optional.** A module may add `practice.ts` and accept a `practice` prop, so it can be given as a checked set (section 12). Without that prop it must behave exactly as it does for guests.
 
 ### Param types (v1)
@@ -153,6 +153,8 @@ Rules:
 | `#/` | Gallery: every registered visualization, grouped by topic and subtopic, with search |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
+
+**Coming:** `#/` becomes Learn, with new `#/practice` and `#/practice/:id`, and `#/play` becomes the Play section with the code box on top. Every address above and every shared link must keep working.
 
 **Share state** `s` = `lz-string.compressToEncodedURIComponent(JSON.stringify(payload))`, where:
 
@@ -191,22 +193,17 @@ type SharePayload = {
 | `npm run build` | Type-check and build the static site into `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run export -- <id>` | Single-file HTML for one visualization, written to `exports/` |
-| `npm run new -- <id>` | Copy `_template` into a new module _(v0.2)_ |
-| `npm test` | Vitest (core: params, share encoding) |
+| `npm test` | Folder boundaries and Vitest |
 | `npm run lint` | oxlint |
 | `npm run format` | Prettier |
 
+The rest are in the [README](README.md#run-it).
+
 ## 9. Roadmap
 
-- **v0.1 (this scaffold):** core contract, registry, auto Controls, share links with lock/hide, Manim theme, 2 sample modules, standalone export.
-- **v0.2:** unlock-code UI, `npm run new`, QR code in the Share panel (for projecting), presenter mode (full-screen, keyboard stepping through "scenes").
-- **v0.3:** 3D module support with a WebGL fallback, a scene/step timeline for narrated walk-throughs, and teacher "presets" saved to `localStorage`.
-- **Later (optional server, for visualizations):** short links (`/s/abc123`) and real access control, if ever needed.
+See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-- **Half-Plane Land Grab, later:** taking land that someone owns, income or harvests each round, walls and defenses, fog of war, and alliances. [Where each would start](docs/games/half-plane-land-grab.md#left-for-later).
-- **Planned modules that can reuse its pieces:** `inequality-shading` and `feasible-region`, both on `HalfPlaneLayer`.
-
-## 10. Acceptance criteria for v0.1
+## 10. What must always hold
 - `npm run build` succeeds with no type errors.
 - Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file, unless it needs a new subtopic.
 - A share link reproduces the exact params, and locked params can't be changed in student mode.
@@ -253,7 +250,7 @@ If a game needs something inside a visualization, move it to `core/` or `compone
 
 ## 12. Class mode
 
-Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets.
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets. It's off on the live site.
 
 ### Guest use is protected
 Tests check that:
@@ -261,6 +258,8 @@ Tests check that:
 - guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
 - standalone files contain none of it, and open offline;
 - activities added later open for guests too: the tests find them by themselves.
+
+**Coming:** when someone is signed in, activity and practice pages may ask the class server for that person's own homework and progress. Visitors still send nothing, and the tests above must change with it, not before.
 
 ### Parts
 | Part | Role |

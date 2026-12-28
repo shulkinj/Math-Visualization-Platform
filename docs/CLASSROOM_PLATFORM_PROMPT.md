@@ -8,6 +8,8 @@ Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 0 only.
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
+**Status, 2026-12-28:** Phases 0 to 2 are built and on staging. Phase 3 is the next phase. [The site plan](CLASS_MODE_DECISIONS.md#the-site-plan-2026-12-28) came later, and wins wherever the two disagree. The order of all work is in the [roadmap](ROADMAP.md).
+
 ---
 
 ## Your task
@@ -316,7 +318,7 @@ _Done when:_ guest tests pass, a test proves guest routes never call the server,
 **Phase 1: Practice engine, no accounts.** _Built 2026-12-25. Guide: `docs/PRACTICE.md`._ `definePractice`, the skill catalogue, the `practice` prop, a set player, and practice files for `flip-quest`, `fractions-explorer` and `solving-equations`. Try them through a development-only page.
 _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of the right difficulty; known wrong answers are marked wrong with the right mistake id; and the activities look unchanged to guests.
 
-**Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built 2026-12-26. Not yet published to staging._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
+**Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built and published to staging 2026-12-26._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
 **Phase 3: Mastery and reports.** Mastery function, rechecking, teacher views, student home, and the Skills and Common mistakes tabs.

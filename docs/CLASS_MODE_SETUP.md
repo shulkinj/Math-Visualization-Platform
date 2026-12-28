@@ -25,7 +25,7 @@ While changing code, keep that running and also run `npm run dev`. The page at `
 
 ## Make the private test site
 
-_Done on 2026-12-25. These steps are for making it again. To publish changes to it, only step 4 is needed. **Phase 2 also needs `CARD_KEY`, in step 6.**_
+_Done, and running Phase 2 since 2026-12-26. To publish changes, only step 4 is needed. The rest is for making it again._
 
 This makes a second copy of the site, called staging, that only you can open. It's free and doesn't touch the real site.
 

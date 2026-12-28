@@ -77,3 +77,7 @@ pattern, but compare `total` with `P.equal` before you say two groupings agree.
 - `usePainter(figures)`: the state behind the circling tools: selection, active color, circle, delete, undo, redo, clear, load.
   Selections in several figures are circled at once, as one group per figure. Circling the same dots again recolors them.
 - `KIND_COLORS`, `hexOf(kind)`: the color of each kind. `FIGURE_PAD`: the room `DotFigure` leaves around its dots.
+
+## Next
+
+A pattern maker: patterns from a seed, varying arms, rings, rectangles and extra dots, with at most 40 dots a figure. A [practice set](../../../docs/PRACTICE.md#sets-to-build-next) for How Do You See It? needs it, because only the patterns in `PATTERNS` exist today.
