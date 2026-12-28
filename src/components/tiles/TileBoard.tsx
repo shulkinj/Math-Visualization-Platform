@@ -19,6 +19,7 @@ import {
   type Tile,
   type TileSystem,
 } from "../../core/tiles";
+import { MANIM } from "../../theme/colors";
 import { AreaModelOverlay } from "./AreaModelOverlay";
 import { BOARD, trayLayout, UNIT } from "./boardLayout";
 import { Braces } from "./Braces";
@@ -548,7 +549,7 @@ export function TileBoard({
       <path
         d={`M${BUILD.x - 10},${BUILD.y + 30} L${BUILD.x - 10},${BUILD.y - 10} L${BUILD.x + 30},${BUILD.y - 10}`}
         fill="none"
-        stroke="#555"
+        stroke={MANIM.GREY_D}
         strokeWidth={2}
         pointerEvents="none"
       />
@@ -557,7 +558,7 @@ export function TileBoard({
           {...(upright
             ? { x1: 0, y1: BUILD.y + BUILD.h + 0.4 * UNIT, x2: VB.w, y2: BUILD.y + BUILD.h + 0.4 * UNIT }
             : { x1: TRAY.x - 0.6 * UNIT, y1: TRAY.y - 10, x2: TRAY.x - 0.6 * UNIT, y2: VB.h - 20 })}
-          stroke="#2a2a30"
+          stroke="var(--border)"
           strokeWidth={2}
         />
       )}

@@ -7,7 +7,7 @@
 .home-topics button { border-radius: 99px; }
 .home-topics button span { color: var(--fg-dim); font-size: 0.8em; margin-left: 0.15em; }
 .home-topics button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
-.home-bar input { flex: 0 1 260px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.4em 0.7em; }
+.home-bar input { flex: 0 1 260px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-s, 6px); padding: 0.4em 0.7em; }
 .home :is(button, input, a):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* ---- The grid. --s is how many columns something covers, never more than there are. ---- */
@@ -35,7 +35,7 @@
 .home h3 { margin: 1.1rem 0 0.6rem; font-weight: normal; font-size: 1rem; color: var(--fg-dim); }
 
 /* ---- One activity ---- */
-.activity { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; color: var(--fg); }
+.activity { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-l, 10px); color: var(--fg); }
 .activity:hover { border-color: var(--blue); text-decoration: none; }
 .activity-picture { aspect-ratio: 16 / 9; background: var(--bg); border-bottom: 1px solid var(--border); }
 .activity-picture svg { display: block; width: 100%; height: 100%; }

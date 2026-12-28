@@ -30,11 +30,11 @@
 }
 .practice button.right {
   border-color: var(--green);
-  background: rgba(131, 193, 103, 0.18);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
 }
 .practice button.wrong {
   border-color: var(--red);
-  background: rgba(252, 98, 85, 0.14);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .eqv-mark {
   flex: none;

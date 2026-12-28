@@ -1,6 +1,6 @@
 import { defineThumbnail } from "../../core/defineVisualization";
 import { during, lerp } from "../../core/easing";
-import { C, MANIM } from "../../theme/colors";
+import { C, MANIM, ROLE } from "../../theme/colors";
 
 const f = (x: number) => 0.2 * x ** 3 - x;
 const slope = (x: number) => 0.6 * x ** 2 - 1;
@@ -28,8 +28,8 @@ export default defineThumbnail({
           </g>
         ))}
         <polyline points={CURVE} fill="none" stroke={C.BLUE} strokeWidth={2.5} />
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={C.YELLOW} strokeWidth={1.8} />
-        <circle cx={px(x)} cy={py(f(x))} r={4} fill={C.YELLOW} />
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={ROLE.tangent} strokeWidth={1.8} />
+        <circle cx={px(x)} cy={py(f(x))} r={4} fill={ROLE.tangent} />
       </>
     );
   },

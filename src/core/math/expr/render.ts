@@ -1,3 +1,4 @@
+import { C } from "../../../theme/colors";
 /**
  * The one way expressions are written on screen, whoever wrote them, so the style never gives an author away.
  * It keeps the structure ("3x − 2 + 0" stays unsimplified) and adds parentheses only where leaving them out
@@ -20,7 +21,7 @@ const wrap = (r: Rendered): Rendered => ({
   tex: r.tex.includes("\\frac") ? `\\left(${r.tex}\\right)` : `(${r.tex})`,
 });
 const isSum = (e: Expr) => e.k === "add" || e.k === "sub" || e.k === "neg";
-const MARK = "#fc6255";
+const MARK = C.RED.toLowerCase();
 const mark = (tex: string) => `\\textcolor{${MARK}}{${tex}}`;
 
 export const render = (e: Expr): Rendered => draw(e, null);

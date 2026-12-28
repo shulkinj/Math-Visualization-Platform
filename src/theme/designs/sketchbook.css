@@ -1,0 +1,50 @@
+@import "@fontsource-variable/shantell-sans/index.css";
+/* Sketchbook: lilac leads. Hand-drawn lines, textbook type, and an index with one big picture. */
+[data-design="sketchbook"] {
+  --lead: var(--lilac);
+  --font-title: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  --wobble: 22px 9px 26px 11px / 10px 24px 9px 20px;
+  --r-s: var(--wobble); --r-m: var(--wobble);
+  --r-l: 14px 28px 16px 24px; --r-l2: 14px 28px 16px 24px; --r-xl: 18px 32px 20px 28px;
+  --border: #5a5488;
+}
+[data-design="sketchbook"] button:not(.swatch) { border-width: 1.5px; }
+[data-design="sketchbook"] .gallery.home { padding-top: 2.6rem; background: radial-gradient(circle, #302d4e 1px, transparent 1.4px) 0 0 / 26px 26px; }
+[data-design="sketchbook"] .hero-art { right: max(20px, calc((100vw - 1240px) / 2)); top: 18px; width: 330px; }
+[data-design="sketchbook"] .gallery-header { margin-top: 0; }
+[data-design="sketchbook"] .gallery-header h1 { font-size: clamp(2.2rem, 5vw, 3.3rem); font-weight: 600; line-height: 1.05; }
+[data-design="sketchbook"] .home-bar { margin-top: 2rem; }
+[data-design="sketchbook"] .home-topics button { border-radius: var(--wobble); }
+[data-design="sketchbook"] .home-bar input { border-width: 1.5px; border-radius: var(--wobble); }
+[data-design="sketchbook"] .home-preview { float: left; position: sticky; top: 24px; width: 46%; margin-top: 2rem; }
+[data-design="sketchbook"] .home-preview-picture { background: var(--bg); border: 2px solid var(--lilac); border-radius: 18px 38px 22px 34px / 30px 20px 36px 18px; overflow: hidden; }
+[data-design="sketchbook"] .home-preview-picture svg { display: block; width: 100%; }
+[data-design="sketchbook"] .home-preview p { margin: 0.4rem 0.4rem 0; color: var(--fg-dim); }
+[data-design="sketchbook"] .home-preview .home-preview-title { margin-top: 1rem; font: 600 1.6rem/1.2 var(--font-title); color: var(--fg); }
+[data-design="sketchbook"] .home-topics-grid { display: block; margin-left: 50%; }
+[data-design="sketchbook"] .home-topics-grid .home-grid { display: block; }
+[data-design="sketchbook"] .home h2 { font-size: 1.6rem; font-weight: 600; color: var(--pen); margin-top: 1.9rem; }
+[data-design="sketchbook"] .home h2::after { content: ""; display: block; height: 7px; margin-top: 2px; background: var(--pen); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='7'><path d='M0 4Q16 -1 32 4T64 4' fill='none' stroke='black' stroke-width='2'/></svg>"); }
+[data-design="sketchbook"] [data-topic="Arithmetic"] { --pen: var(--butter); }
+[data-design="sketchbook"] [data-topic="Algebra"] { --pen: var(--lilac); }
+[data-design="sketchbook"] [data-topic="Linear Algebra"] { --pen: var(--mint); }
+[data-design="sketchbook"] [data-topic="Calculus"] { --pen: var(--peach); }
+[data-design="sketchbook"] .home h3 { margin: 0.7rem 0 0; font-family: var(--font-ui); font-style: italic; }
+[data-design="sketchbook"] .activity { flex-direction: row; align-items: center; background: none; border: 1.5px solid transparent; border-radius: var(--wobble); padding: 5px 8px; }
+[data-design="sketchbook"] .activity:is(:hover, :focus-visible) { border-color: var(--pen); background: var(--panel); }
+[data-design="sketchbook"] .activity-picture { flex: 0 0 100px; aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: 8px 14px 9px 12px; overflow: hidden; }
+[data-design="sketchbook"] .activity-words { padding: 0 0 0 0.9rem; min-width: 0; }
+[data-design="sketchbook"] .activity h4 { font-size: 1.12rem; font-weight: 500; margin: 0; }
+[data-design="sketchbook"] .activity p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+@media (max-width: 860px) {
+  [data-design="sketchbook"] .home-preview { display: none; }
+  [data-design="sketchbook"] .home-topics-grid { margin-left: 0; }
+  [data-design="sketchbook"] .activity p { -webkit-line-clamp: 2; }
+  [data-design="sketchbook"] .hero-art { opacity: 0.5; width: 230px; }
+}
+@media (max-width: 700px) { [data-design="sketchbook"] .hero-art { display: none; } }
+/* Activity pages */
+[data-design="sketchbook"] .app-header { border-bottom: 1.5px solid var(--border); }
+[data-design="sketchbook"] .app-header h1 { font-weight: 600; }
+[data-design="sketchbook"] .side-panel { border-left: 1.5px dashed var(--border); background: var(--bg) radial-gradient(circle, #302d4e 1px, transparent 1.4px) 0 0 / 26px 26px; }
+[data-design="sketchbook"] .scene-note { border: 1.5px solid var(--border); border-radius: 18px 38px 22px 34px / 30px 20px 36px 18px; padding: 10px 20px; background: var(--panel); }

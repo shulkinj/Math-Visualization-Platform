@@ -37,7 +37,7 @@ function FunctionExplorer({ params: p, setParam, isLocked }: VisualizationProps<
   const overlay = (
     <div className="scene-note">
       <Tex block>{`f(x) = \\color{${graphColor}}{${tex}}`}</Tex>
-      {p.showTangent && <Tex block>{`f'(\\color{${C.YELLOW}}{${fmt(p.x0)}}) = ${fmt(slope)}`}</Tex>}
+      {p.showTangent && <Tex block>{`f'(\\color{${ROLE.tangent}}{${fmt(p.x0)}}) = ${fmt(slope)}`}</Tex>}
       {!compiled.ok && <div className="control-error">{compiled.error}</div>}
     </div>
   );
@@ -50,13 +50,13 @@ function FunctionExplorer({ params: p, setParam, isLocked }: VisualizationProps<
         <Plot.OfX y={f} color={graphColor} weight={4} />
         {p.showTangent && Number.isFinite(y0) && Number.isFinite(slope) && (
           <>
-            <Line.ThroughPoints point1={[p.x0, y0]} point2={[p.x0 + 1, y0 + slope]} color={C.YELLOW} weight={3} />
+            <Line.ThroughPoints point1={[p.x0, y0]} point2={[p.x0 + 1, y0 + slope]} color={ROLE.tangent} weight={3} />
             {isLocked("x0") ? (
-              <Point x={p.x0} y={y0} color={C.YELLOW} />
+              <Point x={p.x0} y={y0} color={ROLE.tangent} />
             ) : (
               <MovablePoint
                 point={[p.x0, y0]}
-                color={C.YELLOW}
+                color={ROLE.tangent}
                 constrain={([x]) => [x, f(x)]}
                 onMove={([x]) => setParam("x0", Math.max(-7, Math.min(7, Math.round(x * 100) / 100)))}
               />

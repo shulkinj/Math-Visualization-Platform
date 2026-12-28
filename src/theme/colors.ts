@@ -1,8 +1,10 @@
+import { DESIGN, type Design } from "./design";
+
 /**
  * Manim Community colour palette, the colours used in 3Blue1Brown videos.
  * Each hue has shades A (lightest) to E (darkest); the bare name is shade C.
  */
-export const MANIM = {
+const MANIM_COLORS = {
   BLUE_A: "#C7E9F1", BLUE_B: "#9CDCEB", BLUE_C: "#58C4DD", BLUE_D: "#29ABCA", BLUE_E: "#236B8E",
   TEAL_A: "#ACEAD7", TEAL_B: "#76DDC0", TEAL_C: "#5CD0B3", TEAL_D: "#55C1A7", TEAL_E: "#49A88F",
   GREEN_A: "#C9E2AE", GREEN_B: "#A6CF8C", GREEN_C: "#83C167", GREEN_D: "#77B05D", GREEN_E: "#699C52",
@@ -17,6 +19,49 @@ export const MANIM = {
   PINK: "#D147BD",
   ORANGE: "#FF862F",
 } as const;
+
+/** The design demos' palette. Rose isn't in the original eight: wrong answers need a color of their own. */
+const NIGHT = {
+  bg: "#161524", card: "#211F36", star: "#EAE6F5",
+  cyan: "#7BDFF2", peach: "#FFAE96", mint: "#98E2C6", lilac: "#C8A2F8", butter: "#FCE38A", rose: "#FF7F96",
+};
+
+function mix(a: string, b: string, amount: number): string {
+  const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * amount).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+/** A hue's five shades, A (lightest) to E (darkest), all tinted toward the night. */
+const shades = <N extends string>(name: N, hex: string) =>
+  ({
+    [`${name}_A`]: mix(hex, NIGHT.star, 0.55),
+    [`${name}_B`]: mix(hex, NIGHT.star, 0.28),
+    [`${name}_C`]: hex,
+    [`${name}_D`]: mix(hex, NIGHT.bg, 0.38),
+    [`${name}_E`]: mix(hex, NIGHT.bg, 0.66),
+  }) as Record<`${N}_${"A" | "B" | "C" | "D" | "E"}`, string>;
+
+/**
+ * Hues keep their family in every design, because activities name them ("count the green pieces").
+ * What changes between designs is which color leads, and the ROLEs below.
+ */
+export const MANIM: Record<keyof typeof MANIM_COLORS, string> = !DESIGN
+  ? MANIM_COLORS
+  : {
+      ...shades("BLUE", NIGHT.cyan),
+      ...shades("TEAL", "#5FC7C0"),
+      ...shades("GREEN", NIGHT.mint),
+      ...shades("YELLOW", NIGHT.butter),
+      ...shades("GOLD", NIGHT.peach),
+      ...shades("RED", NIGHT.rose),
+      ...shades("MAROON", "#D77FA8"),
+      ...shades("PURPLE", NIGHT.lilac),
+      GREY_A: "#D3CEE4", GREY_B: "#B3AECB", GREY_C: "#8D88A8", GREY_D: "#423F60", GREY_E: "#2A2844",
+      WHITE: NIGHT.star,
+      BLACK: NIGHT.bg,
+      PINK: "#F49AD0",
+      ORANGE: "#FF9A62",
+    };
 
 /** Short names for the colours you reach for most often. */
 export const C = {
@@ -37,8 +82,16 @@ export const C = {
 
 export type PaletteColor = keyof typeof C;
 
+/** Where the design demos give a job to a different color. */
+const ROLES: Partial<Record<Design, Partial<Record<string, string>>>> = {
+  observatory: { tangent: C.GOLD, iHat: C.BLUE, jHat: C.GOLD, vector: C.YELLOW },
+  hills: { tangent: C.YELLOW, iHat: C.GOLD, jHat: C.GREEN, vector: C.YELLOW },
+  puzzle: { tangent: C.PURPLE, iHat: C.GREEN, jHat: C.PURPLE, vector: C.YELLOW },
+  sketchbook: { tangent: C.GOLD, iHat: C.PURPLE, jHat: C.GREEN, vector: C.GOLD },
+};
+
 /** 3b1b conventions. */
-export const ROLE = {
+const ROLE_COLORS = {
   iHat: C.GREEN,
   jHat: C.RED,
   vector: C.YELLOW,
@@ -47,4 +100,6 @@ export const ROLE = {
   graph: C.BLUE,
   derivative: C.GREEN,
   highlight: C.YELLOW,
-} as const;
+  tangent: C.YELLOW,
+};
+export const ROLE: Record<keyof typeof ROLE_COLORS, string> = { ...ROLE_COLORS, ...(DESIGN && ROLES[DESIGN]) };

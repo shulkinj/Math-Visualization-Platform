@@ -107,7 +107,7 @@
   color: var(--yellow);
 }
 .hma-value.lit {
-  background: #1d3b45;
+  background: var(--blue-fill, #1d3b45);
 }
 .hma-root .hma-sign {
   display: inline-flex;
@@ -122,7 +122,7 @@
 }
 .hma-root .hma-sign.lit {
   border-color: var(--blue);
-  background: #1d3b45;
+  background: var(--blue-fill, #1d3b45);
 }
 /* A power sits up beside its number, and a starting negative close in front of it. */
 .hma-item.pow {
@@ -178,7 +178,7 @@
   gap: 0.8em;
   padding: 0.4em 0.9em;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-l, 10px);
   background: var(--panel);
 }
 .hma-found li.latest {
@@ -223,7 +223,7 @@
   max-width: 40em;
   padding: 0.8em 1.2em;
   border: 1px solid var(--blue);
-  border-radius: 10px;
+  border-radius: var(--r-l, 10px);
   background: var(--panel);
 }
 .hma-agreement h2 {

@@ -33,7 +33,7 @@ export default defineThumbnail({
           opacity={ray > 0 ? 1 : 0}
         />
         {ray > 0.95 && <path d={`M4 ${Y} l8 -5 v10 z`} fill={C.GREEN} />}
-        <circle cx={at(3)} cy={Y} r={4} fill="#000" stroke={C.GREEN} strokeWidth={2} opacity={during(t, 0.45, 0.55)} />
+        <circle cx={at(3)} cy={Y} r={4} fill={C.BG} stroke={C.GREEN} strokeWidth={2} opacity={during(t, 0.45, 0.55)} />
       </>
     );
   },

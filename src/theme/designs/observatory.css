@@ -1,0 +1,63 @@
+@import "@fontsource/marcellus/400.css";
+@import "@fontsource-variable/figtree/index.css";
+/* Observatory: cyan leads, buttercream sparks. Circles and hairlines. Activities are lenses joined as constellations. */
+[data-design="observatory"] {
+  --lead: var(--cyan);
+  --font-ui: "Figtree Variable", system-ui, sans-serif;
+  --font-title: "Marcellus", Georgia, serif;
+  --border: #37345a;
+  --r-s: 99px; --r-m: 16px; --r-l: 20px; --r-l2: 20px; --r-xl: 24px;
+}
+[data-design="observatory"] :is(textarea, .side-panel button.wide) { --r-s: 16px; }
+[data-design="observatory"] .hero-art { inset: 0 0 auto; width: 100%; height: 820px; }
+[data-design="observatory"] .gallery.home { padding-top: 3.2rem; }
+[data-design="observatory"] .gallery-header { margin-top: 0; }
+[data-design="observatory"] .gallery-header h1 { font-size: clamp(2.3rem, 5vw, 3.4rem); line-height: 1.05; max-width: 9em; }
+[data-design="observatory"] .home > p { max-width: 27rem; }
+[data-design="observatory"] .home-bar { margin-top: 2.2rem; max-width: 640px; }
+[data-design="observatory"] .home-topics button { background: color-mix(in srgb, var(--panel) 80%, transparent); }
+[data-design="observatory"] .home-topics button[aria-pressed="true"] { background: var(--lead); }
+[data-design="observatory"] .home-grid { display: flex; flex-wrap: wrap; gap: 0; }
+[data-design="observatory"] .home-topics-grid { position: relative; column-gap: 3.5rem; margin-top: 1rem; }
+[data-design="observatory"] .home section { flex: 0 1 auto; }
+[data-design="observatory"] .home h2 { font-size: 1.75rem; margin-top: 1.8rem; }
+[data-design="observatory"] .home h3 { font-family: var(--font-ui); font-size: 0.9rem; margin: 0.4rem 0 0.8rem; padding-inline: 0.2rem; }
+[data-design="observatory"] .home section section > .home-grid { row-gap: 1.4rem; }
+[data-design="observatory"] .activity { width: 194px; padding: 0 8px; background: none; border: 0; overflow: visible; text-align: center; align-items: center; }
+[data-design="observatory"] .activity-picture { width: 148px; height: 148px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 25%, #2d2a4c, var(--bg) 75%); border: 1.5px solid var(--ring, var(--cyan)); box-shadow: 0 0 0 7px var(--bg), 0 0 0 8px color-mix(in srgb, var(--ring) 35%, transparent); transition: box-shadow 0.25s; }
+[data-design="observatory"] .activity-picture svg { padding: 6px; }
+[data-design="observatory"] .activity:is(:hover, :focus-visible) .activity-picture { box-shadow: 0 0 0 7px var(--bg), 0 0 0 9px var(--butter), 0 0 44px color-mix(in srgb, var(--ring) 45%, transparent); }
+[data-design="observatory"] .activity-words { padding: 1.1rem 0 0; }
+[data-design="observatory"] .activity h4 { font-size: 1.16rem; line-height: 1.2; }
+/* Staggered, like stars. */
+[data-design="observatory"] .home section section:nth-of-type(even) .activity:nth-child(odd),
+[data-design="observatory"] .home section section:nth-of-type(odd) .activity:nth-child(even) { margin-top: 26px; }
+[data-design="observatory"] [data-topic="Arithmetic"] { --ring: var(--butter); }
+[data-design="observatory"] [data-topic="Algebra"] { --ring: var(--cyan); }
+[data-design="observatory"] [data-topic="Linear Algebra"] { --ring: var(--lilac); }
+[data-design="observatory"] [data-topic="Calculus"] { --ring: var(--peach); }
+[data-design="observatory"] .constellations { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+[data-design="observatory"] .constellations line { stroke: var(--butter); stroke-width: 1.5; opacity: 0.7; }
+/* A topic with one activity puts the words beside the lens, so two share a row. */
+@media (min-width: 601px) {
+  [data-design="observatory"] .home section[data-topic][data-span="1"] { flex: 1 1 380px; }
+  [data-design="observatory"] [data-topic][data-span="1"] .activity { flex-direction: row; width: 100%; max-width: 520px; text-align: left; }
+  [data-design="observatory"] [data-topic][data-span="1"] .activity-picture { flex: none; width: 176px; height: 176px; }
+  [data-design="observatory"] [data-topic][data-span="1"] .activity-words { padding: 0 0 0 1.8rem; }
+}
+@media (max-width: 1000px) {
+  [data-design="observatory"] .hero-art { opacity: 0.45; }
+}
+@media (max-width: 600px) {
+  [data-design="observatory"] .home-grid, [data-design="observatory"] .home section { width: 100%; }
+  [data-design="observatory"] .activity { flex-direction: row; width: 100%; text-align: left; padding: 0 8px; margin-top: 0 !important; }
+  [data-design="observatory"] .activity-picture { flex: 0 0 104px; width: 104px; height: 104px; border-right: 1.5px solid var(--ring); }
+  [data-design="observatory"] .activity-words { padding: 0 0 0 1.3rem; }
+  [data-design="observatory"] .constellations { display: none; }
+}
+/* Activity pages */
+[data-design="observatory"] .app-header { border: 0; padding-top: 0.8rem; }
+[data-design="observatory"] .app-header h1 { font-size: 1.5rem; }
+[data-design="observatory"] .side-panel { border: 0; margin: 0 14px 14px 0; border-radius: 24px; }
+[data-design="observatory"] .stage-wrap { background: radial-gradient(ellipse at 50% 40%, #1f1d35, var(--bg) 70%); }
+[data-design="observatory"] :is(.scene-note) { border: 1px solid var(--border); border-radius: 20px; padding: 10px 20px; background: color-mix(in srgb, var(--panel) 88%, transparent); }
