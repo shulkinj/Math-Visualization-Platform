@@ -1,4 +1,3 @@
-import { Tex } from "../components/Tex";
 import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
@@ -53,7 +52,7 @@ export function LearnPage() {
       things="activities"
       intro={
         <p className="hint section-intro">
-          Open one to explore it, then use <em>Share with students</em> to make a link. <Tex>{"e^{i\\pi} + 1 = 0"}</Tex>
+          Every idea here is something to play with. Move it, wonder about it, and see what you discover.
         </p>
       }
       {...learn}
@@ -70,8 +69,8 @@ export function PracticePage() {
       things="practice sets"
       intro={
         <p className="hint section-intro">
-          Pick a set and choose a level. Each answer is checked as you go. You don't need an account, and nothing is
-          saved.
+          Sharpen your skills by working things out your own way. Wrong turns are welcome: each answer is checked as you
+          go. No account needed, and nothing is saved.
         </p>
       }
       {...practice}

@@ -3,6 +3,7 @@
 - [Run a game](#run-a-game)
 - [Slope Snipers: briefing and equations](#slope-snipers-briefing-and-equations)
 - [Play against bots](#play-against-bots)
+- [Planned: one page for each game](#planned-one-page-for-each-game)
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
 - [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
 - [Half-Plane Land Grab](games/half-plane-land-grab.md): rules, teacher guide, and every option
@@ -38,6 +39,37 @@ Students can play Slope Snipers alone too: under **On your own** on the Play pag
 Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
 
 Fake Equivalents and Half-Plane Land Grab bring their own bots. In those, press **Next** to skip a wait.
+
+## Planned: one page for each game
+
+Decided 2026-12-28. Not built yet. Today a game can have two cards and two setup pages, and three of the four games hide playing alone behind a "Practice with bots" checkbox.
+
+**The Play page** lists each game once, by subject. "With your class" and "On your own" go away. A card says "1 or more players · about 15 min" and has one button, **Play**.
+
+**The game's page** is `#/game/:id`. It has the site's top bar, which setup pages lack today, and "← Play". From the top:
+
+1. The title, one sentence about the game, and its moving picture.
+2. **A large Multiplayer switch,** off to begin with. Off: "You against bots, on this screen." On: "Everyone joins from their own device with a code."
+3. **Bots:** how many, and how good. Off needs enough to play against. On starts at 0, under the label "Add bots".
+4. The two or three options that matter most, then **More options**, folded away. Teams, student names and anything only a teacher can use appear only with Multiplayer on.
+5. One peach button that stays in view: **Play**, or **Open the room**.
+
+Turning the switch keeps every other choice. The lobby shows the same options and the bots.
+
+| Game | Alone today | Bots in a room today | Work |
+|---|---|---|---|
+| Slope Snipers | Yes, on a page of its own | No | The platform has to run bots in a room (below) |
+| Fake Equivalents | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
+| Half-Plane Land Grab | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
+| Block Party (on its own branch) | Yes, behind the checkbox | Yes, behind the same checkbox | Rename the options |
+
+- **One set of bot options for every game,** supplied by the platform: a number and easy, medium or hard. A game that brings its own bots maps these to its own skills, and its `practice` option goes away. A room saved with the old names still opens.
+- **Platform bots in a room.** `HostSession` runs them the way `SoloGame` does, and the two should share that code. Bots count toward the fewest players, so two friends or one student can start any game. They even out small boards, are always named as bots ("Otter Bot"), give up their seat when a person needs it, and get only a player's view.
+- **Playing with friends.** The device that opens the room shows the board and doesn't play, because that screen can show what players shouldn't see. The page says so. Letting that person play too is a later question.
+- **Old links keep working.** `#/host/:id` opens the page with Multiplayer on, and `#/solo/:id` with it off. `#/host` alone still chooses the next game while a room is open, and otherwise leads to Play, as does `#/solo`. `#/play/:code` doesn't change.
+- **With Multiplayer off, nothing is sent anywhere,** so it still works with no game server.
+
+_Done when:_ every game has one card; each can be played alone, with others, and with others and bots; a test opens every old link; and the switch works by keyboard, on a phone, and at 1366 × 768 without scrolling to find the button.
 
 ## Slope Snipers: briefing and equations
 

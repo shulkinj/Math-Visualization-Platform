@@ -196,6 +196,7 @@ The design is called Moonrise. It should make students feel smart and welcome: p
 - **Type:** KaTeX for all math, Young Serif for titles, Figtree for everything else.
 - **Glow:** only on what's under the mouse or reached with the keyboard. Moments in a game are the exception.
 - **Home page:** arched cards on layers of paper, with one slow math animation behind the title (`app/sky/`). It pauses, and stays still with reduced motion. The cat links to the animation's Wikipedia page.
+- **Symbol:** Hippocrates' moon, whose crescent has exactly the area of its triangle. In color, in the top left corner, it is the way home (`components/HomeLink.tsx`), and it is the tab's icon. The files are in `docs/brand/`: `mark.svg` for a dark background, `mark-night.svg` for white.
 - **Strokes:** about 4px for primary objects and 1–2px for grids, with round caps. Arrow tips are filled triangles.
 - **Motion:** default easing `smooth` (Manim's smoothstep-like curve), with ~1s transitions. Animate between states instead of jumping when params change in "play" mode.
 - **Chrome:** minimal. Controls sit in a collapsible dark side panel so the canvas dominates the screen, which suits projectors.

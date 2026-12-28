@@ -57,7 +57,10 @@ export default function PlayPage() {
       things="games"
       intro={
         <>
-          <p className="hint section-intro">Play live with a class, or on your own against bots. No accounts needed.</p>
+          <p className="hint section-intro">
+            Good games are full of good questions. Play by yourself or with others, and see what you start to notice. No
+            account needed.
+          </p>
           <CodeForm heading="h2" className="join-box mp-touch" />
         </>
       }

@@ -48,11 +48,6 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
-.site-bar .site-name {
-  font-family: var(--font-title, inherit);
-  font-size: 1.05rem;
-  white-space: nowrap;
-}
 .site-nav {
   display: flex;
   align-self: stretch;

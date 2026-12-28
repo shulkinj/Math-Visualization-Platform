@@ -45,6 +45,14 @@ test("every practice set and game is one click from its section, and the subject
   await seen.expectGuest(LOCAL_SITE);
 });
 
+test("the moon in the corner leads home from everywhere", async ({ page }) => {
+  for (const path of ["/practice", "/play", "/v/flip-quest", "/privacy"]) {
+    await page.goto(`${LOCAL_SITE}/#${path}`);
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Learn" })).toBeVisible();
+  }
+});
+
 test("the way back leads to the same spot in the list, and a section opens at its top", async ({ page }) => {
   await page.goto(`${LOCAL_SITE}/#/`);
   await card(page, "/v/function-explorer").scrollIntoViewIfNeeded();

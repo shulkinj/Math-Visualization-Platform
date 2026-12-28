@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, Route, Routes, useSearchParams } from "react-router";
+import { HomeLink } from "../../components/HomeLink";
 import { SiteFooter } from "../../components/SiteFooter";
 import type { Workspace } from "../../core/classApi";
 import { getWorkspace, signOut, type Problem } from "../api";
@@ -116,7 +117,7 @@ export function TeachApp() {
     <RosterContext value={roster}>
       <div className="class-page">
         <header className="app-header no-print">
-          <Link to="/">← Activities</Link>
+          <HomeLink />
           <Link to="/teach">Your classes</Link>
           <span className="spacer" />
           <button onClick={() => void leave()}>Sign out</button>
