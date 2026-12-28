@@ -3,50 +3,63 @@ import { defineThumbnail } from "../../core/defineVisualization";
 import { during } from "../../core/easing";
 import { C } from "../../theme/colors";
 
-const NUMBERS = [12, 3, 14, 9];
-const UNIT = 7;
-const LEFT = 38;
+const MIDDLE = [80, 47];
+const REACH = 27;
+/** Each number's place in the diamond, and then in 9 + 3 = 12. The 14 isn't needed. */
+const NUMBERS = [
+  { n: 3, from: [REACH, 0], to: 0, part: true },
+  { n: 14, from: [0, REACH], to: null },
+  { n: 9, from: [-REACH, 0], to: -34, part: true },
+  { n: 12, from: [0, -REACH], to: 34 },
+];
 
-/** Two of the four numbers slide end to end, and match a third. */
+/** Four numbers in a diamond. Two of them join up, and simplify to a third. */
 export default defineThumbnail({
-  seconds: 4,
+  seconds: 4.5,
   draw: (t) => {
-    const go = [during(t, 0.12, 0.38), during(t, 0.4, 0.66)];
-    const match = during(t, 0.68, 0.8);
-    const bar = (n: number, from: number, y: number, g: number, color: string) => (
-      <g transform={`translate(${LEFT + from * UNIT + (1 - g) * 40} ${y})`} opacity={g}>
-        <rect width={n * UNIT} height={15} rx={2} fill={color} fillOpacity={0.35} stroke={color} strokeWidth={1.3} />
-        <Label x={(n * UNIT) / 2} y={11.2} size={10} color={C.WHITE}>
-          {String(n)}
-        </Label>
-      </g>
-    );
+    const join = during(t, 0.16, 0.36);
+    const merge = during(t, 0.58, 0.74);
+    const signs = during(t, 0.36, 0.42) * (1 - during(t, 0.56, 0.62));
+    const [cx, cy] = MIDDLE;
     return (
       <>
-        {NUMBERS.map((n, i) => {
-          const x = 27 + i * 28;
-          const on = n === 12 && match > 0.5;
+        <rect
+          x={-32}
+          y={-32}
+          width={64}
+          height={64}
+          rx={10}
+          fill={C.WHITE}
+          opacity={0.09}
+          transform={`translate(${cx} ${cy}) rotate(45) scale(${1 - 0.45 * merge})`}
+        />
+        {["+", "="].map((sign, i) => (
+          <g key={sign} opacity={signs}>
+            <Label x={cx - 17 + i * 34} y={cy + 4.5} size={13} color={C.WHITE}>
+              {sign}
+            </Label>
+          </g>
+        ))}
+        {NUMBERS.map(({ n, from, to, part }) => {
+          const x = cx + from[0] * (1 - join) + (to ?? 0) * join * (1 - merge);
+          const y = cy + from[1] * (1 - (to === null ? 0 : join));
+          const answer = n === 12;
+          const scale = answer ? 1 + 0.45 * merge : 1 - 0.5 * merge;
+          const color = answer ? C.BLUE : part ? C.PURPLE : C.WHITE;
+          const lit = join > 0 && to !== null;
           return (
-            <g key={n}>
-              <rect
-                x={x}
-                y={8}
-                width={22}
-                height={22}
-                rx={5}
-                fill={on ? C.BLUE : C.BG}
-                stroke={on ? C.BLUE : C.WHITE}
-                strokeWidth={1.2}
-              />
-              <Label x={x + 11} y={23.4} size={12} color={on ? C.BG : C.WHITE}>
+            <g
+              key={n}
+              transform={`translate(${x} ${y}) scale(${scale})`}
+              opacity={to === null ? 1 - join : part ? 1 - merge : 1}
+            >
+              <circle r={11} fill={answer && lit ? C.BLUE : C.BG} stroke={lit ? color : C.WHITE} strokeWidth={1.4} />
+              <Label x={0} y={4.2} size={12} color={answer && lit ? C.BG : C.WHITE}>
                 {String(n)}
               </Label>
             </g>
           );
         })}
-        {bar(12, 0, 42, 1, C.BLUE)}
-        {bar(3, 0, 60, go[0], C.PURPLE)}
-        {bar(9, 3, 60, go[1], C.PURPLE)}
       </>
     );
   },

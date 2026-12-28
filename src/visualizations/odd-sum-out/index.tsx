@@ -6,7 +6,7 @@ import { defineVisualization } from "../../core/defineVisualization";
 import type { VisualizationProps } from "../../core/types";
 import { readPuzzle, writePuzzle } from "./logic";
 import meta from "./meta";
-import { Distances, OneGroup, Play } from "./Play";
+import { Distances, Gathering, OneGroup, Play } from "./Play";
 import practice from "./practice";
 import { PracticeGame } from "./PracticeGame";
 import { NAMES, OPENING, S, SOLVED, WALK } from "./strings";
@@ -99,11 +99,11 @@ function Questions({ children }: { children: ReactNode }) {
   return (
     <>
       {group && from !== undefined ? (
-        <Distances numbers={group} from={from} />
+        <Distances key="distances" numbers={group} from={from} />
       ) : group ? (
-        <OneGroup numbers={group} />
+        <OneGroup key="one" numbers={group} />
       ) : (
-        <Play puzzle={SOLVED} solved />
+        <Gathering puzzle={SOLVED} />
       )}
       {/* Beside the board and not in it, or another board would start the questions again. */}
       <div className="os-side">

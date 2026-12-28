@@ -499,31 +499,41 @@ const choose = async (page: Page, group: number, places: readonly number[]) => {
   for (const place of places) await numbers.nth(place).click();
 };
 
-test("Odd Sum Out carries answers into the last group, and marks nothing until it's all sent", async ({ page }) => {
+/** The same in the last group, whose numbers are the answers of the other four. */
+const chooseLast = async (page: Page, answers: readonly number[], fact: readonly number[]) => {
+  for (const g of fact) await choose(page, g, [answers[g]]);
+};
+
+test("Odd Sum Out turns groups into the last group, and marks nothing until it's all sent", async ({ page }) => {
   const [puzzle] = sums.generate({ seed: 1, level: 2, count: 1 });
   const [facts] = solve(puzzle);
   await open(page, "odd-sum-out", 2, 1);
   const send = page.getByRole("button", { name: "Check my answers" });
-  const last = page.getByRole("group", { name: "Last group" });
+  const shown = page.locator(".os-number.here");
   const [made, a, b] = facts[1];
-  await expect(last.getByRole("button", { name: "no answer yet" })).toHaveCount(4);
+  await expect(shown).toHaveCount(16);
   for (const g of [0, 2, 3]) await choose(page, g, facts[g]);
+  await expect(shown).toHaveCount(3 + 4); // three groups are one number now
   await choose(page, 1, [a, made, b]); // one of the parts, as if it were the sum
-  await expect(last.locator(".os-number").nth(1)).toHaveText(String(puzzle.groups[1][a]));
+  await expect(page.getByText("The four answers came together.")).toBeVisible();
+  await expect(shown).toHaveText([0, 1, 2, 3].map((g) => String(puzzle.groups[g][g === 1 ? a : facts[g][0]])));
   await expect(send).toBeDisabled();
-  await choose(page, 4, facts[4]);
-  await expect(page.locator(".os-mark")).toHaveCount(0);
+  const answers = facts.slice(0, 4).map(([n]) => n);
+  await chooseLast(page, answers.with(1, a), facts[4]);
+  await expect(page.locator(".os-note")).toHaveCount(5);
+  await expect(page.locator(".os-note:is(.right, .wrong)")).toHaveCount(0);
   await send.click();
   await expect(verdict(page)).toHaveText(/^Not yet\. You have three numbers that belong together/);
-  await expect(page.locator(".os-group.right")).toHaveCount(3);
-  await expect(page.locator(".os-group.wrong")).toHaveAccessibleName("Group 2");
+  await expect(page.locator(".os-note.right")).toHaveCount(3);
+  await expect(page.locator(".os-note.wrong")).toHaveAccessibleName(/^Group 2: .*not yet\. Change it$/);
+  await page.locator(".os-note.wrong").click(); // it opens again, and the last group with it
+  await expect(page.locator(".os-note")).toHaveCount(3);
   await choose(page, 1, facts[1]);
-  await expect(page.locator(".os-group.wrong")).toHaveCount(0);
-  await expect(last.locator(".os-slot.empty")).toHaveCount(3); // it used the number that changed
-  await choose(page, 4, facts[4]);
+  await chooseLast(page, answers, facts[4]);
   await send.click();
   await expect(verdict(page)).toHaveText("Correct!");
   const final = (lastGroup(puzzle, facts) as number[])[facts[4][0]];
+  await expect(shown).toHaveText([String(final)]);
   await expect(page.getByText(`The final answer is ${final}.`)).toBeVisible();
   await teacherSees(page, /3 of 4 groups right.*Group 2: /, /Right.*4 of 4 groups right/);
 });
@@ -534,7 +544,8 @@ test("Odd Sum Out asks its questions, then makes puzzles that a link brings back
   await expect(page.getByText("Which number is two of the others added together?")).toBeVisible({ timeout: 20_000 });
   await choose(page, 0, [2, 1, 3]);
   await expect(page.getByText("3 + 9 is 12, not 14.")).toBeVisible();
-  // By keyboard: the arrows go along the numbers, and a full group starts again.
+  await choose(page, 0, [2]); // it opens with the answer still chosen, so take that back
+  // By keyboard: the arrows go along the numbers.
   await page.getByRole("button", { name: /^9/ }).first().focus();
   for (const key of ["ArrowLeft", "ArrowLeft", "ArrowLeft", "Enter", "ArrowRight", "Enter"])
     await page.keyboard.press(key);
@@ -551,17 +562,22 @@ test("Odd Sum Out asks its questions, then makes puzzles that a link brings back
   }
   await page.getByRole("button", { name: "3. Bigger groups" }).click();
   await page.getByRole("button", { name: "New puzzle" }).click();
-  await expect(page.locator(".os-number")).toHaveCount(4 * 6 + 4);
+  await expect(page.locator(".os-number")).toHaveCount(4 * 6);
 
   const [puzzle] = sums.generate({ seed: 7, level: 5, count: 1 });
   const link = lz.compressToEncodedURIComponent(
     JSON.stringify({ v: 1, p: { puzzle: writeSums(puzzle) }, lock: ["*"] }),
   );
   await page.goto(`${PRACTICE_SITE}/#/v/odd-sum-out?s=${link}`);
-  await expect(page.locator(".os-number")).toHaveText([...puzzle.groups.flat().map(String), "?", "?", "?", "?"]);
+  await expect(page.locator(".os-number")).toHaveText(puzzle.groups.flat().map(String));
   await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
   const [facts] = solve(puzzle);
-  for (const [g, fact] of facts.entries()) await choose(page, g, fact);
+  for (const [g, fact] of facts.slice(0, 4).entries()) await choose(page, g, fact);
+  await chooseLast(
+    page,
+    facts.map(([n]) => n),
+    facts[4],
+  );
   await expect(page.getByText(/^The final answer is \d+\.$/)).toBeVisible();
   expect(seen.errors).toEqual([]);
 });

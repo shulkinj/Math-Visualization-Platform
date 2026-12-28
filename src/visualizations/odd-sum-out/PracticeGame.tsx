@@ -1,32 +1,39 @@
 import { useState } from "react";
 import { HintButton } from "../../components/puzzles";
 import type { PracticeProps } from "../../core/practice";
-import { Groups } from "./Groups";
+import { Board } from "./Board";
 import { hintsFor } from "./hints";
-import { GROUPS, isFull, LAST, lastGroup, rightGroups, type Fact, type Sums } from "./logic";
+import { GROUPS, isFull, LAST, type Fact, type Sums } from "./logic";
+import { Progress } from "./Play";
 import type { SumsResponse } from "./practice";
 import { S } from "./strings";
-import { useFacts } from "./useFacts";
+import { useBoard } from "./useBoard";
 
 const NOT_SENT = Array.from({ length: GROUPS + 1 }, () => false);
 
-/** One problem from a practice set. Nothing is marked until every group is filled in and sent. */
+/**
+ * One problem from a practice set. Any two numbers join up to make the one that was chosen, and nothing says whether
+ * they really do until every group is done and sent.
+ */
 export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsResponse> }) {
   const { problem: puzzle, over } = practice;
   /** The groups that have been sent and haven't changed since. */
   const [sent, setSent] = useState(NOT_SENT);
+  const [on, setOn] = useState<number | null>(null);
   const [taken, setTaken] = useState<string[]>([]);
-  const { facts, click, clear, restart } = useFacts((g) => setSent(sent.map((s, i) => s && i !== g && i !== LAST)));
+  const board = useBoard(puzzle, {
+    onChange: (g) => {
+      setOn(g);
+      setSent(sent.map((s, i) => s && i !== g && i !== LAST));
+    },
+  });
+  const { facts } = board;
 
-  const full = facts.every(isFull);
-  const count = facts.filter(isFull).length;
-  // Only what was sent is marked, so what the others are now doesn't matter.
-  const right = rightGroups(puzzle, facts.map((f) => (isFull(f) ? f : [0, 0, 0])) as Fact[]);
+  const fourRight = puzzle.groups.every((_, g) => board.isRight(g));
   const marks = sent.map((s, g) => {
-    if (!s) return null;
     // The last group can't be judged while the numbers in it are wrong.
-    if (g === LAST && right.slice(0, GROUPS).includes(false)) return null;
-    return right[g] ? "right" : "wrong";
+    if (!s || (g === LAST && !fourRight)) return null;
+    return board.isRight(g) ? "right" : "wrong";
   });
   const hint = hintsFor(puzzle, facts).find((h) => !taken.includes(h)) ?? null;
 
@@ -36,23 +43,25 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsR
         <p className="os-question">{puzzle.times ? S.askTimes : S.ask}</p>
         <p>{puzzle.times ? S.lastTimes : S.lastRule}</p>
       </div>
-      <Groups puzzle={puzzle} facts={facts} marks={marks} onNumber={click} onSlot={clear} disabled={over} />
+      <div className="os-board">
+        <Board puzzle={puzzle} board={board} marks={marks} disabled={over} />
+      </div>
       <div className="os-side">
         {over ? (
           <p className="pz-said right-tone" role="status">
-            {S.done(lastGroup(puzzle, facts)[facts[LAST][0]!]!)}
+            {S.done(board.numbersIn(LAST)[facts[LAST][0]!])}
           </p>
         ) : (
           <>
-            <p className="os-dim" role="status">
-              {count ? S.found(count) : S.start}
-            </p>
+            <div role="status">
+              <Progress puzzle={puzzle} board={board} on={on} />
+            </div>
             <div className="os-row">
               <button
                 type="button"
-                disabled={facts.every((f) => f.every((p) => p === null))}
+                disabled={facts.every((f) => f[0] === null)}
                 onClick={() => {
-                  restart();
+                  board.restart();
                   setSent(NOT_SENT);
                 }}
               >
@@ -61,7 +70,7 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsR
               <button
                 type="button"
                 className="primary"
-                disabled={!full || sent.every(Boolean)}
+                disabled={!facts.every(isFull) || sent.every(Boolean)}
                 onClick={() => {
                   setSent(sent.map(() => true));
                   practice.submit({ facts: facts as Fact[] });
@@ -69,14 +78,14 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsR
               >
                 {S.send}
               </button>
+              <HintButton
+                hint={hint}
+                onTake={() => {
+                  setTaken([...taken, hint!]);
+                  practice.useHint();
+                }}
+              />
             </div>
-            <HintButton
-              hint={hint}
-              onTake={() => {
-                setTaken([...taken, hint!]);
-                practice.useHint();
-              }}
-            />
           </>
         )}
       </div>

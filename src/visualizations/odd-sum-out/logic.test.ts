@@ -15,7 +15,7 @@ import {
 } from "./logic";
 import practice from "./practice";
 import { APART, OPENING, SOLVED, WALK } from "./strings";
-import { clickNumber } from "./useFacts";
+import { clickNumber } from "./useBoard";
 
 const KNOWN: Sums = {
   groups: [
@@ -132,10 +132,9 @@ describe("clicking", () => {
     expect(click(2, 0, 1)).toEqual([2, 0, 1]);
     expect(click(2, 0, 0)).toEqual([2, 0, 0]); // a mistake students can make
   });
-  it("takes the answer out again, and starts a full group over", () => {
+  it("takes it all back when the answer is clicked again", () => {
     expect(click(2, 2)).toEqual(EMPTY);
-    expect(click(2, 0, 1, 2)).toEqual([2, null, null]);
-    expect(clickNumber([null, 0, 1], 0)).toEqual([0, null, 1]);
+    expect(click(2, 0, 2)).toEqual(EMPTY);
   });
 });
 

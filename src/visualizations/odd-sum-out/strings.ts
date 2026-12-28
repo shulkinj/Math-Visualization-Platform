@@ -1,5 +1,5 @@
 import type { WalkStep } from "../../core/puzzles";
-import { LAST, make, show, type Fact } from "./logic";
+import { LAST, make, show, type Draft, type Fact } from "./logic";
 
 /** Every word this activity puts on screen. Names for things wait for the end of the walk-through. */
 export const S = {
@@ -19,21 +19,21 @@ export const S = {
   opening: "Which number is two of the others added together?",
   openingHow: "Click that number first, then the two that make it.",
   goOn: "I'm ready for some questions",
-  ask: "In each group, one number is two of the others added together. Find it, then the two that make it.",
-  askTimes: "In groups 1 to 4, one number is two of the others multiplied. Find it, then the two that make it.",
+  ask: "In each group, one number is two of the others added together. Click it, then the two that make it.",
+  askTimes: "In groups 1 to 4, one number is two of the others multiplied. Click it, then the two that make it.",
   lastRule: "The four answers make the last group. Do the same there.",
   lastTimes: "The four answers make the last group. That one adds.",
 
   group: (g: number) => (g === LAST ? "Last group" : `Group ${g + 1}`),
-  waiting: "no answer yet",
   used: ["the answer", "makes the answer"],
   away: (n: number, from: number) => `${n} away from ${show(from)}`,
   awayShort: (n: number) => `${n} away`,
-  slots: ["the answer", "the first number", "the second number"],
-  slot: (g: number, slot: number, n: number | null) =>
-    `${S.group(g)}, ${S.slots[slot]}: ${n === null ? "empty" : `${show(n)}. Take it out`}`,
-  right: "right",
-  wrong: "not yet",
+  pair: (n: readonly number[], [, a, b]: Fact, times: boolean) => `${show(n[a])} ${times ? "×" : "+"} ${show(n[b])}`,
+  note: (g: number, n: readonly number[], f: Fact, times: boolean, mark: "right" | "wrong" | null, still: boolean) =>
+    `${S.group(g)}: ${show(n[f[0]])} from ${S.pair(n, f, times)}${mark ? `, ${mark === "right" ? "right" : "not yet"}` : ""}${still ? "" : ". Change it"}`,
+  /** What's been clicked so far: 14 = 6 + ? */
+  soFar: (n: readonly number[], [made, a]: Draft, times: boolean) =>
+    `${show(n[made!])} = ${a === null ? "?" : show(n[a])} ${times ? "×" : "+"} ?`,
 
   yes: (n: readonly number[], f: Fact, times: boolean) => `Yes! ${S.fact(n, f, times)}.`,
   no: (n: readonly number[], [made, a, b]: Fact, times: boolean) =>
@@ -46,7 +46,8 @@ export const S = {
     `${show(n[f[1]])} ${times ? "times" : "and"} ${show(n[f[2]])}, end to end, beside ${show(n[f[0]])}`,
 
   start: "Start with the group you like.",
-  found: (n: number) => `${n} of 5 groups filled in.`,
+  gathered: "The four answers came together. Which one is two of the others added together?",
+  found: (n: number) => `${n} of 5 groups done.`,
   restart: "Start over",
   send: "Check my answers",
   done: (n: number) => `The final answer is ${show(n)}.`,
@@ -124,7 +125,7 @@ export const WALK: readonly (WalkStep & { group?: number[]; from?: number })[] =
     why: "If two numbers made 30, each one's distance from 30 would be the other one. So four distances are enough to rule it out.",
   },
   {
-    prompt: "The four answers slide into one last group. Which number is its answer?",
+    prompt: "The four answers come together in one last group. Which number is its answer?",
     options: [
       { label: "28", correct: false, feedback: "14 and 14 make 28, but there's only one 14." },
       { label: "14", correct: false, feedback: "How far is 14 from 9? Is that number in the group?" },

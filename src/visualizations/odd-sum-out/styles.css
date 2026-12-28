@@ -74,154 +74,160 @@
   gap: 0.6em;
 }
 
-/* ---- the groups ---- */
+/* ---- the groups: numbers in diamonds, placed from the middle of the board. 1em is one number wide. ---- */
 .os-board {
   grid-area: board;
   align-self: center;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.7em;
-}
-.os-board > :nth-child(5) {
-  grid-column: 1 / -1;
   justify-self: center;
 }
-.stage.tall .os-board {
-  grid-template-columns: minmax(0, 1fr);
-}
-.stage.tall .os-board > * {
-  justify-self: stretch;
-}
 .os-board.one {
-  grid-template-columns: minmax(0, 1fr);
   width: 27em;
   max-width: 100%;
 }
-.stage.tall .os-board.one {
-  width: auto;
+.os-diamonds {
+  position: relative;
+  margin: 0 auto;
 }
-.os-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.6em 0.7em;
-  border: 1.5px solid transparent;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+.os-back,
+.os-number,
+.os-sign,
+.os-extra,
+.os-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
 }
-.os-group.right {
-  border-color: var(--green);
+.os-back {
+  translate: -50% -50%;
+  border-radius: 0.55em;
+  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  pointer-events: none;
 }
-.os-group.wrong {
-  border-color: var(--red);
+.os-back.round {
+  border-radius: 50%;
 }
-.os-board > :nth-child(5):not(.right, .wrong) {
-  border: 1.5px dashed var(--fg-dim);
-}
-.os-numbers {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-}
-.os-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3em;
+.os-back.last {
+  background: color-mix(in srgb, var(--cyan) 13%, var(--bg));
 }
 .os-number,
-.os-slot {
+.os-extra {
   display: grid;
   place-items: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 0.2em;
-  border-radius: 10px;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  border-radius: 50%;
+  background: var(--bg);
   color: var(--fg);
   font-family: var(--font-math);
-  font-size: 1.3em;
   line-height: 1;
 }
-.os-number {
-  border: 2px solid color-mix(in srgb, var(--fg) 35%, transparent);
-  background: var(--bg);
+.os-number > span:first-child,
+.os-extra {
+  font-size: 0.5em;
 }
-.os-number[aria-disabled="true"],
-.os-slot[aria-disabled="true"] {
+.os-extra {
+  width: 1.6em;
+  height: 1.6em;
+  margin: -0.8em 0 0 -0.8em;
+}
+.os-number {
+  z-index: 1;
+}
+.os-number.made {
+  z-index: 2;
+}
+.os-number:not(.here) {
+  pointer-events: none;
+}
+.os-number[aria-disabled="true"] {
   cursor: default;
 }
-.os-number.made,
-.os-number.from,
-.os-slot.made:not(.empty) {
+.os-number.made {
   border-color: var(--cyan);
   background: var(--cyan);
   color: var(--bg);
 }
 /* Double lines, so it isn't only the color. */
 .os-number.part,
-.os-slot.part:not(.empty) {
+.os-extra.part {
   border: 4px double var(--lilac);
-  background: color-mix(in srgb, var(--lilac) 22%, var(--bg));
+  background: color-mix(in srgb, var(--lilac) 26%, var(--bg));
 }
-.os-fact {
-  align-self: stretch;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.35em;
-  min-height: 44px;
+.os-extra.off {
+  z-index: 2;
+  border: 2px dashed var(--red);
+  color: var(--red);
 }
-.os-term {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
+.os-number.final {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--cyan);
 }
-.os-title {
-  margin-right: 0.4em;
+.os-sign {
+  z-index: 2;
+  margin: -0.5em 0 0 -0.5em;
+  width: 1em;
+  font-family: var(--font-math);
+  font-size: 0.42em;
+  line-height: 1;
+  text-align: center;
+}
+.os-away {
+  position: absolute;
+  top: 108%;
+  left: 50%;
+  translate: -50%;
   color: var(--fg-dim);
-  font-size: 0.9em;
+  font-family: var(--font-ui);
+  font-size: max(13px, 0.2em);
   white-space: nowrap;
 }
-.os-slot.empty {
-  border: 2px dashed color-mix(in srgb, var(--fg) 30%, transparent);
+.os-note {
+  z-index: 3;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0 0.5em;
+  border: 0;
   background: none;
+  color: var(--fg-dim);
+  font-family: var(--font-math);
+  font-size: max(15px, 0.26em);
+  white-space: nowrap;
 }
-.os-slot.next {
-  border-color: var(--fg);
+.os-note[aria-disabled="true"] {
+  cursor: default;
 }
-.os-mark {
-  width: 1.3em;
-  height: 1.3em;
+.os-note.right,
+.os-note.wrong {
+  color: var(--fg);
+}
+.os-note.right::before,
+.os-note.wrong::before {
+  content: "";
+  width: 1.1em;
+  height: 1.1em;
   background: var(--green);
   mask: var(--i-tick) center / contain no-repeat;
 }
-.wrong .os-mark {
+.os-note.wrong {
+  gap: 0.2em;
+  padding: 0 0.15em;
+  border: 2px solid var(--red);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--red) 15%, var(--bg));
+}
+.os-note.wrong::before {
   background: var(--red);
   mask-image: var(--i-cross);
 }
-.one .os-numbers {
-  gap: 0.6em;
-}
-.one .os-number {
-  min-width: 2.6em;
-  height: 2.6em;
-  font-size: 1.55em;
-}
-.stage.tall .one .os-number {
-  min-width: 2.1em;
-  height: 2.1em;
-}
-.os-away {
-  min-height: 1.6em;
-  padding: 0.05em 0.4em;
-  border-radius: 8px;
-  color: var(--fg-dim);
-  font-size: 0.9em;
-  white-space: nowrap;
-}
 .one .os-result {
-  min-height: 10.5em;
+  min-height: 7.6em;
 }
 
 /* ---- the bars ---- */
