@@ -42,6 +42,7 @@ Students' clicks should be the answer wherever possible, not something they type
    - `useHint()` when they take a hint
 
    When it isn't there, change nothing.
+
 5. **`practice: { levels: 6, ways: 2 }`** in the activity's `meta.ts`, with how many levels and modes it has (leave `ways` out if there's one). That puts it on the Practice page, with "Assign to a class" beside it.
 6. Run `npm run practice:list`, which tells the server about it, then `npm test`.
 7. **Update the teacher's standards document** with what the activity covers. It's private, so it isn't linked here.
@@ -71,10 +72,10 @@ How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its g
 
 `quick` gives the seconds below which a first answer is surprisingly fast. The teacher sees one of two flags, and points never change:
 
-| Flag | When |
-|---|---|
-| Very fast, all right | The set is finished, at least 80% of answers were fast, and all were right the first time |
-| Rushing | At least 3 problems done, at least half of them fast, and fewer than two thirds right the first time. Guessing between two choices gets about half |
+| Flag                 | When                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Very fast, all right | The set is finished, at least 80% of answers were fast, and all were right the first time                                                          |
+| Rushing              | At least 3 problems done, at least half of them fast, and fewer than two thirds right the first time. Guessing between two choices gets about half |
 
 The rules are in `paceFlag` (`src/core/homework.ts`). **The seconds are estimates, not measurements.** Check them against real students' times, and go low when unsure: a strong student shouldn't look suspicious.
 
@@ -135,18 +136,18 @@ These cover every activity with a `practice.ts`, including new ones.
 - How Many Answers? does the arithmetic, so practice only shows whether a student knows what to do next. A sign that isn't ready yet, such as the × in 2 × (3 + 4), doesn't count as a mistake.
 - In its Spot the mistake, the first two levels each have only one kind of mistake, so finding the step shows more there than naming the reason.
 - Flip Quest questions have three choices, so some right answers are guesses.
-- In Odd Sum Out, the answers at levels 1 and 2 are always the largest and the second largest in their groups, which a student may notice. They still have to find the two numbers that make each one.
+- In Odd Sum Out, the answers at levels 1 and 2 are always the largest and the second largest in their groups, which a student may notice. They still have to find the two numbers that make each one. From level 3 on, the size of the answer varies.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next
 
 In this order. Each level changes the numbers, and each mode changes how much help the page gives.
 
-| Activity | Levels | Modes, most help first |
-|---|---|---|
-| Tile Rectangles | Shared sides, one big square, bigger rectangles, will it work?, two big squares | Build it, Without tiles, Spot the mistake |
-| Ways Back | Back to 0, back to 0 in pieces, back to 1, back to 1 with any fraction, which way back? | Choose the move, Build the move, Spot the mistake |
-| How Do You See It? | A start and a step, several sides, rectangles, rectangles with extras | Read the groups, Circle it, Spot the mistake |
+| Activity           | Levels                                                                                  | Modes, most help first                            |
+| ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Tile Rectangles    | Shared sides, one big square, bigger rectangles, will it work?, two big squares         | Build it, Without tiles, Spot the mistake         |
+| Ways Back          | Back to 0, back to 0 in pieces, back to 1, back to 1 with any fraction, which way back? | Choose the move, Build the move, Spot the mistake |
+| How Do You See It? | A start and a step, several sides, rectangles, rectangles with extras                   | Read the groups, Circle it, Spot the mistake      |
 
 - **Ways Back:** questions about 1 must say "multiply". Adding 1/3 to 2/3 also lands on 1, so it can't be a wrong answer.
 - **How Do You See It?** needs a pattern maker first, and at least two groups in figures 3 and 4. Otherwise one big circle would finish every problem.

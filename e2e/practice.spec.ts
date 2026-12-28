@@ -514,6 +514,7 @@ test("Odd Sum Out turns groups into the last group, and marks nothing until it's
   await expect(shown).toHaveCount(16);
   for (const g of [0, 2, 3]) await choose(page, g, facts[g]);
   await expect(shown).toHaveCount(3 + 4); // three groups are one number now
+  await expect(page.locator(".os-number.here.asking")).toHaveCount(3); // and look like questions until they're sent
   await choose(page, 1, [a, made, b]); // one of the parts, as if it were the sum
   await expect(page.getByText("The four answers came together.")).toBeVisible();
   await expect(shown).toHaveText([0, 1, 2, 3].map((g) => String(puzzle.groups[g][g === 1 ? a : facts[g][0]])));
@@ -526,6 +527,7 @@ test("Odd Sum Out turns groups into the last group, and marks nothing until it's
   await expect(verdict(page)).toHaveText(/^Not yet\. You have three numbers that belong together/);
   await expect(page.locator(".os-note.right")).toHaveCount(3);
   await expect(page.locator(".os-note.wrong")).toHaveAccessibleName(/^Group 2: .*not yet\. Change it$/);
+  await expect(page.getByText("Click what has a cross to open it again.")).toBeVisible();
   await page.locator(".os-note.wrong").click(); // it opens again, and the last group with it
   await expect(page.locator(".os-note")).toHaveCount(3);
   await choose(page, 1, facts[1]);
@@ -534,6 +536,7 @@ test("Odd Sum Out turns groups into the last group, and marks nothing until it's
   await expect(verdict(page)).toHaveText("Correct!");
   const final = (lastGroup(puzzle, facts) as number[])[facts[4][0]];
   await expect(shown).toHaveText([String(final)]);
+  await expect(page.locator(".os-number.asking")).toHaveCount(0);
   await expect(page.getByText(`The final answer is ${final}.`)).toBeVisible();
   await teacherSees(page, /3 of 4 groups right.*Group 2: /, /Right.*4 of 4 groups right/);
 });
@@ -560,9 +563,9 @@ test("Odd Sum Out asks its questions, then makes puzzles that a link brings back
       .click();
     await page.getByRole("button", { name: i + 1 < SUM_WALK.length ? "Next question" : "Finish" }).click();
   }
-  await page.getByRole("button", { name: "3. Bigger groups" }).click();
+  await page.getByRole("button", { name: "3. Up to 99" }).click();
   await page.getByRole("button", { name: "New puzzle" }).click();
-  await expect(page.locator(".os-number")).toHaveCount(4 * 6);
+  await expect(page.locator(".os-number")).toHaveCount(4 * 4);
 
   const [puzzle] = sums.generate({ seed: 7, level: 5, count: 1 });
   const link = lz.compressToEncodedURIComponent(

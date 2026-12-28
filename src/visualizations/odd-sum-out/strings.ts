@@ -11,7 +11,7 @@ export const S = {
   levels: {
     "1": "1. Up to 20",
     "2": "2. Not the biggest",
-    "3": "3. Bigger groups",
+    "3": "3. Up to 99",
     "4": "4. Below zero",
     "5": "5. Products",
   },
@@ -29,8 +29,18 @@ export const S = {
   away: (n: number, from: number) => `${n} away from ${show(from)}`,
   awayShort: (n: number) => `${n} away`,
   pair: (n: readonly number[], [, a, b]: Fact, times: boolean) => `${show(n[a])} ${times ? "×" : "+"} ${show(n[b])}`,
-  note: (g: number, n: readonly number[], f: Fact, times: boolean, mark: "right" | "wrong" | null, still: boolean) =>
-    `${S.group(g)}: ${show(n[f[0]])} from ${S.pair(n, f, times)}${mark ? `, ${mark === "right" ? "right" : "not yet"}` : ""}${still ? "" : ". Change it"}`,
+  note: (
+    g: number,
+    n: readonly number[],
+    f: Fact,
+    times: boolean,
+    mark: "right" | "wrong" | null,
+    still: boolean,
+    asking: boolean,
+  ) => {
+    const said = mark === "right" ? ", right" : mark === "wrong" ? ", not yet" : asking ? ", not checked yet" : "";
+    return `${S.group(g)}: ${show(n[f[0]])} from ${S.pair(n, f, times)}${said}${still ? "" : ". Change it"}`;
+  },
   /** What's been clicked so far: 14 = 6 + ? */
   soFar: (n: readonly number[], [made, a]: Draft, times: boolean) =>
     `${show(n[made!])} = ${a === null ? "?" : show(n[a])} ${times ? "×" : "+"} ?`,
@@ -48,6 +58,8 @@ export const S = {
   start: "Start with the group you like.",
   gathered: "The four answers came together. Which one is two of the others added together?",
   found: (n: number) => `${n} of 5 groups done.`,
+  filled: (n: number) => `${n} of 5 groups filled in. Nothing is checked until you send it.`,
+  fix: "Click what has a cross to open it again.",
   restart: "Start over",
   send: "Check my answers",
   done: (n: number) => `The final answer is ${show(n)}.`,
@@ -61,7 +73,7 @@ export const S = {
 /** The first group. Its answer isn't the largest, which is most people's first guess. */
 export const OPENING = [12, 3, 14, 9];
 /** For looking at distances. */
-export const APART = [17, 30, 8, 25, 6];
+export const APART = [17, 30, 8, 25];
 /** Four groups that are already done. Their answers are 14, 28, 9 and 23. */
 export const SOLVED = {
   groups: [

@@ -44,7 +44,7 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsR
         <p>{puzzle.times ? S.lastTimes : S.lastRule}</p>
       </div>
       <div className="os-board">
-        <Board puzzle={puzzle} board={board} marks={marks} disabled={over} />
+        <Board puzzle={puzzle} board={board} marks={marks} asking disabled={over} />
       </div>
       <div className="os-side">
         {over ? (
@@ -54,7 +54,11 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Sums, SumsR
         ) : (
           <>
             <div role="status">
-              <Progress puzzle={puzzle} board={board} on={on} />
+              {marks.includes("wrong") && facts.every(isFull) ? (
+                <p className="os-dim">{S.fix}</p>
+              ) : (
+                <Progress puzzle={puzzle} board={board} on={on} asking />
+              )}
             </div>
             <div className="os-row">
               <button

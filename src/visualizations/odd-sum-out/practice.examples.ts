@@ -23,12 +23,12 @@ const only = (p: Sums): Fact[] => {
   return [...four, answers(last, false)[0]];
 };
 
-const RULES: Record<number, [size: number, from: number, to: number]> = {
-  1: [4, 1, 20],
-  2: [4, 1, 50],
-  3: [6, 1, 99],
-  4: [5, -15, 15],
-  5: [5, 2, 72],
+const RULES: Record<number, [from: number, to: number]> = {
+  1: [1, 20],
+  2: [1, 50],
+  3: [1, 99],
+  4: [-15, 15],
+  5: [2, 72],
 };
 
 /** All ways to choose three different places. */
@@ -77,25 +77,27 @@ export default definePracticeExamples(practice, {
       ...(signs ? [instead(0, signs, "lost-a-negative-sign")] : []),
       ...(added ? [instead(0, added, "added-instead-of-multiplying")] : []),
       ...(nothing ? [instead(0, nothing, null)] : []),
-      ...(group.length < 6 ? [instead(0, [5, a, b], null)] : []),
-      instead(4, [4, 0, 1], null),
     ];
   },
 
   misfit({ groups, times }, level) {
-    const [size, from, to] = RULES[level];
-    if (groups.length !== 4 || groups.some((g) => g.length !== size)) return "the wrong size";
+    const [from, to] = RULES[level];
+    if (groups.length !== 4 || groups.some((g) => g.length !== 4)) return "the wrong size";
     if (!!times !== (level === 5)) return "hides the wrong thing";
     if (groups.flat().some((n) => !Number.isInteger(n) || n === 0 || n < from || n > to))
       return "a number out of range";
-    if (groups.some((g) => new Set(g).size !== size)) return "a number is there twice";
+    if (groups.some((g) => new Set(g).size !== 4)) return "a number is there twice";
     const found = groups.map((g) => answers(g, !!times));
     if (found.some((f) => f.length !== 1)) return "a group without exactly one answer";
     const last = found.map(([[made]], g) => groups[g][made]);
     if (new Set(last).size !== 4 || answers(last, false).length !== 1) return "a last group without exactly one answer";
     const isMost = groups.map((g, i) => Math.max(...g) === last[i]);
     if (level === 1 && isMost.includes(false)) return "an answer that isn't the largest";
-    if ((level === 2 || level === 3) && isMost.includes(true)) return "an answer that's the largest";
+    if (level === 2 && isMost.includes(true)) return "an answer that's the largest";
+    if (level === 3 && new Set(isMost).size === 1) return "answers whose size gives them away";
+    // Without carrying, the ones of the answer are at least as large as the ones of each part.
+    if (level === 3 && found.some(([[made, a]], g) => groups[g][made] % 10 >= groups[g][a] % 10))
+      return "a sum without carrying";
     if (level === 4 && groups.some((g) => Math.min(...g) > 0)) return "a group with nothing below zero";
     if (level === 4 && found.filter(([[, a, b]], g) => groups[g][a] < 0 || groups[g][b] < 0).length < 2)
       return "hardly needs negative numbers";

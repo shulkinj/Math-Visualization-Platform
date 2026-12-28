@@ -8,7 +8,7 @@ import {
   isTrue,
   LAST,
   lastGroup,
-  MOST_NUMBERS,
+  NUMBERS,
   rightGroups,
   show,
   solve,
@@ -22,20 +22,20 @@ export interface SumsResponse {
 }
 
 interface Level {
-  /** Numbers in each of the first four groups. */
-  size: number;
   from: number;
   to: number;
   /** Where the answer comes in its group. */
-  answer?: "largest" | "not largest";
+  answer?: "largest" | "not largest" | "either";
+  /** The ones of the two parts make more than nine: 28 + 35. */
+  carry?: true;
   times?: true;
 }
 const LEVELS: Record<number, Level> = {
-  1: { size: 4, from: 1, to: 20, answer: "largest" },
-  2: { size: 4, from: 1, to: 50, answer: "not largest" },
-  3: { size: 6, from: 1, to: 99, answer: "not largest" },
-  4: { size: 5, from: -15, to: 15 },
-  5: { size: 5, from: 2, to: 72, times: true },
+  1: { from: 1, to: 20, answer: "largest" },
+  2: { from: 1, to: 50, answer: "not largest" },
+  3: { from: 1, to: 99, answer: "either", carry: true },
+  4: { from: -15, to: 15 },
+  5: { from: 2, to: 72, times: true },
 };
 /** The numbers students know their times tables for. */
 const MOST_FACTOR = 12;
@@ -43,10 +43,11 @@ const MOST_FACTOR = 12;
 const between = (rand: () => number, from: number, to: number) => from + Math.floor(rand() * (to - from + 1));
 
 /** Every pair of different numbers that makes `n`, within the level's limits. */
-function pairsFor(n: number, { from, to, times }: Level): [number, number][] {
+function pairsFor(n: number, { from, to, times, carry }: Level): [number, number][] {
   const pairs: [number, number][] = [];
   for (let a = from; a <= (times ? MOST_FACTOR : to); a++) {
     const b = times ? n / a : n - a;
+    if (carry && (a % 10) + (b % 10) < 10) continue;
     if (a < b && a !== 0 && b !== 0 && a !== n && b !== n && b <= (times ? MOST_FACTOR : to) && Number.isInteger(b))
       pairs.push([a, b]);
   }
@@ -64,7 +65,7 @@ function lastNumbers(rand: () => number, level: Level): number[] | null {
 /** A group with one fact in it, which makes `answer`. */
 function groupFor(rand: () => number, answer: number, level: Level): number[] | null {
   const group = [answer, ...pick(rand, pairsFor(answer, level))];
-  while (group.length < level.size) {
+  while (group.length < NUMBERS) {
     let n = between(rand, level.from, level.answer === "largest" ? answer : level.to);
     if (level.times) {
       // Some could be parts, and some are what two others add up to, so neither size nor adding gives it away.
@@ -78,7 +79,8 @@ function groupFor(rand: () => number, answer: number, level: Level): number[] | 
     if (n === 0 || n > level.to || group.includes(n)) return null;
     group.push(n);
   }
-  if (level.answer && (Math.max(...group) === answer) !== (level.answer === "largest")) return null;
+  const largest = Math.max(...group) === answer;
+  if (level.answer === (largest ? "not largest" : "largest")) return null;
   return factsIn(group, level.times).length === 1 ? shuffle(rand, group) : null;
 }
 
@@ -95,10 +97,15 @@ function build(rand: () => number, level: Level): Sums | null {
   return { groups, ...(level.times && { times: true }) };
 }
 
-/** What makes the last two levels worth having. */
+/** What makes the last three levels worth having. */
 function fits({ groups, times }: Sums, facts: readonly Fact[], level: Level): boolean {
   // Somewhere, adding looks right too.
   if (times) return groups.some((g) => factsIn(g).length > 0);
+  if (level.answer === "either") {
+    // Some answers are the largest and some aren't, so their size gives nothing away.
+    const largest = groups.filter((g, i) => Math.max(...g) === g[facts[i][0]]).length;
+    return largest > 0 && largest < GROUPS;
+  }
   if (level.from > 0) return true;
   const below = (g: number[]) => g.some((n) => n < 0);
   return groups.every(below) && groups.filter((g, i) => below([g[facts[i][1]], g[facts[i][2]]])).length >= GROUPS / 2;
@@ -135,7 +142,7 @@ export default definePractice<Sums, SumsResponse>({
   levels: [
     { id: 1, label: "Up to 20" },
     { id: 2, label: "Not the biggest" },
-    { id: 3, label: "Bigger groups" },
+    { id: 3, label: "Up to 99" },
     { id: 4, label: "Below zero" },
     { id: 5, label: "Products" },
   ],
@@ -170,17 +177,12 @@ export default definePractice<Sums, SumsResponse>({
   parseResponse(raw) {
     const { facts } = (raw ?? {}) as Record<string, unknown>;
     if (!Array.isArray(facts) || facts.length !== GROUPS + 1) return null;
-    const read = [...(facts as unknown[])].map((f) =>
-      wholeNumbers(f, { least: 3, most: 3, from: 0, to: MOST_NUMBERS - 1 }),
-    );
+    const read = [...(facts as unknown[])].map((f) => wholeNumbers(f, { least: 3, most: 3, from: 0, to: NUMBERS - 1 }));
     return read.includes(null) ? null : { facts: read as Fact[] };
   },
 
   check(puzzle, { facts }) {
     const skills = skillsFor(puzzle);
-    // The page can't send these.
-    if (facts.some((f, g) => f.some((place) => place >= (puzzle.groups[g]?.length ?? GROUPS))))
-      return { skills, correct: false };
     const all = [...puzzle.groups, lastGroup(puzzle, facts) as number[]];
     const right = rightGroups(puzzle, facts);
     const found = right.slice(0, GROUPS).filter(Boolean).length;
@@ -199,8 +201,7 @@ export default definePractice<Sums, SumsResponse>({
   },
 
   // Any answer takes 15 clicks and one to send.
-  quick: ({ groups, times }, correct) =>
-    !correct ? 8 : times || groups[0].length > GROUPS || groups.flat().some((n) => n > 20) ? 16 : 12,
+  quick: ({ groups, times }, correct) => (!correct ? 8 : times || groups.flat().some((n) => n < 0 || n > 20) ? 16 : 12),
   describe: ({ groups, times }) =>
     `${times ? "Products" : "Sums"} hidden in ${groups.map((g) => g.map(show).join(", ")).join(" / ")}`,
 });

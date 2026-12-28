@@ -21,7 +21,18 @@ function Said({ numbers, fact, times = false }: { numbers: readonly number[]; fa
 }
 
 /** Where the student is: what they've clicked in the group they're on, or how many groups are done. */
-export function Progress({ puzzle, board, on }: { puzzle: Sums; board: BoardState; on: number | null }) {
+export function Progress({
+  puzzle,
+  board,
+  on,
+  asking = false,
+}: {
+  puzzle: Sums;
+  board: BoardState;
+  on: number | null;
+  /** Nothing has been checked yet. */
+  asking?: boolean;
+}) {
   const { facts, gathered } = board;
   const count = facts.filter(isFull).length;
   const draft = on === null ? null : facts[on];
@@ -32,7 +43,7 @@ export function Progress({ puzzle, board, on }: { puzzle: Sums; board: BoardStat
         : gathered && count < facts.length
           ? S.gathered
           : count
-            ? S.found(count)
+            ? (asking ? S.filled : S.found)(count)
             : S.start}
     </p>
   );

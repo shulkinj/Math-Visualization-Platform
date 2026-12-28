@@ -1,10 +1,10 @@
-import { motion, MotionConfig } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { useSquares } from "../../components/puzzles";
 import { useStageSize } from "../../components/Stage";
 import { smooth } from "../../core/animation";
-import { LAST_RADIUS, middles, noteAt, ring, ROW, ROW_SCALE, SHAPES, type Point } from "./layout";
-import { isFull, LAST, make, show, type Draft, type Fact, type Sums } from "./logic";
+import { APART, diamond, EDGE, LAST_RADIUS, middles, noteAt, RADIUS, ROW, ROW_SCALE, type Point } from "./layout";
+import { isFull, LAST, make, NUMBERS, show, type Draft, type Fact, type Sums } from "./logic";
 import { S } from "./strings";
 import type { BoardState, Phase } from "./useBoard";
 
@@ -12,14 +12,13 @@ const MOVE = { duration: 0.5, ease: smooth };
 type Mark = "right" | "wrong" | null;
 
 /** How big the board can be, and one number on it. */
-function useSizes(groups: number, numbers: number) {
+function useSizes(groups: number) {
   const stage = useStageSize();
   const size = stage.tall
     ? Math.min(stage.width - 24, 470)
     : Math.min(stage.height - 24, stage.width * (groups === 1 ? 0.4 : 0.55), groups === 1 ? 380 : 640);
-  const { radius, apart, edge } = SHAPES[numbers];
   // What's behind the groups may go into the margin on a small phone, but the numbers can't.
-  const across = groups === 1 ? 2 * edge + 0.9 : 2 * (apart + (stage.tall ? radius + 0.5 : edge));
+  const across = groups === 1 ? 2 * EDGE + 0.9 : 2 * (APART + (stage.tall ? RADIUS + 0.5 : EDGE));
   return { size, unit: Math.max(44, Math.min(size / across, groups === 1 ? 84 : 78)) };
 }
 
@@ -28,6 +27,7 @@ export function Board({
   puzzle,
   board,
   marks = [],
+  asking = false,
   disabled = false,
   from,
   onFrom,
@@ -35,6 +35,8 @@ export function Board({
   puzzle: Sums;
   board: BoardState;
   marks?: readonly Mark[];
+  /** Nothing says yet whether a fact is true, so one without a mark is shown as a question: 4 + 16 =? 12. */
+  asking?: boolean;
   /** Nothing can be changed. "groups" still leaves the last group open. */
   disabled?: boolean | "groups";
   /** Shows each number's distance from this one, and a click chooses another. */
@@ -42,90 +44,84 @@ export function Board({
   onFrom?: (n: number) => void;
 }) {
   const { groups, times } = puzzle;
-  const { size, unit } = useSizes(groups.length, groups[0].length);
-  const shape = SHAPES[groups[0].length];
-  const at = middles(groups.length, shape.apart);
+  const { size, unit } = useSizes(groups.length);
+  const at = middles(groups.length);
   const { facts, phases, gathered } = board;
   const last = facts[LAST];
   const lastPhase = phases[LAST];
   const px = ([x, y]: Point) => ({ x: x * unit, y: y * unit });
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="os-diamonds" style={{ width: size, height: size, fontSize: unit }}>
-        <motion.div
-          className="os-back last"
-          initial={false}
-          animate={{ opacity: gathered ? 1 : 0, scale: gathered && lastPhase !== "done" ? 1 : 0.5, rotate: 45 }}
-          transition={MOVE}
-          style={{ width: `${(LAST_RADIUS + 0.95) * Math.SQRT2}em`, height: `${(LAST_RADIUS + 0.95) * Math.SQRT2}em` }}
+    <div className="os-diamonds" style={{ width: size, height: size, fontSize: unit }}>
+      <motion.div
+        className="os-back last"
+        initial={false}
+        animate={{ opacity: gathered ? 1 : 0, scale: gathered && lastPhase !== "done" ? 1 : 0.5, rotate: 45 }}
+        transition={MOVE}
+        style={{ width: `${(LAST_RADIUS + 0.95) * Math.SQRT2}em`, height: `${(LAST_RADIUS + 0.95) * Math.SQRT2}em` }}
+      />
+      {groups.map((numbers, g) => (
+        <Ring
+          key={g}
+          g={g}
+          numbers={numbers}
+          draft={facts[g]}
+          phase={phases[g]}
+          middle={at[g]}
+          unit={unit}
+          times={!!times}
+          asking={asking && !marks[g]}
+          from={from}
+          disabled={disabled === true || board.gathering || (disabled === "groups" && !gathered)}
+          last={gathered && last ? { draft: last, phase: lastPhase, asking: asking && !marks[LAST] } : undefined}
+          onNumber={(place) => {
+            if (from !== undefined) onFrom?.(numbers[place]);
+            else if (gathered && lastPhase === "done") board.open(LAST);
+            else if (gathered) board.click(LAST, g);
+            else if (phases[g] === "done") board.open(g);
+            else board.click(g, place);
+          }}
         />
-        {groups.map((numbers, g) => (
-          <Ring
+      ))}
+      {gathered && last && (
+        <Fact3
+          draft={last}
+          phase={lastPhase}
+          numbers={board.numbersIn(LAST)}
+          middle={[0, 0]}
+          unit={unit}
+          times={false}
+          asking={asking && !marks[LAST]}
+        />
+      )}
+      {/* How each number was made. Clicking one opens its group again. */}
+      {facts.map((fact, g) => {
+        if (phases[g] !== "done" || !isFull(fact)) return null;
+        const numbers = board.numbersIn(g);
+        const isTimes = !!times && g !== LAST;
+        const mark = marks[g] ?? null;
+        const place: Point = g === LAST ? [0, 1.28] : noteAt(g, at[g], gathered, lastPhase === "done");
+        const still = disabled === true || (disabled === "groups" && g !== LAST);
+        return (
+          <motion.button
             key={g}
-            g={g}
-            numbers={numbers}
-            draft={facts[g]}
-            phase={phases[g]}
-            middle={at[g]}
-            unit={unit}
-            times={!!times}
-            from={from}
-            disabled={disabled === true || board.gathering || (disabled === "groups" && !gathered)}
-            last={
-              gathered && last
-                ? { draft: last, phase: lastPhase, numbers: board.numbersIn(LAST) as number[] }
-                : undefined
-            }
-            onNumber={(place) => {
-              if (from !== undefined) onFrom?.(numbers[place]);
-              else if (gathered && lastPhase === "done") board.open(LAST);
-              else if (gathered) board.click(LAST, g);
-              else if (phases[g] === "done") board.open(g);
-              else board.click(g, place);
-            }}
-          />
-        ))}
-        {gathered && last && (
-          <Fact3
-            draft={last}
-            phase={lastPhase}
-            numbers={board.numbersIn(LAST)}
-            middle={[0, 0]}
-            unit={unit}
-            times={false}
-          />
-        )}
-        {/* How each number was made. Clicking one opens its group again. */}
-        {facts.map((fact, g) => {
-          if (phases[g] !== "done" || !isFull(fact)) return null;
-          const numbers = board.numbersIn(g);
-          const isTimes = !!times && g !== LAST;
-          const mark = marks[g] ?? null;
-          const place: Point = g === LAST ? [0, 1.28] : noteAt(g, at[g], gathered, lastPhase === "done");
-          const still = disabled === true || (disabled === "groups" && g !== LAST);
-          return (
-            <motion.button
-              key={g}
-              type="button"
-              className={`os-note${mark ? ` ${mark}` : ""}`}
-              initial={{ ...px(place), opacity: 0 }}
-              animate={{ ...px(place), opacity: 1 }}
-              transition={MOVE}
-              transformTemplate={(_, made) => `translate(-50%, -50%) ${made}`}
-              aria-label={S.note(g, numbers, fact, isTimes, mark, still)}
-              aria-disabled={still}
-              onClick={() => !still && board.open(g)}
-            >
-              {S.pair(numbers, fact, isTimes)}
-              {mark === "wrong" &&
-                fact[1] !== fact[2] &&
-                ` = ${show(make(numbers[fact[1]], numbers[fact[2]], isTimes))}`}
-            </motion.button>
-          );
-        })}
-      </div>
-    </MotionConfig>
+            type="button"
+            className={`os-note${mark ? ` ${mark}` : ""}`}
+            initial={{ ...px(place), opacity: 0 }}
+            animate={{ ...px(place), opacity: 1 }}
+            transition={MOVE}
+            transformTemplate={(_, made) => `translate(-50%, -50%) ${made}`}
+            aria-label={S.note(g, numbers, fact, isTimes, mark, still, asking)}
+            aria-disabled={still}
+            onClick={() => !still && board.open(g)}
+          >
+            {S.pair(numbers, fact, isTimes)}
+            {asking && !mark && "?"}
+            {mark === "wrong" && fact[1] !== fact[2] && ` = ${show(make(numbers[fact[1]], numbers[fact[2]], isTimes))}`}
+          </motion.button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -147,7 +143,7 @@ const GONE = { at: [0, 0] as Point, scale: 0.3, opacity: 0 };
 interface LastGroup {
   draft: Draft;
   phase: Phase;
-  numbers: readonly number[];
+  asking: boolean;
 }
 
 /** One group's numbers. Each keeps its own button from the ring to the fact, and on into the last group. */
@@ -159,6 +155,7 @@ function Ring({
   middle,
   unit,
   times,
+  asking,
   from,
   disabled,
   last,
@@ -171,15 +168,15 @@ function Ring({
   middle: Point;
   unit: number;
   times: boolean;
+  asking: boolean;
   from?: number;
   disabled: boolean;
   /** The last group, once this group's answer is part of it. */
   last?: LastGroup;
   onNumber: (place: number) => void;
 }) {
-  const { radius, edge } = SHAPES[numbers.length];
-  const open = ring(numbers.length, from === undefined ? radius : radius * 1.25);
-  const { squareProps } = useSquares({ cols: numbers.length, count: numbers.length });
+  const open = diamond(from === undefined ? RADIUS : RADIUS * 1.25);
+  const { squareProps } = useSquares({ cols: NUMBERS, count: NUMBERS });
   const root = useRef<HTMLDivElement>(null);
   const done = phase === "done";
 
@@ -193,22 +190,17 @@ function Ring({
   return (
     <div className="os-group" role="group" aria-label={S.group(g)} ref={root}>
       <motion.div
-        className={`os-back${numbers.length === 4 ? "" : " round"}`}
+        className="os-back"
         initial={false}
         animate={{
           x: middle[0] * unit,
           y: middle[1] * unit,
-          // A turned circle looks the same, but its corners would make the page scroll.
-          rotate: numbers.length === 4 ? 45 : 0,
+          rotate: 45,
           opacity: last ? 0 : 1,
           scale: last ? 0.2 : done ? 0.5 : 1,
         }}
         transition={MOVE}
-        style={
-          numbers.length === 4
-            ? { width: `${edge * Math.SQRT2}em`, height: `${edge * Math.SQRT2}em` }
-            : { width: `${edge * 2}em`, height: `${edge * 2}em` }
-        }
+        style={{ width: `${EDGE * Math.SQRT2}em`, height: `${EDGE * Math.SQRT2}em` }}
       />
       {numbers.map((n, i) => {
         const full = isFull(draft) && phase !== "open";
@@ -223,9 +215,11 @@ function Ring({
           const lastFull = isFull(last.draft) && last.phase !== "open";
           ({ at, scale, opacity } = lastFull
             ? placeInFact(g, last.draft as Fact, last.phase)
-            : { at: ring(4, LAST_RADIUS)[g], scale: 1.12, opacity: 1 });
+            : { at: diamond(LAST_RADIUS)[g], scale: 1.12, opacity: 1 });
           if (last.phase === "done" && last.draft[0] === g) scale = 1.5;
         }
+        // Filled in, but not known to be true.
+        const asked = role === "made" && (last ? last.asking && last.phase !== "open" : asking && phase !== "open");
         const here = opacity > 0 && (!done || isAnswer);
         const away = from === undefined || n === from ? null : Math.abs(n - from);
         const still = disabled || !!busy;
@@ -235,7 +229,7 @@ function Ring({
             type="button"
             {...squareProps(i)}
             {...(done && { tabIndex: isAnswer && here ? 0 : -1 })}
-            className={`os-number ${role}${here ? " here" : ""}${n === from ? " made" : ""}${last?.phase === "done" && here ? " final" : ""}`}
+            className={`os-number ${role}${asked ? " asking" : ""}${here ? " here" : ""}${n === from ? " made" : ""}${last?.phase === "done" && here ? " final" : ""}`}
             initial={false}
             animate={{ x: (center[0] + at[0]) * unit, y: (center[1] + at[1]) * unit, scale, opacity }}
             transition={MOVE}
@@ -260,7 +254,17 @@ function Ring({
           </motion.button>
         );
       })}
-      {!last && <Fact3 draft={draft} phase={phase} numbers={numbers} middle={middle} unit={unit} times={times} />}
+      {!last && (
+        <Fact3
+          draft={draft}
+          phase={phase}
+          numbers={numbers}
+          middle={middle}
+          unit={unit}
+          times={times}
+          asking={asking}
+        />
+      )}
     </div>
   );
 }
@@ -273,6 +277,7 @@ function Fact3({
   middle,
   unit,
   times,
+  asking,
 }: {
   draft: Draft;
   phase: Phase;
@@ -280,6 +285,7 @@ function Fact3({
   middle: Point;
   unit: number;
   times: boolean;
+  asking: boolean;
 }) {
   if (!isFull(draft) || (phase !== "joining" && phase !== "off")) return null;
   const [, a, b] = draft;
@@ -299,7 +305,7 @@ function Fact3({
   return (
     <>
       {put(-between, 0.4, "os-sign", times ? "×" : "+")}
-      {put(between, 0.4, "os-sign", "=")}
+      {put(between, 0.4, asking ? "os-sign asking" : "os-sign", "=")}
       {a === b && put(ROW[1][0], 0.2, "os-extra part", show(numbers[b]))}
       {phase === "off" && put(ROW[2][0], 0.6, "os-extra off", show(make(numbers[a], numbers[b], times)))}
     </>

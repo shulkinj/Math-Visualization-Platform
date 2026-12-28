@@ -103,9 +103,6 @@
   background: color-mix(in srgb, var(--fg) 8%, var(--bg));
   pointer-events: none;
 }
-.os-back.round {
-  border-radius: 50%;
-}
 .os-back.last {
   background: color-mix(in srgb, var(--cyan) 13%, var(--bg));
 }
@@ -149,6 +146,20 @@
   border-color: var(--cyan);
   background: var(--cyan);
   color: var(--bg);
+}
+/* Filled in, but nothing has said it's right. */
+.os-number.made.asking {
+  border: 2px dashed var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, var(--bg));
+  color: var(--fg);
+}
+.os-sign.asking::before {
+  content: "?";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 78%;
+  font-size: 0.8em;
 }
 /* Double lines, so it isn't only the color. */
 .os-number.part,

@@ -14,7 +14,8 @@ export type Draft = [number | null, number | null, number | null];
 
 export const GROUPS = 4;
 export const LAST = GROUPS;
-export const MOST_NUMBERS = 6;
+/** Numbers in every group, so each is a diamond. */
+export const NUMBERS = 4;
 export const EMPTY: Draft = [null, null, null];
 
 export const make = (a: number, b: number, times = false) => (times ? a * b : a + b);
@@ -70,7 +71,7 @@ export const writePuzzle = ({ groups, times }: Sums) =>
 
 /** Reads a puzzle from a share link, which anyone can edit. Null unless it makes sense and has exactly one answer. */
 export function readPuzzle(text: string): Sums | null {
-  if (!/^[+x] -?\d{1,2}(,-?\d{1,2}){3,5}(\/-?\d{1,2}(,-?\d{1,2}){3,5}){3}$/.test(text)) return null;
+  if (!/^[+x] -?\d{1,2}(,-?\d{1,2}){3}(\/-?\d{1,2}(,-?\d{1,2}){3}){3}$/.test(text)) return null;
   const groups = text
     .slice(2)
     .split("/")

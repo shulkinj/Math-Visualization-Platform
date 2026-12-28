@@ -67,6 +67,23 @@ describe("a known puzzle", () => {
   });
 });
 
+it("takes only the number that's made as the answer, whatever the order of the clicks", () => {
+  for (const { id } of practice.levels)
+    for (const puzzle of practice.generate({ seed: 5, level: id, count: 6 })) {
+      const [facts] = solve(puzzle);
+      const all = [...puzzle.groups, lastGroup(puzzle, facts) as number[]];
+      all.forEach((numbers, g) => {
+        const times = !!puzzle.times && g < 4;
+        for (let i = 0; i < 64; i++) {
+          const f: Fact = [i >> 4, (i >> 2) & 3, i & 3];
+          const [c, a, b] = f.map((n) => numbers[n]);
+          const ok = new Set(f).size === 3 && (times ? a * b : a + b) === c;
+          expect(practice.check(puzzle, { facts: facts.map((x, k) => (k === g ? f : x)) }).correct).toBe(ok);
+        }
+      });
+    }
+});
+
 it("notices a lost negative sign, and adding where the group hides a product", () => {
   const [below] = practice.generate({ seed: 1, level: 4, count: 1 });
   expect(practice.check(below, { facts: solve(below)[0] }).skills).toEqual(["int.add-subtract"]);
@@ -89,11 +106,8 @@ it("refuses anything that isn't an answer", () => {
     { facts: new Array(5) },
   ])
     expect(practice.parseResponse(raw), JSON.stringify(raw)).toBeNull();
-  for (const f of [null, [0, 1], [0, 1, 2, 3], [0, 1, 6], [0, -1, 2], [0, 1, "2"], [0, null, 2], [0, 1.5, 2]])
+  for (const f of [null, [0, 1], [0, 1, 2, 3], [0, 1, 4], [0, -1, 2], [0, 1, "2"], [0, null, 2], [0, 1.5, 2]])
     expect(practice.parseResponse(five(f)), JSON.stringify(f)).toBeNull();
-  // A place this group doesn't have.
-  expect(say(KNOWN, instead(0, [5, 0, 1]))).toEqual({ skills: ["facts.add-subtract"], correct: false });
-  expect(say(KNOWN, instead(4, [4, 0, 1])).correct).toBe(false);
 });
 
 describe("share links", () => {
@@ -119,6 +133,7 @@ describe("share links", () => {
       text.replace("14", "144"),
       text.replace("/", ","),
       `${text}/1,2,3,9`,
+      `${text},2`,
       `${text}\n`,
     ];
     for (const b of broken) expect(readPuzzle(b), b).toBeNull();
