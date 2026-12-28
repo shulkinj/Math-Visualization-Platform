@@ -3,11 +3,13 @@ import { Ambient, Badge, FxStage, SoundButton, useFx } from "../../components/fx
 import { ZONE } from "../../core/life";
 import type { PlayerScreenProps } from "../../multiplayer/game";
 import { storiesOf, type Story } from "./debrief";
+import { Awards, MyFinal } from "./Final";
+import { Intro } from "./Intro";
 import { cornerOf, PITCH } from "./layout";
 import { LifeBoard } from "./LifeBoard";
 import { Placer } from "./Placer";
 import type { Action } from "./rules";
-import { plural, Progress, Ranks, rowsFor, Rules, Scrubber, usePatterns } from "./ui";
+import { plural, Progress, Ranks, rowsFor, Scrubber, usePatterns } from "./ui";
 import { countsIn, groupIn, useFrames, useLiveGeneration, usePlayback } from "./useRun";
 import type { PlayerView } from "./views";
 import "./styles.css";
@@ -32,12 +34,27 @@ export default function PlayerScreen({ view, act, paused }: Props) {
       </header>
       {phase === "intro" ? (
         <main className="lw-center">
-          <Rules view={view} />
-          <Ready view={view} act={act} say="I'm ready" />
+          <Intro view={view}>
+            {(last) => (
+              <button className={last ? "primary lw-big" : ""} disabled={!!view.ready} onClick={() => act({ type: "ready", phase })}>
+                {view.ready ? "Waiting for the others…" : last ? "I'm ready" : "Skip"}
+              </button>
+            )}
+          </Intro>
+          <Progress done={view.done} what="ready" />
         </main>
       ) : phase === "place" && view.playing ? (
         <main className="lw-main">
           <Stage view={view} act={act} paused={paused} patterns={patterns} />
+        </main>
+      ) : phase === "final" || phase === "over" ? (
+        <main className="lw-center">
+          <MyFinal view={view} />
+          <Ready view={view} act={act} say="Finish" />
+          <div className="lw-final">
+            <Ranks title="Final scores" rows={rowsFor(view, view.groups.map(([n]) => n))} show={8} mine={view.group} patterns={patterns} />
+            <Awards view={view} mine={view.seat} />
+          </div>
         </main>
       ) : (
         <Watch key={`${round} ${phase === "review"}`} view={view} act={act} paused={paused} patterns={patterns} />
@@ -79,7 +96,6 @@ function Watch({ view, act, paused, patterns }: Inside) {
   const [near, setNear] = useState(place >= 0);
   const generation = phase === "place" ? 0 : phase === "review" ? playback.generation : live;
   const counts = useMemo(() => countsIn(view, frames[Math.min(generation, frames.length - 1)]), [view, frames, generation]);
-  const finished = phase === "final" || phase === "over";
   const story = useMemo(() => (place >= 0 && phase === "review" ? storiesOf(view, frames)[place] : null), [frames, place, phase]); // oxlint-disable-line react-hooks/exhaustive-deps
   const corner = place >= 0 ? cornerOf(view, place) : null;
   const look = near && corner ? { x: corner.x + ZONE / 2, y: corner.y + ZONE / 2, size: NEAR } : null;
@@ -100,15 +116,14 @@ function Watch({ view, act, paused, patterns }: Inside) {
         {phase === "review" && <div className="lw-under"><Scrubber last={generations} playback={playback} /></div>}
       </div>
       <aside className="lw-side">
-        {!view.playing && !finished && <p className="lw-say">You're in! You get a zone when the next round starts.</p>}
+        {!view.playing && <p className="lw-say">You're in! You get a zone when the next round starts.</p>}
         {phase === "run" && place >= 0 && <p className="lw-now" aria-hidden="true"><strong>{counts.places[place]}</strong> {counts.places[place] === 1 ? "cell is" : "cells are"} yours right now</p>}
         {story && <MyRun story={story} />}
         {phase === "review" && <Ready view={view} act={act} say={view.round < view.rounds ? "Ready for the next round" : "See the final scores"} />}
-        {phase === "final" && <Ready view={view} act={act} say="Finish" />}
         {phase === "run" ? (
           <Ranks title="Cells right now" rows={rowsFor(view, counts.groups)} show={5} mine={view.group} patterns={patterns} />
         ) : (
-          <Ranks title={finished ? "Final scores" : "Scores"} rows={rowsFor(view, totals, phase === "review" ? countsIn(view, frames[generations]).groups : undefined)} show={finished ? 8 : 5} mine={view.group} patterns={patterns} />
+          <Ranks title="Scores" rows={rowsFor(view, totals, phase === "review" ? countsIn(view, frames[generations]).groups : undefined)} show={5} mine={view.group} patterns={patterns} />
         )}
       </aside>
     </main>

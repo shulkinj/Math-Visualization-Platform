@@ -4,6 +4,7 @@
  *   only how many are in;
  * - from the run on, everyone gets every placement, and works out the generations themselves.
  */
+import { awardsFor, type AwardRow } from "./awards";
 import { asksReady } from "./rules";
 import { groupScores, inRound, isLocked, playerOf, present, type Phase, type State } from "./state";
 
@@ -41,6 +42,8 @@ export interface Common {
   done: [number, number];
   /** What was planted at each place, once it's out. */
   planted?: string[];
+  /** At the end. */
+  awards?: AwardRow[];
 }
 
 export interface PlayerView extends Common {
@@ -84,6 +87,7 @@ function common(s: State): Common {
     groups: s.groups.map((g, i): GroupRow => (g.team === undefined ? [scores[i]] : [scores[i], g.team])),
     done: [done.length, active.length],
     ...(out && s.last && { planted: s.last.planted }),
+    ...((s.phase === "final" || s.phase === "over") && { awards: awardsFor(s) }),
   };
 }
 

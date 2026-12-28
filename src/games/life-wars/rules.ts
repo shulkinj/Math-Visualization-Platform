@@ -1,7 +1,8 @@
 /** How the game moves. Pure: time and chance come in from outside. */
-import { finish, packZone, tally, unpackZone, WILD, ZONE } from "../../core/life";
+import { packZone, run, tally, unpackZone, WILD, ZONE } from "../../core/life";
 import { shuffle, streamFor } from "../../core/math";
 import type { GameContext, GameEvent, GamePlayer, GameStep } from "../../multiplayer/game";
+import { quietOnes, storiesOf } from "./debrief";
 import { colorsOf, EMPTY, FIRST, gridFor, plant } from "./layout";
 import { runMs } from "./show";
 import { hasTeams, inRound, isLocked, playerOf, present, type Group, type Phase, type Played, type Player, type State } from "./state"; // prettier-ignore
@@ -37,6 +38,9 @@ const newPlayer = ({ id, name }: GamePlayer, seat: number, group: number): Playe
   here: true,
   score: 0,
   best: 0,
+  away: 0,
+  still: 0,
+  rise: 0,
 });
 
 /** Teams from the lobby win over the option. Without either, each player is a group of their own. */
@@ -109,19 +113,37 @@ export function playOut(s: State): Played {
   const planted = places.map((seat) => s.placed[bySeat.get(seat)?.id ?? ""]?.cells ?? NOTHING);
   const planting = { cols, rows, places, planted, wild };
   const colors = colorsOf(places, (seat) => bySeat.get(seat)!.group);
-  const count = tally(finish(plant(planting), colors, settings.generations), places.length + FIRST - 1);
-  return { ...planting, held: count.slice(FIRST), wildHeld: count[WILD] };
+  const frames = run(plant(planting), colors, settings.generations);
+  const roster = s.players.map((p): [string, number, number] => [p.name, p.group, p.score]);
+  const still = places.map(() => 0);
+  for (const q of quietOnes(frames)) still[q.place] += q.size;
+  return {
+    ...planting,
+    held: tally(frames[settings.generations], places.length + FIRST - 1).slice(FIRST),
+    away: storiesOf({ cols, rows, places, roster }, frames).map((story) => story.away),
+    still,
+    wildHeld: tally(frames[settings.generations], WILD)[WILD],
+  };
 }
 
 /** The run is over: everyone scores the cells they hold. */
 function award(s: State): State {
-  const { places, held } = s.last!;
+  const { places, held, away, still } = s.last!;
   return {
     ...s,
     players: s.players.map((p) => {
       const place = places.indexOf(p.seat);
       if (place < 0) return p;
-      return { ...p, score: p.score + held[place], best: Math.max(p.best, held[place]) };
+      const n = held[place];
+      return {
+        ...p,
+        score: p.score + n,
+        best: Math.max(p.best, n),
+        away: p.away + away[place],
+        still: p.still + still[place],
+        rise: Math.max(p.rise, p.held === undefined ? 0 : n - p.held),
+        held: n,
+      };
     }),
   };
 }

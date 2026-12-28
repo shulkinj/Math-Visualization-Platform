@@ -6,6 +6,7 @@
 - [Slope Snipers: the fleet rules](#slope-snipers-the-fleet-rules)
 - [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
 - [Half-Plane Land Grab](games/half-plane-land-grab.md): rules, teacher guide, and every option
+- [Life Wars](games/life-wars.md): rules, teacher guide, and every option
 - [Put it online with Cloudflare](#put-it-online-with-cloudflare)
 - [Play without the internet](#play-without-the-internet)
 - [Students can't connect](#students-cant-connect)
@@ -37,7 +38,7 @@ Students can play Slope Snipers alone too: under **On your own** on the Play pag
 
 Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
 
-Fake Equivalents and Half-Plane Land Grab bring their own bots. In those, press **Next** to skip a wait.
+Fake Equivalents, Half-Plane Land Grab and Life Wars bring their own bots. In those, press **Next** to skip a wait.
 
 ## Slope Snipers: briefing and equations
 

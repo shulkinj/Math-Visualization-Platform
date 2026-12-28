@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import { Ambient, FxStage, SoundButton, useFx } from "../../components/fx";
 import type { HostScreenProps } from "../../multiplayer/game";
 import { highlightsOf, type Highlight } from "./debrief";
+import { Final } from "./Final";
+import { Intro } from "./Intro";
 import { PITCH } from "./layout";
 import { LifeBoard, type Look } from "./LifeBoard";
-import { Progress, Ranks, rowsFor, Rules, Scrubber, usePatterns } from "./ui";
+import { Progress, Ranks, rowsFor, Scrubber, usePatterns } from "./ui";
 import { countsIn, groupIn, useFrames, useLiveGeneration, usePlayback } from "./useRun";
 import type { HostView } from "./views";
 import "./styles.css";
@@ -42,9 +44,11 @@ export default function HostScreen({ view, choose, remaining }: Props) {
       </header>
       {view.phase === "intro" ? (
         <main className="lw-center">
-          <Rules view={view} />
+          <Intro view={view} auto />
           <Progress done={view.done} what="ready" />
         </main>
+      ) : view.phase === "final" || view.phase === "over" ? (
+        <Final view={view} patterns={patterns} />
       ) : (
         <Table key={`${view.round} ${view.phase === "review"}`} view={view} remaining={remaining} patterns={patterns} />
       )}
@@ -94,7 +98,6 @@ function Table({ view, remaining, patterns }: Pick<Props, "view" | "remaining"> 
             <Ranks title="Scores" rows={rowsFor(view, totals, countsIn(view, frames[generations]).groups)} show={6} patterns={patterns} />
           </>
         )}
-        {(phase === "final" || phase === "over") && <Ranks title="After every round" rows={rowsFor(view, totals)} show={12} patterns={patterns} />}
       </aside>
     </main>
   );

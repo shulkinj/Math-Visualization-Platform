@@ -5,6 +5,12 @@ import type { Playback } from "./useRun";
 import type { Common } from "./views";
 
 export const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+/** "Ava", "Ava and Ben", "Ava, Ben and 3 others". */
+export function listed(names: string[]): string {
+  if (names.length < 2) return names.join("");
+  if (names.length <= 3) return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${names.slice(0, 2).join(", ")} and ${plural(names.length - 2, "other")}`;
+}
 export const hasTeams = (v: Pick<Common, "groups">) => v.groups.some((g) => g[1] !== undefined);
 
 /** Remembers the choice while the page is open. */
@@ -111,31 +117,5 @@ export function Progress({ done: [n, of], what }: { done: [number, number]; what
         <strong>{n}</strong> of {of} {what}
       </span>
     </div>
-  );
-}
-
-/** The rules in brief. */
-export function Rules({ view }: { view: Common }) {
-  return (
-    <section className="lw-rules">
-      <h1>How Life works</h1>
-      <p>Every cell looks at the 8 cells around it. Then the whole board changes at once.</p>
-      <ul>
-        <li>
-          <strong>Stay alive:</strong> a live cell with 2 or 3 live neighbors stays, and keeps its color.
-        </li>
-        <li>
-          <strong>Fade:</strong> with fewer it's lonely, and with more it's crowded. Either way, it goes.
-        </li>
-        <li>
-          <strong>Be born:</strong> an empty cell with exactly 3 live neighbors comes alive, in the color most of them
-          share. If all 3 differ, it's wild and belongs to nobody.
-        </li>
-      </ul>
-      <p>
-        Plant up to {view.cells} cells in your zone. After {view.generations} generations, you score every cell in your
-        color.
-      </p>
-    </section>
   );
 }

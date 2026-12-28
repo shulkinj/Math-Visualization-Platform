@@ -119,6 +119,33 @@ describe("moving on after a run", () => {
   });
 });
 
+describe("awards", () => {
+  it("come at the end, from what happened in every round", () => {
+    const t = new Table({ players: 4, config: { colors: "off", rounds: 2 } });
+    const held: number[][] = [];
+    for (const round of [1, 2]) {
+      t.to("place", round);
+      for (const p of t.state.players) t.place(p.id, t.free(8, p.seat * 5 + round));
+      t.to("review", round);
+      held.push(t.state.players.map((p) => t.state.last!.held[t.state.places.indexOf(p.seat)]));
+      expect(t.host.awards).toBeUndefined();
+    }
+    t.to("final");
+    const { players } = t.state;
+    expect(players.map((p) => p.best)).toEqual(players.map((_, i) => Math.max(held[0][i], held[1][i])));
+    expect(players.map((p) => p.rise)).toEqual(players.map((_, i) => Math.max(0, held[1][i] - held[0][i])));
+    const most = Math.max(...held.flat());
+    const [bloom] = t.host.awards!;
+    expect(bloom[0]).toBe("Full Bloom");
+    expect(bloom[1]).toContain(`${most} cell`);
+    expect(bloom[2]).toEqual(players.filter((p) => p.best === most).map((p) => p.seat));
+    expect(t.view("p1").awards).toEqual(t.host.awards);
+  });
+  it("aren't given for nothing", () => {
+    expect(new Table({ config: { wild: 0 } }).to("final").host.awards).toEqual([]);
+  });
+});
+
 describe("placing", () => {
   const start = (setup = {}) => new Table({ config: { colors: "off" }, ...setup }).to("place");
 

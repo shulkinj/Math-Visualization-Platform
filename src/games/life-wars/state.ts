@@ -35,6 +35,14 @@ export interface Player {
   score: number;
   /** The most cells held at the end of one round. */
   best: number;
+  /** Cells born in other colors' zones, over the whole game. */
+  away: number;
+  /** Cells that ended a round in a pattern that had settled, over the whole game. */
+  still: number;
+  /** The biggest gain from one round to the next. */
+  rise: number;
+  /** Cells held at the end of the last round played, if any. */
+  held?: number;
 }
 
 /** Whoever shares a color: a team, or one player. */
@@ -52,6 +60,9 @@ export interface Placement {
 /** A round that has been played, and what each place in the grid held at the end. */
 export interface Played extends Planting {
   held: number[];
+  /** See `Player`. */
+  away: number[];
+  still: number[];
   wildHeld: number;
 }
 
