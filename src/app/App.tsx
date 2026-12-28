@@ -26,6 +26,13 @@ const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("
 // For trying practice sets without accounts. Development only, like the labs above.
 const PracticeLab = import.meta.env.DEV ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
 
+// For trying out the 3D engine. In development, and in the one file that `npm run export -- engine3d-lab` makes.
+const LAB_3D = "engine3d-lab";
+const Engine3DLab =
+  import.meta.env.DEV || import.meta.env.VITE_STANDALONE_ID === "engine3d-lab" || import.meta.env.VITE_ENGINE3D_LAB
+    ? lazy(() => import("./engine3d/Engine3DLab"))
+    : null;
+
 // The math animation behind Learn, Practice and Play. An exported activity has none of them, so it leaves this out.
 const Sky = !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
 
@@ -36,7 +43,16 @@ export function App() {
     <HashRouter>
       <RoutedErrorBoundary>
         <Routes>
-          <Route path="/" element={STANDALONE_ID ? <Navigate to={`/v/${STANDALONE_ID}`} replace /> : <LearnPage />} />
+          <Route
+            path="/"
+            element={
+              STANDALONE_ID ? (
+                <Navigate to={STANDALONE_ID === LAB_3D ? `/${LAB_3D}` : `/v/${STANDALONE_ID}`} replace />
+              ) : (
+                <LearnPage />
+              )
+            }
+          />
           {!STANDALONE_ID && <Route path="/practice" element={<PracticePage />} />}
           <Route path="/v/:id" element={<Viewer />} />
           {HostApp && (
@@ -118,6 +134,16 @@ export function App() {
               element={
                 <Suspense fallback={loading}>
                   <PracticeLab />
+                </Suspense>
+              }
+            />
+          )}
+          {Engine3DLab && (
+            <Route
+              path={`/${LAB_3D}`}
+              element={
+                <Suspense fallback={loading}>
+                  <Engine3DLab />
                 </Suspense>
               }
             />

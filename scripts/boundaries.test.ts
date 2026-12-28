@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { importsIn, packageProblem, practiceProblems, problemWith } from "./check-boundaries.mjs";
+import { engineProblem, importsIn, loadedBy, packageProblem, practiceProblems, problemWith } from "./check-boundaries.mjs";
 
 describe("folder boundaries", () => {
   it.each([
@@ -53,6 +53,24 @@ describe("folder boundaries", () => {
     expect(packageProblem("server/auth/access.ts", "jose")).toBeNull();
     expect(packageProblem("server/testing/nodeSqlite.ts", "node:sqlite")).toBeNull();
     expect(packageProblem("relay/node.ts", "node:http")).toBeNull();
+  });
+
+  it("keeps the 3D engine's math plain, and three.js in one folder that loads only when needed", () => {
+    const [math, three] = ["src/core/engine3d/camera.ts", "src/components/stage3d/three/WebGLBackend.ts"];
+    expect(engineProblem(math, "src/core/engine3d/math")).toBeNull();
+    expect(engineProblem(math, "src/core/easing")).toBeNull();
+    expect(engineProblem(math, "src/core/math/random")).toBeNull();
+    expect(engineProblem(math, "src/core/animation")).toBeTruthy();
+    expect(problemWith("src/components/stage3d/engine.ts", "src/games/a")).toBeTruthy();
+    expect(problemWith("src/games/a/index.ts", "src/core/engine3d")).toBeNull();
+    for (const spec of ["three", "react", "motion"]) expect(packageProblem(math, spec), spec).toBeTruthy();
+    expect(packageProblem(three, "three")).toBeNull();
+    for (const from of ["src/games/a/index.ts", "src/components/stage3d/engine.ts", "src/app/App.tsx"])
+      for (const spec of ["three", "three/addons/x.js", "@react-three/fiber"])
+        expect(packageProblem(from, spec)).toBeTruthy();
+    expect(engineProblem("src/games/a/index.ts", three)).toBeTruthy();
+    expect(engineProblem("src/components/stage3d/engine.ts", three, false)).toBeNull();
+    expect(loadedBy(`import type { A } from "./a";\nimport { b } from "./b";\nconst c = import("./c");`)).toEqual(["./b"]);
   });
 
   it("finds every way of importing, and ignores comments", () => {

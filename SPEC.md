@@ -34,7 +34,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
 | Build | **Vite** + **TypeScript** | Fast dev server, static output, easy single-file export |
 | UI | **React 19** | Component model fits "visualization = module" |
 | 2D math rendering | **Mafs** | Interactive SVG plotting (draggable points, plots, transforms), themeable with CSS variables |
-| 3D rendering | **three** + **@react-three/fiber** + **@react-three/drei** | For surfaces, 3D vectors and so on. Loaded lazily, only by 3D modules |
+| 3D rendering | **three**, through the project's own engine ([docs/ENGINE3D.md](docs/ENGINE3D.md)) | Up to four live scenes on one canvas, with a 2D fallback. Loaded only when a 3D scene appears |
 | Math typesetting | **KaTeX** | Fast LaTeX with bundled Computer Modern fonts |
 | Animation | **motion** (`animate`, springs, easings) | 3b1b-style eased transitions (`smooth` ≈ Manim's `rate_functions.smooth`) |
 | Expression parsing | **mathjs** | Lets teachers type `f(x) = sin(x)/x` as a parameter. Lazy-loaded |
