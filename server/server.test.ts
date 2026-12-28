@@ -114,11 +114,12 @@ describe("teacher sign-in", () => {
   });
 
   it("stores no email address and no usable token", async () => {
-    const cookie = await signIn();
+    // Not Ada: "ada" can turn up by chance in the random ids, which are written with 0-9 and a-f.
+    const cookie = await signIn("grace@school.example");
     const stored = JSON.stringify(
       ["tenants", "users", "identities", "sessions"].map((t) => database.raw.prepare(`SELECT * FROM ${t}`).all()),
     );
-    expect(stored).not.toMatch(/ada|school|@/i);
+    expect(stored).not.toMatch(/grace|school|@/i);
     expect(stored).not.toContain(cookie.split("=")[1]);
   });
 });
