@@ -2,6 +2,7 @@ import type { PracticeExamples } from "../../src/core/practice";
 import flipQuest from "../../src/visualizations/flip-quest/practice.examples";
 import fractions from "../../src/visualizations/fractions-explorer/practice.examples";
 import howMany from "../../src/visualizations/how-many-answers/practice.examples";
+import knightErrands from "../../src/visualizations/knight-errands/practice.examples";
 import equations from "../../src/visualizations/solving-equations/practice.examples";
 import inequalities from "../../src/visualizations/solving-inequalities/practice.examples";
 
@@ -11,6 +12,7 @@ export const practiceExamples: Record<string, PracticeExamples<any, any>> = {
   "flip-quest": flipQuest,
   "fractions-explorer": fractions,
   "how-many-answers": howMany,
+  "knight-errands": knightErrands,
   "solving-equations": equations,
   "solving-inequalities": inequalities,
 };

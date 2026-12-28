@@ -1,0 +1,224 @@
+/* Knight Errands: the board on one side, and what to do on the other. On an upright phone, the board is on top. */
+.kn-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  gap: 1.6em;
+  padding: 12px;
+  overflow: hidden auto;
+}
+.stage.tall .kn-root {
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.8em;
+}
+.kn-side {
+  flex: 0 1 25em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7em;
+}
+.stage.tall .kn-side {
+  flex: none;
+  width: 100%;
+}
+.kn-side p {
+  margin: 0;
+  line-height: 1.45;
+}
+.kn-side button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.kn-side button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kn-side button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.kn-question {
+  font-size: 1.15em;
+}
+.kn-dim {
+  color: var(--fg-dim);
+}
+/* Room for a line of words, so the buttons don't jump. */
+.kn-status {
+  min-height: 3.2em;
+}
+.stage.tall .kn-status {
+  min-height: 2em;
+}
+.kn-row,
+.kn-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* ---- the board: 1em is one square ---- */
+.kn-board {
+  position: relative;
+  flex: none;
+  display: grid;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.kn-square {
+  position: relative;
+  aspect-ratio: 1;
+}
+.kn-square.light {
+  background: #4b4676;
+}
+.kn-square.dark {
+  background: #241f42;
+}
+.kn-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg);
+}
+.kn-spot[aria-disabled="true"] {
+  cursor: default;
+}
+.kn-spot:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: -4px;
+}
+.kn-ring {
+  display: grid;
+  place-items: center;
+  /* 1em is 0.4 of a square here. */
+  width: 1.7em;
+  height: 1.7em;
+  border: 2.5px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 0.4em;
+  line-height: 1;
+}
+.kn-spot:hover .kn-ring {
+  border-color: var(--cyan);
+}
+.kn-spot.on .kn-ring {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--bg);
+}
+/* The start isn't a circle to land on. */
+.kn-spot.start .kn-ring {
+  border: 2px dashed var(--fg-dim);
+  border-radius: 12%;
+  background: none;
+}
+.kn-spot.lit .kn-ring {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--yellow) 45%, transparent);
+}
+.kn-spot.last .kn-ring {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+.kn-spot.wrong .kn-ring {
+  border-color: var(--red);
+  background: var(--bg);
+  color: var(--red);
+}
+/* A cross as well as a color. */
+.kn-spot.wrong::after,
+.kn-board.right .kn-spot.on::after {
+  content: "";
+  position: absolute;
+  left: 0.05em;
+  bottom: 0.05em;
+  width: 0.26em;
+  height: 0.26em;
+  background: var(--red);
+  mask: var(--i-cross) center / contain no-repeat;
+}
+.kn-board.right .kn-spot.on::after {
+  background: var(--green);
+  mask-image: var(--i-tick);
+}
+.kn-board.right .kn-spot.on .kn-ring {
+  border-color: var(--green);
+  background: var(--green);
+}
+.kn-flag {
+  position: absolute;
+  left: 0.03em;
+  top: 0.03em;
+  width: 0.3em;
+  height: 0.3em;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.kn-flag .cloth {
+  fill: var(--yellow);
+  stroke: none;
+}
+.kn-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.kn-line {
+  stroke: var(--lilac);
+  stroke-width: 0.03;
+  stroke-linecap: round;
+}
+.kn-step {
+  stroke: var(--cyan);
+  stroke-width: 0.075;
+  stroke-linecap: round;
+}
+.kn-board.right .kn-step {
+  stroke: var(--green);
+}
+.kn-step.wrong {
+  stroke: var(--red);
+  stroke-dasharray: 0.12 0.14;
+}
+.kn-knight {
+  position: absolute;
+  z-index: 3;
+  width: 0.72em;
+  height: 0.72em;
+  pointer-events: none;
+}
+.kn-knight svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kn-knight path {
+  fill: var(--fg);
+  stroke: var(--bg);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.kn-knight circle {
+  fill: var(--bg);
+}

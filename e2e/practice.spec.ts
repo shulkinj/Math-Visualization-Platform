@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import lz from "lz-string";
 import { PRACTICE_SITE } from "../playwright.config";
 import { practiceIds } from "../scripts/practice-list.mjs";
 import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
+import { explore, writePuzzle } from "../src/visualizations/knight-errands/logic";
+import errands from "../src/visualizations/knight-errands/practice";
+import { WALK } from "../src/visualizations/knight-errands/strings";
 import equations from "../src/visualizations/solving-equations/practice";
 import inequalities from "../src/visualizations/solving-inequalities/practice";
 import { WRONG_STEPS, type Mode, type SolvingProblem } from "../src/core/solving";
@@ -390,4 +394,94 @@ test("How Many Answers? can be scrolled to its top on a sideways phone, with ste
   await page.getByRole("button", { name: "Skip to the end" }).click();
   for (const b of await page.locator(".eqv-spot button").all())
     expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(39.5);
+});
+
+/** Clicks circles by their place on the board. */
+const land = async (page: Page, size: number, squares: readonly number[]) => {
+  for (const s of squares)
+    await page.getByRole("button", { name: `row ${Math.floor(s / size) + 1}, column ${(s % size) + 1},` }).click();
+};
+
+test("Knight Errands marks nothing until the route is sent, then shows the step that isn't a knight's move", async ({
+  page,
+}) => {
+  const [puzzle] = errands.generate({ seed: 1, level: 3, count: 1 });
+  const [route] = explore(puzzle).routes;
+  await open(page, "knight-errands", 3, 1);
+  const send = page.getByRole("button", { name: "Check my route" });
+  await expect(send).toBeDisabled();
+  await land(page, puzzle.size, [route[1]]); // the color of the start, so never a knight's move from it
+  await expect(verdict(page)).toBeEmpty();
+  await expect(page.locator(".kn-spot.wrong")).toHaveCount(0);
+  await send.click();
+  await expect(verdict(page)).toHaveText(/^Not yet\. One of those steps isn't a knight's move/);
+  await expect(page.locator(".kn-spot.wrong")).toHaveAccessibleName(/Number 1.*not a knight's move/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await land(page, puzzle.size, route.slice(0, 5));
+  await expect(page.locator(".kn-spot.wrong")).toHaveCount(0);
+  await land(page, puzzle.size, [route[2]]); // back to number 3
+  await expect(page.getByText("3 of 8 circles.")).toBeVisible();
+  await send.click();
+  await expect(verdict(page)).toHaveText(/^Not yet\. The knight didn't land on every circle/);
+  await land(page, puzzle.size, route.slice(3));
+  await send.click();
+  await expect(verdict(page)).toHaveText("Correct!");
+  await teacherSees(page, /Step 1 isn't a knight's move/, /Numbered 3 of 8 circles/, /Right.*8 of 8 circles/);
+});
+
+test("Knight Errands takes “It can't be done” when that's true, and says why", async ({ page }) => {
+  const set = errands.generate({ seed: 1, level: 5, count: 6 });
+  await open(page, "knight-errands", 5);
+  const cannot = page.getByRole("button", { name: "It can't be done" });
+  for (const [i, puzzle] of set.entries()) {
+    const [route] = explore(puzzle).routes;
+    await expect(page.getByText(`Problem ${i + 1} of 6`)).toBeVisible();
+    await cannot.click();
+    if (route) {
+      await expect(verdict(page)).toHaveText("Not yet. There is a way to do this one.");
+      await land(page, puzzle.size, route);
+      await page.getByRole("button", { name: "Check my route" }).click();
+    } else await expect(page.getByText(/^Right, it can't be done\. (Every move|At least two)/)).toBeVisible();
+    await expect(verdict(page)).toHaveText("Correct!");
+    await page.getByRole("button", { name: i < 5 ? "Next problem" : "Finish" }).click();
+  }
+  await expect(page.getByText("2 of 6 right first time, 4 more with another try or a hint.")).toBeVisible();
+});
+
+test("Knight Errands asks its questions, then makes puzzles that a link brings back", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto(`${PRACTICE_SITE}/#/v/knight-errands`);
+  await expect(page.getByText("Can the knight land on all five circles?")).toBeVisible({ timeout: 20_000 });
+  await land(page, 4, [9]);
+  await expect(page.getByText("The knight can't get there in one move.")).toBeVisible();
+  // By keyboard: from the start square, down two and left one.
+  await page.getByRole("button", { name: /^Start, / }).focus();
+  for (const key of ["ArrowDown", "ArrowLeft", "Enter"]) await page.keyboard.press(key);
+  await expect(page.getByText("1 of 5 circles.")).toBeVisible();
+  await land(page, 4, [14, 7, 9, 0]);
+  await expect(page.getByText("You did it! Is there any other way?")).toBeVisible();
+  await page.getByRole("button", { name: "I'm ready for some questions" }).click();
+  for (const [i, { prompt, options }] of WALK.entries()) {
+    await expect(page.getByText(prompt)).toBeVisible();
+    await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+    await page.getByRole("button", { name: i + 1 < WALK.length ? "Next question" : "Finish" }).click();
+  }
+  await page.getByRole("button", { name: "4. Twelve circles" }).click();
+  await page.getByRole("button", { name: "New puzzle" }).click();
+  await expect(page.getByText("Can the knight land on all 12 circles?")).toBeVisible();
+  await expect(page.locator(".kn-spot")).toHaveCount(13);
+
+  // A student link holds the puzzle itself, so it can't change when the maker does.
+  const [puzzle] = errands.generate({ seed: 7, level: 5, count: 1 });
+  const link = lz.compressToEncodedURIComponent(
+    JSON.stringify({ v: 1, p: { puzzle: writePuzzle(puzzle) }, lock: ["*"] }),
+  );
+  await page.goto(`${PRACTICE_SITE}/#/v/knight-errands?s=${link}`);
+  await expect(page.getByText("Can the knight land on all 8 circles?")).toBeVisible();
+  for (const s of puzzle.circles)
+    await expect(
+      page.getByRole("button", { name: `Empty circle, row ${Math.floor(s / 5) + 1}, column ${(s % 5) + 1},` }),
+    ).toBeVisible();
+  await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
+  expect(seen.errors).toEqual([]);
 });

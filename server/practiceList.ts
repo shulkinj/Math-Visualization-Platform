@@ -3,6 +3,7 @@ import type { AnyPractice } from "../src/core/practice";
 import flipQuest from "../src/visualizations/flip-quest/practice";
 import fractionsExplorer from "../src/visualizations/fractions-explorer/practice";
 import howManyAnswers from "../src/visualizations/how-many-answers/practice";
+import knightErrands from "../src/visualizations/knight-errands/practice";
 import solvingEquations from "../src/visualizations/solving-equations/practice";
 import solvingInequalities from "../src/visualizations/solving-inequalities/practice";
 
@@ -11,6 +12,7 @@ export const PRACTICE: Readonly<Record<string, AnyPractice>> = {
   "flip-quest": flipQuest,
   "fractions-explorer": fractionsExplorer,
   "how-many-answers": howManyAnswers,
+  "knight-errands": knightErrands,
   "solving-equations": solvingEquations,
   "solving-inequalities": solvingInequalities,
 };
