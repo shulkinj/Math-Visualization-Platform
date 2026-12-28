@@ -46,7 +46,7 @@ export function search(
 
 /** Plays with this way of choosing cells, and waits whenever there's nothing to do. */
 export function playWith(v: PlayerView, choose: (wild: number[]) => number[]): Action | null {
-  if (v.phase === "intro") return v.ready ? null : { type: "ready" };
+  if (v.ready === false) return { type: "ready", phase: v.phase };
   if (v.phase !== "place" || !v.playing || v.locked) return null;
   return { type: "lock", round: v.round, cells: packZone(choose(unpackZone(v.wild)!)) };
 }

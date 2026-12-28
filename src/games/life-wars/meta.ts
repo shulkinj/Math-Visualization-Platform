@@ -11,7 +11,7 @@ export default defineGameMeta({
   maxPlayersPerPod: 40,
   supportsTeams: true,
   estimatedMinutes: 15,
-  solo: { bots: 7, show: ["rounds", "generations"], config: { colors: "off", autoAdvance: false } },
+  solo: { bots: 7, show: ["rounds", "generations"], config: { colors: "off", autoAdvance: true } },
   debriefPrompts: [
     "Which small patterns never change? Why?",
     "Which patterns repeat themselves? How often?",

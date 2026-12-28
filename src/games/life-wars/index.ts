@@ -67,7 +67,7 @@ export default defineGame({
       type: "boolean",
       label: "Start each round by itself",
       default: false,
-      hint: "Off, you press a button after looking back at the run together.",
+      hint: "Off, you press a button after looking back at the run together. On, it starts once every student is ready.",
     },
   },
 
@@ -103,7 +103,7 @@ export default defineGame({
   sendsChanges: true,
   viewForPlayer: (s: State, id): PlayerView => viewForPlayer(s, id),
   viewForHost: (s: State): HostView => viewForHost(s),
-  phase: (s) => ({ label: LABELS[s.phase], endsAt: s.endsAt, choosing: s.phase === "place" || s.phase === "intro" }),
+  phase: (s) => ({ label: LABELS[s.phase], endsAt: s.endsAt, choosing: s.phase !== "run" }),
   isFinished: (s) => s.phase === "over",
   scores,
   /** The placement, exactly as it would look in a message. */

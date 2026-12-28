@@ -4,6 +4,7 @@
  *   only how many are in;
  * - from the run on, everyone gets every placement, and works out the generations themselves.
  */
+import { asksReady } from "./rules";
 import { groupScores, inRound, isLocked, playerOf, present, type Phase, type State } from "./state";
 
 /**
@@ -47,8 +48,8 @@ export interface PlayerView extends Common {
   group: number;
   /** False for someone who arrived during this round. */
   playing: boolean;
-  /** They have finished the introduction. */
-  ready: boolean;
+  /** They're done looking at this phase. Null when it isn't up to the players. */
+  ready: boolean | null;
   /** See `packPlacement`. Null for nothing yet. */
   mine: string | null;
   locked: boolean;
@@ -64,8 +65,9 @@ export interface HostView extends Common {
 }
 
 function common(s: State): Common {
-  const active = (s.phase === "intro" ? present(s) : inRound(s)).filter((p) => p.here);
-  const done = active.filter((p) => (s.phase === "intro" ? s.ready.includes(p.id) : isLocked(s, p.id)));
+  const asks = asksReady(s);
+  const active = (asks ? present(s) : inRound(s)).filter((p) => p.here);
+  const done = active.filter((p) => (asks ? s.ready.includes(p.id) : isLocked(s, p.id)));
   const scores = groupScores(s);
   const out = s.phase === "run" || s.phase === "review" || s.phase === "final";
   return {
@@ -93,7 +95,7 @@ export function viewForPlayer(s: State, id: string): PlayerView {
     seat: p.seat,
     group: p.group,
     playing: s.places.includes(p.seat),
-    ready: s.ready.includes(id),
+    ready: asksReady(s) ? s.ready.includes(id) : null,
     mine: mine ? packPlacement(p.seat, mine.cells) : null,
     locked: !!mine?.locked,
     mates:

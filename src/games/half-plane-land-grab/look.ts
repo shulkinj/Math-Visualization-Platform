@@ -1,27 +1,7 @@
 /** Colors, patterns and initials. A group has a color and a pattern, and a player has a shape, so color never stands alone. */
-import { LOOKS } from "../../components/fx";
 import { C, MANIM } from "../../theme/colors";
 
-/** Neighbors in this list are far apart in hue. Fifteen, so with eight shapes the first 120 seats all differ. */
-const COLORS = [
-  C.BLUE,
-  C.ORANGE,
-  C.GREEN,
-  MANIM.PURPLE_A,
-  MANIM.YELLOW_D,
-  C.RED,
-  MANIM.TEAL_B,
-  MANIM.PINK,
-  MANIM.GOLD_B,
-  MANIM.BLUE_A,
-  MANIM.MAROON_B,
-  MANIM.GREEN_A,
-  C.PURPLE,
-  MANIM.TEAL_E,
-  MANIM.RED_A,
-];
-export const colorOf = (group: number) => COLORS[group % COLORS.length];
-export const shapeOf = (seat: number) => LOOKS[seat % LOOKS.length];
+export { colorOf, shapeOf } from "../../components/fx";
 
 export const FLOOD = MANIM.BLUE_D;
 export const BOOM_COLOR = C.GOLD;

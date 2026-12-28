@@ -3,23 +3,15 @@ import { boundaryIn, drawnPlane, useCameraView, type BoardCamera, type XY } from
 import { Tex } from "../../components/Tex";
 import { useTween } from "../../core/animation";
 import { toInequalityTex, toSystemTex, type Direction, type HalfPlane } from "../../core/math";
-import { alpha, BOOM_COLOR, colorOf, FLOOD, shapeOf } from "./look";
+import { Badge } from "../../components/fx";
+import { alpha, BOOM_COLOR, colorOf, FLOOD } from "./look";
 import { BASIC, MAX_STEP, VERTICAL, type ZoneEvent } from "./map";
 import type { Common } from "./views";
 
 export const planesTex = (planes: readonly HalfPlane[]) =>
   planes.length === 1 ? toInequalityTex(planes[0]) : toSystemTex([...planes]);
+export { Badge };
 export const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
-
-/** A player's shape in their group's color, as on their flag. */
-export function Badge({ seat, group }: { seat: number; group: number }) {
-  const { path, shape } = shapeOf(seat);
-  return (
-    <svg className="fx-avatar" viewBox="-1.25 -1.25 2.5 2.5" role="img" aria-label={shape}>
-      <path d={path} fill={colorOf(group)} stroke="var(--bg)" strokeWidth={0.14} />
-    </svg>
-  );
-}
 
 export const hasTeams = (v: Pick<Common, "groups">) => v.groups.some((g) => g[3] !== undefined);
 export const groupName = (v: Pick<Common, "groups" | "roster">, group: number) =>

@@ -70,7 +70,7 @@ export interface State {
   wild: string;
   /** By player id. Nothing for those who haven't placed a cell. */
   placed: Record<string, Placement>;
-  /** Players who have finished the introduction. */
+  /** Players who are done looking at this phase. */
   ready: string[];
   last: Played | null;
   seed: number;

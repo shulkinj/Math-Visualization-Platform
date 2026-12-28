@@ -7,7 +7,7 @@ import game from "./index";
 import { boardSize, colorsOf, cornerOf, EMPTY, FIRST, gridFor, PITCH, placeAt, plant } from "./layout";
 import { parseAction, scores } from "./rules";
 import { generationAt, runMs } from "./show";
-import { groupScores } from "./state";
+import { groupScores, type Phase } from "./state";
 import { Table } from "./table";
 import { readPlacement } from "./views";
 
@@ -86,7 +86,7 @@ describe("the board", () => {
 describe("the introduction", () => {
   it("ends once everyone connected is ready", () => {
     const t = new Table();
-    t.act("p1", { type: "ready" }).act("p2", { type: "ready" });
+    t.act("p1", { type: "ready", phase: "intro" }).act("p2", { type: "ready", phase: "intro" });
     expect(t.host.done).toEqual([2, 3]);
     expect(t.state.phase).toBe("intro");
     t.leave("p3");
@@ -95,6 +95,27 @@ describe("the introduction", () => {
   it("gives a zone in round 1 to anyone who joins during it", () => {
     const t = new Table().join("p4").to("place");
     expect(t.view("p4").playing).toBe(true);
+  });
+});
+
+describe("moving on after a run", () => {
+  it("is up to the teacher", () => {
+    const t = new Table().to("review");
+    expect(t.state.endsAt).toBeNull();
+    expect(t.view("p1").ready).toBeNull();
+    for (const id of ["p1", "p2", "p3"]) t.act(id, { type: "ready", phase: "review" });
+    expect(t.state.phase).toBe("review");
+  });
+  it("is up to the players when rounds start by themselves, so a solo game never gets stuck", () => {
+    const t = new Table({ config: { autoAdvance: true, rounds: 1 } }).to("review");
+    const all = (phase: Phase) => ["p1", "p2", "p3"].forEach((id) => t.act(id, { type: "ready", phase }));
+    all("intro"); // too late to count
+    expect(t.host.done).toEqual([0, 3]);
+    all("review");
+    expect(t.state.phase).toBe("final");
+    expect(t.host.done).toEqual([0, 3]);
+    all("final");
+    expect(t.state.phase).toBe("over");
   });
 });
 

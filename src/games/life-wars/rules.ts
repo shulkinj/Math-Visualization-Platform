@@ -4,11 +4,11 @@ import { shuffle, streamFor } from "../../core/math";
 import type { GameContext, GameEvent, GamePlayer, GameStep } from "../../multiplayer/game";
 import { colorsOf, EMPTY, FIRST, gridFor, plant } from "./layout";
 import { runMs } from "./show";
-import { hasTeams, inRound, isLocked, playerOf, present, type Group, type Played, type Player, type State } from "./state"; // prettier-ignore
+import { hasTeams, inRound, isLocked, playerOf, present, type Group, type Phase, type Played, type Player, type State } from "./state"; // prettier-ignore
 
 export type Action =
-  /** Finished reading the introduction. */
-  | { type: "ready" }
+  /** Done looking at this phase: the introduction, or anything else that waits when there's no teacher to move on. */
+  | { type: "ready"; phase: Phase }
   /** What a player has placed so far. It counts if time runs out before they lock it in. */
   | { type: "draft"; round: number; cells: string }
   | { type: "lock"; round: number; cells: string }
@@ -17,7 +17,7 @@ export type Action =
 
 /** Caps. The teacher can move on at any time. */
 const INTRO_MS = 120_000;
-const REVIEW_MS = 25_000;
+const REVIEW_MS = 90_000;
 export const MAX_CELLS = 12;
 
 const NOTHING = packZone([]);
@@ -89,12 +89,17 @@ const startPlacing = (s: State, now: number): State => ({ ...s, phase: "place", 
 
 // ---------- Moving on ----------
 
+/** Phases that end once everyone says they're ready. After the introduction, only in a game that runs itself. */
+export const asksReady = (s: State) =>
+  s.phase === "intro" || (s.settings.autoAdvance && (s.phase === "review" || s.phase === "final"));
+
 /** Nobody waits for the timer once everyone who is connected is done. */
 function settle(s: State, now: number): State {
-  const active = (s.phase === "intro" ? present(s) : inRound(s)).filter((p) => p.here);
-  const done = (p: Player) => (s.phase === "intro" ? s.ready.includes(p.id) : isLocked(s, p.id));
-  if ((s.phase !== "intro" && s.phase !== "place") || !active.length || !active.every(done)) return s;
-  return next(s, now);
+  const asks = asksReady(s);
+  if (!asks && s.phase !== "place") return s;
+  const active = (asks ? present(s) : inRound(s)).filter((p) => p.here);
+  const done = (p: Player) => (asks ? s.ready.includes(p.id) : isLocked(s, p.id));
+  return active.length && active.every(done) ? next(s, now) : s;
 }
 
 /** Work out the whole run, from what was planted. */
@@ -122,7 +127,10 @@ function award(s: State): State {
 }
 
 /** The next step. Timers, "everyone's done" and the teacher all come here. */
-export function next(s: State, now: number): State {
+export const next = (s: State, now: number): State => ({ ...following(s, now), ready: [] });
+
+function following(s: State, now: number): State {
+  const look = s.settings.autoAdvance ? now + REVIEW_MS : null;
   switch (s.phase) {
     case "intro":
       // Dealt again, so that anyone who joined during the introduction has a zone.
@@ -130,9 +138,9 @@ export function next(s: State, now: number): State {
     case "place":
       return { ...s, phase: "run", last: playOut(s), endsAt: now + runMs(s.settings.generations) };
     case "run":
-      return { ...award(s), phase: "review", endsAt: s.settings.autoAdvance ? now + REVIEW_MS : null };
+      return { ...award(s), phase: "review", endsAt: look };
     case "review":
-      if (s.round >= s.settings.rounds) return { ...s, phase: "final", endsAt: null };
+      if (s.round >= s.settings.rounds) return { ...s, phase: "final", endsAt: look };
       return startPlacing(deal(s, s.round + 1), now);
     case "final":
     case "over":
@@ -155,7 +163,7 @@ function act(s: State, id: string, a: Action, now: number): GameStep<State> {
   const player = playerOf(s, id);
   if (!player || player.gone) return same;
   if (a.type === "ready") {
-    if (s.phase !== "intro" || s.ready.includes(id)) return same;
+    if (a.phase !== s.phase || !asksReady(s) || s.ready.includes(id)) return same;
     return { state: settle({ ...s, ready: [...s.ready, id] }, now) };
   }
   if (a.round !== s.round || s.phase !== "place" || !s.places.includes(player.seat)) return same;
@@ -221,11 +229,13 @@ function seatLate(s: State, joining: GamePlayer): State {
 /** Points for the platform. A team's players add up to its score. */
 export const scores = (s: State) => Object.fromEntries(present(s).map((p) => [p.id, p.score]));
 
+const PHASES: readonly Phase[] = ["intro", "review", "final"];
+
 /** Anything a browser sends goes through here first. What depends on the round is checked in `reduce`. */
 export function parseAction(raw: unknown): Action | null {
   const a = raw as Record<string, unknown> | null;
   if (!a || typeof a !== "object") return null;
-  if (a.type === "ready") return { type: "ready" };
+  if (a.type === "ready") return PHASES.includes(a.phase as Phase) ? { type: "ready", phase: a.phase as Phase } : null;
   if (!Number.isInteger(a.round)) return null;
   const round = a.round as number;
   if (a.type === "unlock") return { type: "unlock", round };
