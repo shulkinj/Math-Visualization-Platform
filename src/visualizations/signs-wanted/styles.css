@@ -1,0 +1,241 @@
+/* Signs Wanted: the board on one side, and what to do on the other. On an upright phone, one above the other. */
+.sw-root {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: "board ask" auto "board side" auto / auto minmax(0, 25em);
+  align-content: safe center;
+  justify-content: safe center;
+  gap: 0.8em 1.8em;
+  padding: 12px;
+  overflow: hidden auto;
+}
+.stage.tall .sw-root {
+  grid-template: "ask" auto "board" auto "side" auto / minmax(0, 1fr);
+}
+.sw-ask {
+  grid-area: ask;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.sw-side {
+  grid-area: side;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7em;
+}
+/* With no question above it, it takes the whole height. */
+.sw-root:not(:has(.sw-ask)) .sw-side {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.stage.tall .sw-root:not(:has(.sw-ask)) .sw-side {
+  grid-row: side;
+}
+.sw-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.sw-side button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.sw-side button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sw-side button[aria-pressed="true"]:not(.right, .wrong) {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.sw-question {
+  font-size: 1.15em;
+}
+.sw-dim {
+  color: var(--fg-dim);
+}
+.sw-row,
+.sw-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+.sw-result {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+.sw-found {
+  color: var(--fg);
+  font-family: var(--font-math);
+  white-space: nowrap;
+}
+
+/* ---- the board: 1em is one number or circle wide ---- */
+.sw-board {
+  grid-area: board;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+  max-width: 100%;
+}
+.sw-board.one {
+  width: 27em;
+}
+/* Room for what's said, so nothing jumps. */
+.sw-board.one .sw-result {
+  min-height: 7.4em;
+}
+.sw-grid {
+  display: grid;
+}
+.sw-line {
+  display: contents;
+}
+.sw-track {
+  margin: 0.1em;
+  border-radius: 0.4em;
+  background: color-mix(in srgb, var(--track) 13%, transparent);
+  pointer-events: none;
+}
+.sw-track.row {
+  --track: var(--cyan);
+}
+.sw-track.column {
+  --track: var(--lilac);
+}
+.sw-track.lit {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--track) 55%, transparent);
+}
+.sw-track.right {
+  box-shadow: 0 0 0 2px var(--green);
+}
+.sw-track.wrong {
+  outline: 2px dashed var(--red);
+  box-shadow: none;
+}
+.sw-number {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-math);
+  line-height: 1;
+}
+.sw-number > span {
+  font-size: 0.42em;
+}
+.sw-number > .long {
+  font-size: 0.35em;
+}
+.sw-circle {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--fg) 60%, transparent);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-math);
+  font-size: 0.5em;
+  line-height: 1;
+}
+.sw-circle.empty {
+  border-style: dashed;
+}
+.sw-circle.equals {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.sw-circle.chosen {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 5px var(--cyan);
+}
+.sw-circle[aria-disabled="true"] {
+  cursor: default;
+}
+.sw-mark {
+  align-self: center;
+  justify-self: center;
+  width: 0.38em;
+  height: 0.38em;
+  background: var(--green);
+  mask: var(--i-tick) center / contain no-repeat;
+}
+.sw-mark.wrong {
+  background: var(--red);
+  mask-image: var(--i-cross);
+}
+.sw-tray .pz-piece {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 1.6em;
+}
+
+/* ---- the scale ---- */
+.sw-scale {
+  width: min(100%, 23em);
+  overflow: visible;
+}
+.sw-scale path {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sw-scale .beam {
+  stroke: var(--fg);
+  stroke-width: 5;
+}
+.sw-scale .string {
+  stroke-width: 1.5;
+}
+.sw-scale .pan {
+  fill: color-mix(in srgb, var(--fg) 16%, var(--bg));
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+.sw-scale .pin {
+  fill: var(--fg);
+}
+.sw-scale.level .beam,
+.sw-scale.level .pan {
+  stroke: var(--green);
+}
+.sw-scale.level .pin {
+  fill: var(--green);
+}
+.sw-scale.idle .beam,
+.sw-scale.idle .pan {
+  stroke: var(--fg-dim);
+}
+.sw-scale text {
+  fill: var(--fg);
+  font-family: var(--font-math);
+  font-size: 23px;
+  /* Keeps the strings behind it from touching it. */
+  stroke: var(--bg);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.sw-scale .amount {
+  fill: var(--fg-dim);
+  font-family: var(--font-ui);
+  font-size: 15px;
+}

@@ -6,6 +6,10 @@ import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualiz
 import { explore, writePuzzle } from "../src/visualizations/knight-errands/logic";
 import errands from "../src/visualizations/knight-errands/practice";
 import { WALK } from "../src/visualizations/knight-errands/strings";
+import { solve, writePuzzle as writeSigns } from "../src/visualizations/signs-wanted/logic";
+import signsWanted from "../src/visualizations/signs-wanted/practice";
+import { WALK as SIGNS_WALK } from "../src/visualizations/signs-wanted/strings";
+import { SIGNS } from "../src/visualizations/signs-wanted/write";
 import equations from "../src/visualizations/solving-equations/practice";
 import inequalities from "../src/visualizations/solving-inequalities/practice";
 import { WRONG_STEPS, type Mode, type SolvingProblem } from "../src/core/solving";
@@ -487,5 +491,78 @@ test("Knight Errands asks its questions, then makes puzzles that a link brings b
       page.getByRole("button", { name: `Empty circle, row ${Math.floor(s / 5) + 1}, column ${(s % 5) + 1},` }),
     ).toBeVisible();
   await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
+  expect(seen.errors).toEqual([]);
+});
+
+/** Puts signs in the circles of Signs Wanted, starting from the first. */
+const fill = async (page: Page, signs: readonly (keyof typeof SIGNS)[]) => {
+  for (const [i, sign] of signs.entries()) {
+    await page.locator(".sw-circle").nth(i).click();
+    const piece = page
+      .getByRole("group", { name: "Signs" })
+      .getByRole("button", { name: SIGNS[sign].name, exact: true });
+    // Pressing the sign that's already there would take it out.
+    if ((await piece.getAttribute("aria-pressed")) !== "true") await piece.click();
+  }
+};
+
+test("Signs Wanted marks nothing until the whole puzzle is sent, then marks each line", async ({ page }) => {
+  const [grid] = signsWanted.generate({ seed: 1, level: 4, count: 1 });
+  const [answer] = solve(grid);
+  await open(page, "signs-wanted", 4, 1);
+  const send = page.getByRole("button", { name: "Check my signs" });
+  await fill(page, ["=", "=", "="]);
+  await expect(send).toBeDisabled();
+  await fill(page, ["=", "=", "+", "+"]);
+  await expect(page.locator(".sw-mark")).toHaveCount(0);
+  await expect(verdict(page)).toBeEmpty();
+  await send.click();
+  await expect(verdict(page)).toHaveText(/^Not yet\. One of your lines has two = signs/);
+  await expect(page.locator(".sw-mark.wrong").first()).toBeVisible();
+  await expect(send).toBeDisabled(); // the same answer can't be sent twice
+  await fill(page, answer);
+  await expect(page.locator(".sw-mark.wrong")).toHaveCount(0);
+  await send.click();
+  await expect(verdict(page)).toHaveText("Correct!");
+  await expect(page.locator(".sw-mark.right")).toHaveCount(4);
+  await teacherSees(page, /of 4 lines right\. Row 1: .* = .* = /, /Right.*4 of 4 lines right/);
+});
+
+test("Signs Wanted weighs a line, asks its questions, then makes puzzles that a link brings back", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto(`${PRACTICE_SITE}/#/v/signs-wanted`);
+  await expect(page.getByText("Can = come first?")).toBeVisible({ timeout: 20_000 });
+  await fill(page, ["+", "="]);
+  await expect(page.getByRole("img", { name: /The left side is heavier/ })).toBeVisible();
+  await expect(page.getByText("2 + 6 = 4 isn't true.")).toBeVisible();
+  // By keyboard: the arrows go along the circles, and then along the signs.
+  await page.locator(".sw-circle").nth(1).focus();
+  for (const key of ["ArrowLeft", "Enter"]) await page.keyboard.press(key);
+  await page.getByRole("button", { name: "plus", exact: true }).focus();
+  for (const key of ["ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
+  await expect(page.getByText("There are two = signs.")).toBeVisible();
+  await fill(page, ["=", "-"]);
+  await expect(page.getByRole("img", { name: /It balances/ })).toBeVisible();
+  await expect(page.getByText("Found so far: 2 = 6 − 4")).toBeVisible();
+  await page.getByRole("button", { name: "I'm ready for some questions" }).click();
+  for (const [i, { prompt, options }] of SIGNS_WALK.entries()) {
+    await expect(page.getByText(prompt)).toBeVisible();
+    await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+    await page.getByRole("button", { name: i + 1 < SIGNS_WALK.length ? "Next question" : "Finish" }).click();
+  }
+  await page.getByRole("button", { name: "3. Nine circles" }).click();
+  await page.getByRole("button", { name: "New puzzle" }).click();
+  await expect(page.getByText("Fill every circle with a sign")).toBeVisible();
+  await expect(page.locator(".sw-circle")).toHaveCount(9);
+
+  const [grid] = signsWanted.generate({ seed: 7, level: 5, count: 1 });
+  const link = lz.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: { puzzle: writeSigns(grid) }, lock: ["*"] }));
+  await page.goto(`${PRACTICE_SITE}/#/v/signs-wanted?s=${link}`);
+  await expect(page.locator(".sw-number")).toHaveText(
+    [...grid.rows, ...grid.columns].flat().map((n) => String(n).replace("-", "−")),
+  );
+  await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
+  await fill(page, solve(grid)[0]);
+  await expect(page.getByText("Every row and every column is true.")).toBeVisible();
   expect(seen.errors).toEqual([]);
 });
