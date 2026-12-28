@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import lz from "lz-string";
 import { PRACTICE_SITE } from "../playwright.config";
 import { practiceIds } from "../scripts/practice-list.mjs";
+import { solve as solveFacts, writePuzzle as writeFacts } from "../src/visualizations/crossed-facts/logic";
+import facts from "../src/visualizations/crossed-facts/practice";
+import { WALK as FACTS_WALK } from "../src/visualizations/crossed-facts/strings";
 import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
 import { explore, writePuzzle } from "../src/visualizations/knight-errands/logic";
 import errands from "../src/visualizations/knight-errands/practice";
@@ -487,5 +490,101 @@ test("Knight Errands asks its questions, then makes puzzles that a link brings b
       page.getByRole("button", { name: `Empty circle, row ${Math.floor(s / 5) + 1}, column ${(s % 5) + 1},` }),
     ).toBeVisible();
   await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
+  expect(seen.errors).toEqual([]);
+});
+
+const minus = (n: number) => String(n).replace("-", "−");
+/** Puts numbers in the empty squares of Crossed Facts, along each row in turn. */
+const write = async (page: Page, numbers: readonly number[]) => {
+  for (const [i, n] of numbers.entries()) {
+    await page.locator("button.cf-square").nth(i).click();
+    const piece = page.getByRole("group", { name: "Numbers" }).getByRole("button", { name: minus(n), exact: true });
+    // Pressing the number that's already there would take it out.
+    if ((await piece.getAttribute("aria-pressed")) !== "true") await piece.click();
+  }
+};
+/** The numbers for the empty squares, in order. */
+const answerTo = (grid: ReturnType<typeof facts.generate>[number]) =>
+  solveFacts(grid)[0].filled.filter((_, i) => grid.given[i] === null);
+
+test("Crossed Facts marks nothing until the whole puzzle is sent, then marks each fact", async ({ page }) => {
+  // A part is missing, so adding is the tempting mistake.
+  let seed = 1;
+  const made = () => facts.generate({ seed, level: 2, count: 1 })[0];
+  while (made().given.includes(solveFacts(made())[0].total) === false) seed++;
+  const grid = made();
+  const { parts, total } = solveFacts(grid)[0];
+  const part = parts.find((p) => grid.given.includes(p))!;
+  const right = answerTo(grid);
+  await open(page, "crossed-facts", 2, 1, `seed=${seed}`);
+  const send = page.getByRole("button", { name: "Check my numbers" });
+  await expect(send).toBeDisabled();
+  await write(
+    page,
+    right.map((n) => (grid.given.includes(n) ? n : total + part)),
+  );
+  await expect(page.locator(".cf-mark")).toHaveCount(0);
+  await expect(verdict(page)).toBeEmpty();
+  await send.click();
+  await expect(verdict(page)).toHaveText(/^Not yet\. The total is already showing/);
+  await expect(page.locator(".cf-mark.wrong").first()).toBeVisible();
+  await expect(send).toBeDisabled(); // the same answer can't be sent twice
+  await write(page, right);
+  await send.click();
+  await expect(verdict(page)).toHaveText("Correct!");
+  await expect(page.locator(".cf-mark.right")).toHaveCount(4);
+  await teacherSees(page, /of 4 facts right\. (Row|Column) /, /Right.*4 of 4 facts right/);
+});
+
+test("Crossed Facts tests lengths, asks its questions, then makes puzzles that a link brings back", async ({
+  page,
+}) => {
+  const seen = watch(page);
+  await page.goto(`${PRACTICE_SITE}/#/v/crossed-facts`);
+  await expect(page.getByText("How many true things can you write about this bar?")).toBeVisible({ timeout: 20_000 });
+  const length = (n: number) => page.getByRole("group", { name: "Lengths" }).getByRole("button", { name: String(n) });
+  // Dragged.
+  for (const [n, box] of [
+    [5, "First"],
+    [7, "Second"],
+    [12, "Last"],
+  ] as const) {
+    const from = (await length(n).boundingBox())!;
+    const to = (await page.getByRole("button", { name: `${box} box` }).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: `${box} box: ${n}` })).toBeVisible();
+  }
+  await expect(page.getByText("5 + 7 = 12 is true.")).toBeVisible();
+  // Clicked, which starts a new statement.
+  await page.getByRole("button", { name: "minus" }).click();
+  await expect(page.getByText("5 − 7 is −2, not 12.")).toBeVisible();
+  for (const n of [12, 7, 5]) await length(n).click();
+  await expect(page.getByText("12 − 7 = 5 is true.")).toBeVisible();
+  await expect(page.getByText("True so far: 5 + 7 = 12, 12 − 7 = 5")).toBeVisible();
+  await page.getByRole("button", { name: "I'm ready for some questions" }).click();
+  for (const [i, { prompt, options }] of FACTS_WALK.entries()) {
+    await expect(page.getByText(prompt)).toBeVisible();
+    await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+    await page.getByRole("button", { name: i + 1 < FACTS_WALK.length ? "Next question" : "Finish" }).click();
+  }
+  await page.getByRole("button", { name: "3. Fewer clues" }).click();
+  await page.getByRole("button", { name: "New puzzle" }).click();
+  await expect(page.locator(".cf-square.given")).toHaveCount(3);
+  // By keyboard: the arrows go between the empty squares.
+  await page.locator("button.cf-square").first().focus();
+  const before = await page.locator("button.cf-square:focus").getAttribute("aria-label");
+  for (const key of ["ArrowRight", "ArrowDown"]) await page.keyboard.press(key);
+  await expect(page.locator("button.cf-square:focus")).not.toHaveAccessibleName(before!);
+
+  const [grid] = facts.generate({ seed: 7, level: 5, count: 1 });
+  const link = lz.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: { puzzle: writeFacts(grid) }, lock: ["*"] }));
+  await page.goto(`${PRACTICE_SITE}/#/v/crossed-facts?s=${link}`);
+  await expect(page.locator(".cf-square")).toHaveText(grid.given.map((n) => (n === null ? "" : minus(n))));
+  await expect(page.getByRole("button", { name: "New puzzle" })).toHaveCount(0); // the link is locked
+  await write(page, answerTo(grid));
+  await expect(page.getByText(/^All four facts use /)).toBeVisible();
   expect(seen.errors).toEqual([]);
 });

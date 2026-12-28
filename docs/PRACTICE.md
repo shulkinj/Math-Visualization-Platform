@@ -135,6 +135,7 @@ These cover every activity with a `practice.ts`, including new ones.
 - How Many Answers? does the arithmetic, so practice only shows whether a student knows what to do next. A sign that isn't ready yet, such as the × in 2 × (3 + 4), doesn't count as a mistake.
 - In its Spot the mistake, the first two levels each have only one kind of mistake, so finding the step shows more there than naming the reason.
 - Flip Quest questions have three choices, so some right answers are guesses.
+- In Crossed Facts, the numbers to choose from include the right ones, so a student could try them instead of working out the third number. Look at the first answers. No puzzle uses numbers where one is double another, such as 2, 4 and 6: 4 − 2 = 2 would be true too, without being one of the four facts.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next
