@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
+import { C } from "../../theme/colors";
 import { SvgTex } from "../Tex";
 import { tileColor } from "./boardLayout";
 import "./tiles.css";
@@ -97,7 +98,7 @@ export function TileView({
         rx={3}
         fill={color}
         fillOpacity={ghost ? 0.12 : sign < 0 ? 0.15 : 0.5}
-        stroke={warn ? "#FC6255" : color}
+        stroke={warn ? C.RED : color}
         strokeWidth={warn ? 4 : 2.5}
         strokeDasharray={ghost || sign < 0 ? "6 5" : undefined}
       />

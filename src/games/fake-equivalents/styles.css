@@ -53,8 +53,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(105deg, transparent 44%, rgb(156 220 235 / 0.07) 50%, transparent 56%),
-    linear-gradient(75deg, transparent 44%, rgb(240 172 95 / 0.07) 50%, transparent 56%),
+    linear-gradient(105deg, transparent 44%, rgb(123 223 242 / 0.07) 50%, transparent 56%),
+    linear-gradient(75deg, transparent 44%, rgb(255 174 150 / 0.07) 50%, transparent 56%),
     radial-gradient(ellipse 60% 45% at 50% 0%, rgb(255 255 255 / 0.09), transparent);
 }
 .fe-headline {
@@ -64,7 +64,7 @@
   animation: fe-spring 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 .fe-double {
-  color: #000;
+  color: var(--bg);
   background: var(--yellow);
   border-radius: 99px;
   padding: 0.1em 0.8em;
@@ -100,7 +100,7 @@
   position: absolute;
   inset: -30% 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 22% 50%, rgb(255 241 182 / 0.4), transparent);
+  background: radial-gradient(ellipse 22% 50%, rgb(252 227 138 / 0.4), transparent);
   opacity: 0;
   animation: fe-sweep 1.3s 1.7s ease-in-out;
 }
@@ -231,7 +231,7 @@
   left: 50%;
   bottom: 100%;
   white-space: nowrap;
-  color: var(--yellow);
+  color: var(--green);
   font-size: 0.9rem;
   opacity: 0;
   transform: translateX(-50%);
@@ -263,7 +263,7 @@
   color: var(--blue);
   border: 2px solid var(--blue);
   border-radius: 12px;
-  background: repeating-linear-gradient(45deg, #0a2028, #0a2028 9px, #0e2c38 9px, #0e2c38 18px);
+  background: repeating-linear-gradient(45deg, #1f1a38, #1f1a38 9px, #2a2350 9px, #2a2350 18px);
   animation: fe-swap 0.5s 1.5s ease-in-out 2 alternate;
 }
 .fe-group {
@@ -312,7 +312,7 @@
   padding: 0.9rem 0.6rem 0.6rem;
   border: 2px solid var(--border);
   border-radius: 14px;
-  background: linear-gradient(#17181d, #0d0d10);
+  background: linear-gradient(var(--panel-2), var(--panel));
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
   animation: fe-card-in 0.5s calc(var(--i, 0) * 0.07s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
@@ -366,14 +366,14 @@ button.fe-card:hover:not(:disabled)::before {
   opacity: 0.7;
 }
 .fe button.fe-chosen {
-  border-color: var(--yellow);
+  border-color: var(--cyan);
 }
 .fe-chosen::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 14px;
-  border: 3px solid var(--yellow);
+  border: 3px solid var(--cyan);
   opacity: 0;
   animation: fe-ripple 0.6s ease-out;
 }
@@ -393,7 +393,7 @@ button.fe-card:hover:not(:disabled)::before {
 .fe-card .fe-stamp {
   right: -8px;
   top: -12px;
-  background: #0d0d10;
+  background: var(--panel);
 }
 .fe-value {
   font-size: 0.95rem;
@@ -480,10 +480,10 @@ button.fe-card:hover:not(:disabled)::before {
   transform: scale(1.05);
 }
 .fe-is-real {
-  border-color: var(--yellow);
+  border-color: var(--green);
 }
 .fe-is-real .fe-verdict {
-  color: var(--yellow);
+  color: var(--green);
 }
 .fe-over .fe-is-fake {
   opacity: 0.3;
@@ -539,11 +539,11 @@ button.fe-card:hover:not(:disabled)::before {
   color: var(--fg-dim);
 }
 .fe-true .fe-big {
-  border-color: var(--yellow);
-  box-shadow: 0 0 50px rgb(255 255 0 / 0.4);
+  border-color: var(--green);
+  box-shadow: 0 0 50px rgb(134 223 156 / 0.4);
 }
 .fe-true .fe-stamp {
-  color: var(--yellow);
+  color: var(--green);
 }
 .fe-story {
   flex: 1;
@@ -611,7 +611,7 @@ button.fe-card:hover:not(:disabled)::before {
 .fe-ribbon {
   margin: 0;
   padding: 0.6rem 1.6rem;
-  color: #000;
+  color: var(--bg);
   background: var(--gold);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
   animation: fe-ribbon 0.55s var(--at) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
@@ -668,10 +668,10 @@ button.fe-card:hover:not(:disabled)::before {
   color: var(--yellow);
 }
 .fe-row-real {
-  background: rgb(255 255 0 / 0.09);
+  background: rgb(252 227 138 / 0.09);
 }
 .fe-col {
-  background: rgb(88 196 221 / 0.18);
+  background: rgb(123 223 242 / 0.18);
 }
 .fe-mark {
   display: inline-block;
@@ -692,7 +692,7 @@ button.fe-card:hover:not(:disabled)::before {
   max-height: 46vh;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #000;
+  background: var(--bg);
 }
 .fe-slider {
   display: flex;

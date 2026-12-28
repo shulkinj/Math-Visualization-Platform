@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Thumbnail } from "../components/thumbnail";
 import { Tex } from "../components/Tex";
@@ -6,6 +6,9 @@ import { getThumbnail, listVisualizations } from "../core/registry";
 import { groupByTopic, matchesSearch, type TopicName } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
 import { CLASS_MODE } from "./common";
+import { Stars, Waves } from "./HomeArt";
+import { Hillside } from "./sky/Hillside";
+import { setSkyTopic } from "./sky/settings";
 import "./gallery.css";
 
 /** The most cards across, on a wide screen. gallery.css has fewer on smaller ones. */
@@ -19,6 +22,7 @@ let last: { topic: TopicName | null; search: string } = { topic: null, search: "
 export function Gallery() {
   const [view, setView] = useState(last);
   const change = (next: Partial<typeof last>) => setView((last = { ...view, ...next }));
+  useEffect(() => setSkyTopic(view.topic), [view.topic]);
   const search = useDeferredValue(view.search.trim());
 
   const found = listVisualizations().filter((m) => matchesSearch(m, search));
@@ -27,6 +31,7 @@ export function Gallery() {
 
   return (
     <div className="gallery home">
+      <Stars />
       <header className="gallery-header">
         <h1>Math Visualizations</h1>
         {CLASS_MODE && (
@@ -68,15 +73,17 @@ export function Gallery() {
         />
       </div>
 
+      <Hillside topic={shown[0]?.name} />
       {shown.length === 0 && (
         <p role="status">
           No activities found{view.topic && ` in ${view.topic}`}.{" "}
           <button onClick={() => change({ topic: null, search: "" })}>Show all</button>
         </p>
       )}
-      <div className="home-grid" data-span={COLUMNS}>
-        {shown.map((topic) => (
-          <section key={topic.name} data-span={span(topic.count)}>
+      <div className="home-grid home-topics-grid" data-span={COLUMNS}>
+        {shown.map((topic, i) => (
+          <section key={topic.name} data-span={span(topic.count)} data-topic={topic.name}>
+            {i > 0 && <Waves seed={i} />}
             <h2>{topic.name}</h2>
             <div className="home-grid" data-span={span(topic.count)}>
               {topic.subtopics.map(({ name, items }) => (
@@ -102,7 +109,7 @@ function ActivityCard({ meta }: { meta: VisualizationMeta }) {
   const thumbnail = getThumbnail(meta.id);
   const replay = () => setPlays((n) => n + 1);
   return (
-    <Link className="activity" to={`/v/${meta.id}`} onMouseEnter={replay} onFocus={replay}>
+    <Link className="activity" data-subtopic={meta.subtopic} to={`/v/${meta.id}`} onMouseEnter={replay} onFocus={replay}>
       <div className="activity-picture">{thumbnail && <Thumbnail thumbnail={thumbnail} replay={plays} />}</div>
       <div className="activity-words">
         <h4>{meta.title}</h4>

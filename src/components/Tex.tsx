@@ -2,7 +2,7 @@ import katex from "katex";
 import { Fragment, useMemo } from "react";
 
 interface TexProps {
-  /** LaTeX source. Manim colours work via \color{#83C167}{...}. */
+  /** LaTeX source. Colors work via \color{#86DF9C}{...}. */
   children: string;
   /** Display (block) mode instead of inline. */
   block?: boolean;

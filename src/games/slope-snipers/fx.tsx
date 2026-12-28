@@ -65,7 +65,7 @@ export function Sea({ size }: { size: number }) {
     <>
       <defs>
         <pattern id={id} x={x} y={y} width={unit} height={unit} patternUnits="userSpaceOnUse">
-          <circle cx={unit / 2} cy={unit / 2} r={unit * 0.13} fill="#010a10" stroke="#3d7d99" strokeWidth={1} />
+          <circle cx={unit / 2} cy={unit / 2} r={unit * 0.13} fill="#110e22" stroke="#5a4f96" strokeWidth={1} />
         </pattern>
       </defs>
       <rect x={x} y={y} width={side} height={side} fill={`url(#${id})`} opacity={0.75} />
@@ -85,9 +85,9 @@ export function Warship({ slot, aim }: { slot: number | null; aim?: Direction | 
       {[-0.6, 0.6].map((x) => (
         <g key={x} transform={`translate(${x} 0)`}>
           <g className="ss-gun" style={{ transform: `rotate(${angle + (x < 0 ? 180 : 0)}deg)` }}>
-            <rect x={0} y={-0.055} width={0.42} height={0.11} fill="#e3ebf0" stroke="#000" strokeWidth={0.03} />
+            <rect x={0} y={-0.055} width={0.42} height={0.11} fill="#d9d3ee" stroke="var(--bg)" strokeWidth={0.03} />
           </g>
-          <circle r={0.15} fill="#4f6370" stroke="#000" strokeWidth={0.04} />
+          <circle r={0.15} fill="#5d568a" stroke="var(--bg)" strokeWidth={0.04} />
         </g>
       ))}
       <Marker slot={slot} r={0.35} />
@@ -117,7 +117,7 @@ export function Salvo({
   const { color } = lookOf(slot);
   return (
     <g>
-      <circle className="ss-fx ss-flash" style={timing(start)} cx={x} cy={y} r={unit * 1.3} fill="#fff6c9" />
+      <circle className="ss-fx ss-flash" style={timing(start)} cx={x} cy={y} r={unit * 1.3} fill="#fff0bd" />
       {ends(from, d, size).map(([ex, ey], i) => {
         const [x2, y2] = at(ex, ey);
         return (
@@ -135,9 +135,9 @@ export function Salvo({
             />
             <g className="ss-fx ss-shell" style={{ ...timing(start, x2 - x, y2 - y), animationDuration: `${FLIGHT}s` }}>
               <circle cx={x} cy={y} r={unit * 0.42} fill={color} opacity={0.45} />
-              <circle cx={x} cy={y} r={unit * 0.2} fill="#fff" />
+              <circle cx={x} cy={y} r={unit * 0.2} fill="var(--fg)" />
             </g>
-            <Rings x={x2} y={y2} r={unit * 0.9} at={start + FLIGHT} color="#cfeefa" />
+            <Rings x={x2} y={y2} r={unit * 0.9} at={start + FLIGHT} color="#cdf1fa" />
           </g>
         );
       })}
@@ -182,7 +182,7 @@ export function Burst({ at: p, when, color = HIT }: { at: Point; when?: number; 
   const [x, y] = at(...p);
   return (
     <g>
-      <circle className="ss-fx ss-flash" style={timing(when)} cx={x} cy={y} r={unit * 1.1} fill="#fff6c9" />
+      <circle className="ss-fx ss-flash" style={timing(when)} cx={x} cy={y} r={unit * 1.1} fill="#fff0bd" />
       {Array.from({ length: 10 }, (_, i) => {
         const a = (i * Math.PI) / 5 + 0.2;
         const far = unit * (i % 2 ? 1.9 : 1.3);
@@ -217,7 +217,7 @@ export function CoinsFly({ from, to, count }: { from: readonly [number, number];
       cy={y}
       r={unit * 0.27}
       fill={C.YELLOW}
-      stroke="#000"
+      stroke="var(--bg)"
       strokeWidth={1.5}
     />
   ));
@@ -241,8 +241,8 @@ export function Peg({
   return (
     <g transform={`translate(${x} ${y})`}>
       <g className={when === undefined ? undefined : "ss-popin"} style={timing(when)}>
-        <circle r={r} fill={hits ? MANIM.RED_E : "#f4f7f9"} stroke="#000" strokeWidth={2} />
-        <circle cx={-r * 0.3} cy={-r * 0.4} r={r * 0.22} fill="#fff" opacity={0.6} />
+        <circle r={r} fill={hits ? MANIM.RED_E : "var(--fg)"} stroke="var(--bg)" strokeWidth={2} />
+        <circle cx={-r * 0.3} cy={-r * 0.4} r={r * 0.22} fill="var(--fg)" opacity={0.6} />
         <text
           className={hits ? "ss-peg-hit" : "ss-two"}
           fontSize={r * 1.3}
@@ -330,7 +330,7 @@ export function Banner({ children, when, hold = false }: { children: ReactNode; 
 export function Radar({ crews }: { crews: { id: string; slot: number | null; done: boolean }[] }) {
   return (
     <svg className="ss-radar" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden="true">
-      <circle r={1.04} fill="#04211a" stroke={MANIM.TEAL_E} strokeWidth={0.03} />
+      <circle r={1.04} fill="#1c1838" stroke={MANIM.TEAL_E} strokeWidth={0.03} />
       <g fill="none" stroke={MANIM.TEAL_E} strokeWidth={0.012} opacity={0.7}>
         <circle r={0.35} />
         <circle r={0.7} />

@@ -254,7 +254,7 @@ function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[], {
         <Beam from={[-2, -3]} toward={[2, 3]} slot={0} />
         <Ship at={[-2, -3]} slot={0} />
         <circle className="ss-late" cx={0} cy={0} r={0.3} fill={C.YELLOW} />
-        <text className="ss-late" x={0.7} y={2.6} fontSize={1} fill="#fff">
+        <text className="ss-late" x={0.7} y={2.6} fontSize={1} fill="var(--fg)">
           y = ?
         </text>
       </Bay>
@@ -303,8 +303,8 @@ function slidesFor(ruleset: Props["ruleset"], bonus: boolean, storms: Storm[], {
               <Ship at={[-3, -2]} slot={0} />
               <Treasure at={[1, 2]} slot={1} />
               <g className="ss-late" transform="translate(4 -5)">
-                <circle r={0.6} fill={MANIM.RED_E} stroke="#000" strokeWidth={0.08} />
-                <text fontSize={0.85} fill="#fff" textAnchor="middle" dominantBaseline="central">
+                <circle r={0.6} fill={MANIM.RED_E} stroke="var(--bg)" strokeWidth={0.08} />
+                <text fontSize={0.85} fill="var(--fg)" textAnchor="middle" dominantBaseline="central">
                   1
                 </text>
               </g>
@@ -481,7 +481,7 @@ function Bay({ children }: { children: ReactNode }) {
   const lines = Array.from({ length: 11 }, (_, i) => i - 5);
   return (
     <svg className="ss-bay" viewBox="-6 -6 12 12" aria-hidden="true">
-      <rect x={-6} y={-6} width={12} height={12} fill="#06202b" />
+      <rect x={-6} y={-6} width={12} height={12} fill="#1c1838" />
       <g stroke={MANIM.BLUE_E} strokeWidth={0.04}>
         {lines.map((n) => (
           <g key={n} strokeWidth={n === 0 ? 0.09 : undefined}>
@@ -500,12 +500,12 @@ function Ship({ at, slot, big = false }: { at: Point; slot: number; big?: boolea
   return (
     <g transform={`translate(${x} ${y}) scale(${big ? 2.6 : 1})`}>
       <g className="ss-bob">
-        <g fill="#8fa3b0" stroke="#000" strokeWidth={0.05}>
-          <path d="M0.55 0L1.35 -0.32M-0.55 0L-1.35 -0.32" stroke="#e3ebf0" strokeWidth={0.12} />
+        <g fill="#a29dc0" stroke="var(--bg)" strokeWidth={0.05}>
+          <path d="M0.55 0L1.35 -0.32M-0.55 0L-1.35 -0.32" stroke="#d9d3ee" strokeWidth={0.12} />
           <path d="M-0.95 0.2V-0.1H-0.5V0.2zM0.95 0.2V-0.1H0.5V0.2z" />
-          <path d="M-0.42 0.2V-0.35H0.42V0.2z" fill="#b9c7d0" />
+          <path d="M-0.42 0.2V-0.35H0.42V0.2z" fill="#c3bde0" />
           <path d="M-1.5 0.18H1.6L1.15 0.8H-1.15z" />
-          <path d="M-1.27 0.5H1.37L1.15 0.8H-1.15z" fill="#a33b33" />
+          <path d="M-1.27 0.5H1.37L1.15 0.8H-1.15z" fill="#a8405a" />
         </g>
         <g transform="translate(0 -0.75)">
           <Marker slot={slot} r={0.42} />
@@ -551,8 +551,8 @@ const Buoy = ({ at, hit = false }: { at: Point; hit?: boolean }) => {
   const [x, y] = up(at);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={0.5} fill="#000" stroke={hit ? C.YELLOW : "#fff"} strokeWidth={0.12} />
-      <circle r={0.18} fill={hit ? C.YELLOW : "#fff"} />
+      <circle r={0.5} fill="var(--bg)" stroke={hit ? C.YELLOW : "var(--fg)"} strokeWidth={0.12} />
+      <circle r={0.18} fill={hit ? C.YELLOW : "var(--fg)"} />
     </g>
   );
 };
@@ -704,7 +704,7 @@ const SidesScene = () => (
     <Treasure at={[0, 4]} slot={2} />
     <Treasure at={[3, -2]} slot={1} />
     <Ship at={[-3, -2]} slot={0} />
-    <g className="ss-late" fontSize={1} fill="#fff" stroke="none">
+    <g className="ss-late" fontSize={1} fill="var(--fg)" stroke="none">
       <text x={-3} y={-4}>
         2 above
       </text>

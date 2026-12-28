@@ -17,7 +17,7 @@ import {
 import { lerp, smooth } from "../../core/animation";
 import type { HalfPlane } from "../../core/math";
 import { C, MANIM } from "../../theme/colors";
-import { alpha, BOOM_COLOR, colorOf, FLOOD, hatch, initials, NAVY, shapeOf } from "./look";
+import { alpha, BOOM_COLOR, colorOf, FLOOD, hatch, initials, NAVY, SEA, shapeOf } from "./look";
 import { across, FREE, frontierOf, pointAt, type Land, type Point, type ZoneEvent } from "./map";
 import type { PlayedClaim, Resolution } from "./resolve";
 import type { Show, Span } from "./show";
@@ -80,7 +80,7 @@ function paintLattice(half: number, px: number) {
   const { c, g, at } = blank(half, px);
   const line = (a: XY, b: XY) => (g.moveTo(...at(a)), g.lineTo(...at(b)));
   const edge = half + 0.5;
-  g.fillStyle = "#081226";
+  g.fillStyle = SEA;
   g.fillRect(...at([-edge, edge]), across(half) * px, across(half) * px);
   g.lineWidth = Math.max(1, px / 32);
   g.strokeStyle = alpha(MANIM.BLUE_D, 0.13);
@@ -122,7 +122,7 @@ function gem(g: CanvasRenderingContext2D, x: number, y: number, s: number, value
   face(b, -1, -0.25, -0.5, -0.8, 0.5, -0.8, 1, -0.25, 0, 1.05);
   face(c, 1, -0.25, 0.35, -0.25, 0, 1.05);
   face(a, -0.5, -0.8, 0.5, -0.8, 0.35, -0.25, -0.35, -0.25);
-  g.strokeStyle = "#000a";
+  g.strokeStyle = "#12101eaa";
   g.lineWidth = s * 0.12;
   g.beginPath();
   for (const [px, py] of [[-1, -0.25], [-0.5, -0.8], [0.5, -0.8], [1, -0.25], [0, 1.05]]) g.lineTo(x + px * s, y + py * s); // prettier-ignore
@@ -185,7 +185,7 @@ function paintLand({ land, roster, me, patterns, heat, reaches, rings }: Scene, 
     g.fillStyle = alpha(color, mine ? 0.38 : 0.28);
     g.fill(area);
     if (patterns) {
-      const p = g.createPattern(hatch(group, "#fff", 0.42), "repeat")!;
+      const p = g.createPattern(hatch(group, C.WHITE, 0.42), "repeat")!;
       p.setTransform(new DOMMatrix().scale(px / 24));
       g.fillStyle = p;
       g.fill(area);
@@ -285,10 +285,10 @@ function flag(g: CanvasRenderingContext2D, [x, y]: XY, px: number, group: number
   g.fillStyle = colorOf(group);
   g.fill(shape);
   g.lineWidth = 0.22;
-  g.strokeStyle = "#000";
+  g.strokeStyle = C.BG;
   g.stroke(shape);
   g.lineWidth = 0.1;
-  g.strokeStyle = "#fff";
+  g.strokeStyle = C.WHITE;
   g.stroke(shape);
   g.restore();
 }
@@ -756,7 +756,7 @@ function reveal(pen: Pen, s: Scene, t: number) {
 
 /** The whole map in a few pixels, for the corner. */
 export const paintMini = (land: Land) => (g: CanvasRenderingContext2D, unit: number, size: number) => {
-  g.fillStyle = "#081226";
+  g.fillStyle = SEA;
   g.fillRect(0, 0, size, size);
   land.owner.forEach((o, i) => {
     if (o === FREE && land.value[i] < 3) return;

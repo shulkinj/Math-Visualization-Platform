@@ -21,7 +21,7 @@ _Updated 2026-12-28_
 
 Each is being built on its own branch.
 
-- [ ] **A look of its own.** The Moonrise design replaces the 3Blue1Brown style: smart, welcoming, whimsical, not childish. It should be obvious what to do and what's right.
+- [x] **A look of its own.** The Moonrise design replaces the 3Blue1Brown style: smart, welcoming, whimsical, not childish. It should be obvious what to do and what's right.
 - [ ] **Three sections: Learn, Practice, Play.** One top bar and layout. Learn opens first. Every link already shared keeps working.
 - [ ] **Open practice.** Anyone can do a practice set. It says clearly that a visitor's work isn't saved, and nothing is sent.
 - [ ] **A 3D engine** for games and activities, with a 2D fallback for computers that can't show it.

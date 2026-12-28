@@ -7,7 +7,7 @@ _How the code is built, and the rules it keeps. What's next is in the [roadmap](
 1. **Build custom interactive math visualizations** quickly, for a teacher and their students.
 2. **Modular:** each visualization is a self-contained module you can add, remove or swap without touching the rest of the app.
 3. **Shareable by link** that opens on locked-down school computers (Chromebooks, managed Windows/Mac). That means no installs, no plugins, no student accounts and no third-party CDNs. Signing in is only ever an optional extra (section 12).
-4. **3Blue1Brown look:** dark canvas, Manim colour palette, Computer Modern (LaTeX) type, smooth eased animations.
+4. **A look of its own:** a night sky of cut paper where the math is what shines, with LaTeX type for math and smooth eased animations (section 7).
 
 ### Non-goals for guest use
 Guest use means everything except class mode (section 12), and it is permanent.
@@ -75,10 +75,11 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   ├── Controls.tsx          # auto-generated from a param schema
     │   ├── SharePanel.tsx
     │   ├── Tex.tsx               # KaTeX wrapper
-    │   └── Stage.tsx             # letterboxed 16:9 frame + Scene2D (Mafs with 3b1b defaults)
+    │   └── Stage.tsx             # letterboxed 16:9 frame + Scene2D (Mafs with our defaults)
     ├── theme/
-    │   ├── colors.ts             # Manim palette as TS constants
-    │   └── theme.css             # CSS variables, Mafs overrides, fonts
+    │   ├── colors.ts             # the palette as TS constants
+    │   ├── theme.css             # CSS variables, Mafs overrides, fonts
+    │   └── moonrise.css          # the look itself: home page, cards, right and wrong answers
     └── visualizations/           # ONE FOLDER PER VISUALIZATION
         ├── _template/            # copy this to start a new one (ignored by registry)
         │   ├── meta.ts           # title, topic, subtopic, tags (loaded eagerly for the gallery)
@@ -175,12 +176,17 @@ type SharePayload = {
 
 **Standalone export:** `npm run export -- <id>` writes `exports/<id>.html`, one file (about 2–3 MB, mostly inlined fonts) that opens to that visualization. The build narrows the registry glob to that one id, so other modules aren't bundled. To open a shared state, append `#/v/<id>?s=...`.
 
-## 7. Visual style (3Blue1Brown / Manim)
+## 7. Visual style
 
-- **Background:** `#000000` (Manim default). Stage is 16:9 and letterboxed.
-- **Palette** (Manim CE, in `theme/colors.ts`): BLUE `#58C4DD`, TEAL `#5CD0B3`, GREEN `#83C167`, YELLOW `#FFFF00`, GOLD `#F0AC5F`, RED `#FC6255`, MAROON `#C55F73`, PURPLE `#9A72AC`, PINK `#D147BD`, GREY `#888888`, WHITE `#FFFFFF`, plus the _A–E_ shades of each.
-- **Conventions:** î = GREEN, ĵ = RED, generic vectors YELLOW, grid lines BLUE_D (`#29ABCA`) at reduced opacity with fainter sub-lines, axes WHITE/GREY.
-- **Type:** KaTeX for all math. UI text in KaTeX_Main (Computer Modern), falling back to a serif.
+The design is called Moonrise. It should make students feel smart and welcome: playful, but never childish, and never like a tech company's website.
+
+- **Background:** night purple, `#12101E`. Stage is 16:9 and letterboxed.
+- **Palette** (`theme/colors.ts` and `theme/theme.css`): cyan `#7BDFF2`, peach `#FFAE96`, green `#86DF9C`, lilac `#C8A2F8`, buttercream `#FCE38A`, red `#FF6480`, text `#EAE6F5`. The constants keep Manim's names (`BLUE_C`, `GOLD_D`), with _A–E_ shades of each.
+- **Every color has one job:** peach is what to press next, cyan is the math and what's chosen, green is right (always with a tick or a word), red is not yet, buttercream is a hint or something worth noticing.
+- **Conventions:** î = cyan, ĵ = peach, generic vectors buttercream, tangents peach, grid lines faint, axes in the text color. Use `ROLE`, not a color by name.
+- **Type:** KaTeX for all math, Young Serif for titles, Figtree for everything else.
+- **Glow:** only on what's under the mouse or reached with the keyboard. Moments in a game are the exception.
+- **Home page:** arched cards on layers of paper, with one slow math animation behind the title (`app/sky/`). It pauses, and stays still with reduced motion. The cat links to the animation's Wikipedia page.
 - **Strokes:** about 4px for primary objects and 1–2px for grids, with round caps. Arrow tips are filled triangles.
 - **Motion:** default easing `smooth` (Manim's smoothstep-like curve), with ~1s transitions. Animate between states instead of jumping when params change in "play" mode.
 - **Chrome:** minimal. Controls sit in a collapsible dark side panel so the canvas dominates the screen, which suits projectors.

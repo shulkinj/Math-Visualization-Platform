@@ -263,14 +263,14 @@ function Handles({ claim, which, reach, cells, half, color, tool, off }: { claim
       <circle className="lg-reach" cx={ax} cy={ay} r={reach * unit} fill="none" stroke={color} strokeWidth={2} strokeDasharray="2 7" />
       {unit > 9 && cells.map((i) => {
         const [x, y] = at(...pointAt(half, i));
-        return <circle key={i} cx={x} cy={y} r={Math.max(2, unit * 0.13)} fill="#fff" stroke={color} strokeWidth={1.5} />;
+        return <circle key={i} cx={x} cy={y} r={Math.max(2, unit * 0.13)} fill="var(--fg)" stroke={color} strokeWidth={1.5} />;
       })}
       <g opacity={tool === "check" ? 0.6 : 1}>
-        <path d={`M${ax - r} ${ay}h${2 * r}M${ax} ${ay - r}v${2 * r}`} style={{ stroke: "#000", strokeWidth: 6 }} />
-        <path d={`M${ax - r} ${ay}h${2 * r}M${ax} ${ay - r}v${2 * r}`} style={{ stroke: "#fff", strokeWidth: 3 }} />
-        <circle cx={ax} cy={ay} r={r * 0.75} fill="none" stroke="#fff" strokeWidth={2.5} />
+        <path d={`M${ax - r} ${ay}h${2 * r}M${ax} ${ay - r}v${2 * r}`} style={{ stroke: "var(--bg)", strokeWidth: 6 }} />
+        <path d={`M${ax - r} ${ay}h${2 * r}M${ax} ${ay - r}v${2 * r}`} style={{ stroke: "var(--fg)", strokeWidth: 3 }} />
+        <circle cx={ax} cy={ay} r={r * 0.75} fill="none" stroke="var(--fg)" strokeWidth={2.5} />
         {!off && <circle className="lg-stake-halo" cx={sx} cy={sy} r={r * 1.5} fill={C.YELLOW} opacity={0.22} />}
-        <circle cx={sx} cy={sy} r={r * 0.8} fill={C.YELLOW} stroke="#000" strokeWidth={2} />
+        <circle cx={sx} cy={sy} r={r * 0.8} fill={C.YELLOW} stroke="var(--bg)" strokeWidth={2} />
       </g>
     </g>
   );
@@ -290,7 +290,7 @@ function Checked({ camera, at, planes, claim, land, reach, flooded, close }: { c
     <Pinned camera={camera} at={at}>
       <svg className="lg-ghost" width="1" height="1" aria-hidden="true">
         <circle r={13} fill="none" stroke={inside ? C.GREEN : C.RED} strokeWidth={3} />
-        <path d={`M${dx * 0.28} ${dy * 0.28}Q${dx * 0.9} ${dy * 0.2} ${dx} ${dy}`} fill="none" stroke="#fff" strokeWidth={2} strokeDasharray="5 5" pathLength={60} />
+        <path d={`M${dx * 0.28} ${dy * 0.28}Q${dx * 0.9} ${dy * 0.2} ${dx} ${dy}`} fill="none" stroke="var(--fg)" strokeWidth={2} strokeDasharray="5 5" pathLength={60} />
       </svg>
       <div className="lg-check cb-solid" role="status" style={{ [right ? "left" : "right"]: Math.abs(dx) - 20, [below ? "top" : "bottom"]: Math.abs(dy) }}>
         <button aria-label="Close" onClick={close}>×</button>

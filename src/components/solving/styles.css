@@ -134,7 +134,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15em;
-  border-radius: 10px;
+  border-radius: var(--r-l, 10px);
   text-align: left;
 }
 .eqv-leads {
@@ -170,12 +170,12 @@
 .eqv-review li {
   padding: 0.2em 0.7em;
   border: 1px solid var(--green);
-  border-radius: 8px;
-  background: rgba(131, 193, 103, 0.18);
+  border-radius: var(--r-m, 8px);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
 }
 .eqv-review li.extra {
   border-color: var(--yellow);
-  background: rgba(255, 255, 0, 0.1);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 .eqv-review-note {
   margin-left: 0.6em;
@@ -235,7 +235,7 @@
 .ineq-shade {
   top: calc(1.1em - 3px);
   height: 8px;
-  background: var(--teal, #5cd0b3);
+  background: var(--teal);
 }
 /* Arrowheads: the solutions go on past the edge. */
 .ineq-shade::before,
@@ -249,14 +249,14 @@
   content: "";
   left: -9px;
   border-left-width: 0;
-  border-right-color: var(--teal, #5cd0b3);
+  border-right-color: var(--teal);
 }
 .ineq-shade.right::after,
 .ineq-shade.all::after {
   content: "";
   right: -9px;
   border-right-width: 0;
-  border-left-color: var(--teal, #5cd0b3);
+  border-left-color: var(--teal);
 }
 .ineq-tick {
   position: absolute;
@@ -265,7 +265,7 @@
   transform: translateX(-50%);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s, 6px);
   background: none;
   color: var(--fg);
   text-align: center;
@@ -286,7 +286,7 @@
   bottom: 0.1em;
 }
 button.ineq-tick:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 .ineq-tick.works span,
 .ineq-test.works b {

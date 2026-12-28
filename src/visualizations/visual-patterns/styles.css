@@ -143,7 +143,7 @@
   padding: 0.8em;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-l, 10px);
   text-align: center;
 }
 .vp-root .vp-panel h3 {
@@ -176,7 +176,7 @@
   gap: 0.8em;
   padding: 0.6em;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-m, 8px);
 }
 .vp-ways svg {
   flex-shrink: 0;
@@ -260,5 +260,5 @@
 .vp-verdict {
   grid-column: 1 / -1;
   text-align: center;
-  color: var(--teal, #5cd0b3);
+  color: var(--teal);
 }

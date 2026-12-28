@@ -51,16 +51,16 @@ button:disabled:hover {
   color: var(--gold);
 }
 .eqv-tok.r-paren {
-  color: #bbb;
+  color: var(--fg-mid, #bbb);
 }
 .eqv-tok.clickable {
   cursor: pointer;
 }
 .eqv-tok.hover {
-  background: rgba(88, 196, 221, 0.12);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .eqv-tok.selected {
-  background: rgba(88, 196, 221, 0.22);
+  background: color-mix(in srgb, var(--blue) 22%, transparent);
   box-shadow: 0 0.08em 0 var(--blue);
 }
 .eqv-tok:focus-visible {
@@ -75,8 +75,8 @@ button:disabled:hover {
 }
 /* Like terms about to be added: a teal glow, held as long as a cancel, so it's clear which terms join. */
 .eqv-tok.merge {
-  background: rgba(92, 208, 179, 0.16);
-  box-shadow: 0 0.08em 0 #5cd0b3;
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  box-shadow: 0 0.08em 0 var(--teal);
 }
 .eqv-tok.cancel::after {
   content: "";
@@ -100,13 +100,13 @@ button:disabled:hover {
   box-shadow: 0 0.12em 0 -0.04em var(--struct-color);
 }
 .eqv-tok.struct-x {
-  --struct-color: rgba(255, 255, 0, 0.55);
+  --struct-color: color-mix(in srgb, var(--yellow) 55%, transparent);
 }
 .eqv-tok.struct-c {
-  --struct-color: rgba(255, 255, 255, 0.45);
+  --struct-color: color-mix(in srgb, var(--fg) 45%, transparent);
 }
 .eqv-tok.struct-g {
-  --struct-color: rgba(240, 172, 95, 0.7);
+  --struct-color: color-mix(in srgb, var(--gold) 70%, transparent);
 }
 .eqv-tok.struct.selected {
   box-shadow: 0 0.12em 0 -0.04em var(--blue);
@@ -210,15 +210,15 @@ button:disabled:hover {
 }
 .t-shortcut .eqv-tag {
   color: var(--blue);
-  background: rgba(88, 196, 221, 0.12);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .t-both .eqv-tag {
   color: var(--green);
-  background: rgba(131, 193, 103, 0.13);
+  background: color-mix(in srgb, var(--green) 13%, transparent);
 }
 .t-structure .eqv-tag {
   color: var(--gold);
-  background: rgba(240, 172, 95, 0.13);
+  background: color-mix(in srgb, var(--gold) 13%, transparent);
 }
 .t-shortcut:hover:not(:disabled) {
   border-color: var(--blue);
@@ -283,7 +283,7 @@ button:disabled:hover {
 /* ---- history ---- */
 .eqv-history {
   border-left: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--fg) 2%, transparent);
   overflow-y: auto;
   padding: 0.6em 0.5em;
   font-size: 0.8em;

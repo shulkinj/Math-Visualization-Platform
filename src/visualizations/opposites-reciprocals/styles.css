@@ -123,8 +123,8 @@
   border-color: var(--red);
 }
 .wb-over {
-  color: #5cd0b3;
-  border-color: #5cd0b3;
+  color: var(--teal);
+  border-color: var(--teal);
 }
 .wb-root button:disabled {
   opacity: 0.45;
@@ -250,7 +250,7 @@
 /* ---- notebook ---- */
 .wb-book {
   border-left: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--fg) 2%, transparent);
   overflow-y: auto;
   padding: 0.7em 0.8em;
   font-size: 0.82em;

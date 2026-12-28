@@ -34,8 +34,8 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: rgb(4 10 22 / 0.85);
+  border-radius: var(--r-s, 6px);
+  background: rgb(18 16 30 / 0.85);
   cursor: pointer;
 }
 .cb-minimap canvas {

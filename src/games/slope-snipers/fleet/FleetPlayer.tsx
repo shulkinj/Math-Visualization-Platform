@@ -221,9 +221,9 @@ function Volley({ view, mine, me, act, paused, pins, togglePin, layers, setLayer
           ))}
         {planning && shield && mine.vaults.map((v) => <ShieldMark key={`shield-${String(v)}`} at={v} d={shield} />)}
         {route && <Route from={mine.vaults[route.vault]} by={[route.dx, route.dy]} />}
-        {shot && <ToolLine line={shot.line} size={view.size} color="#ff8a80" />}
+        {shot && <ToolLine line={shot.line} size={view.size} color="#ff9aae" />}
         {pair.map((c) => (
-          <ToolLine key={c.key} line={c.line} size={view.size} color="#fff" />
+          <ToolLine key={c.key} line={c.line} size={view.size} color="var(--fg)" />
         ))}
         {view.allies?.flatMap((a) =>
           a.vaults.map((v) => (

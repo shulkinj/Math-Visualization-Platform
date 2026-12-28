@@ -21,6 +21,9 @@ const labRoutes = Object.entries(labs).map(([path, load]) => ({ id: path.split("
 // For trying practice sets without accounts. Development only, like the labs above.
 const PracticeLab = import.meta.env.DEV ? lazy(() => import("../classroom/practice/PracticeLab")) : null;
 
+// The math animation behind the home page. An exported activity has no home page, so it leaves this out.
+const Sky = !import.meta.env.VITE_STANDALONE_ID ? lazy(() => import("./sky/Sky")) : null;
+
 const loading = <div className="center-message hint">Loading…</div>;
 
 export function App() {
@@ -96,6 +99,11 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RoutedErrorBoundary>
+      {Sky && (
+        <Suspense fallback={null}>
+          <Sky />
+        </Suspense>
+      )}
     </HashRouter>
   );
 }

@@ -43,7 +43,7 @@
   aspect-ratio: 1;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-m, 8px);
   user-select: none;
   -webkit-user-select: none;
 }
