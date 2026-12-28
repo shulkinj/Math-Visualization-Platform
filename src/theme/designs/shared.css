@@ -7,12 +7,12 @@
   --fg: #eae6f5;
   --fg-dim: #b3aecb;
   --fg-mid: #cdc8de;
-  --cyan: #7bdff2; --peach: #ffae96; --mint: #98e2c6; --lilac: #c8a2f8; --butter: #fce38a;
+  --cyan: #7bdff2; --peach: #ffae96; --mint: #86df9c; --lilac: #c8a2f8; --butter: #fce38a;
   --blue: var(--cyan);
   --blue-d: #5a9fb4;
   --green: var(--mint);
   --yellow: var(--butter);
-  --red: #ff7f96;
+  --red: #ff6480;
   --gold: var(--peach);
   --teal: #5fc7c0;
   --purple: var(--lilac);

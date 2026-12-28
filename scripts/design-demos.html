@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Site design directions</title>
-<meta name="claude:search" content="Four working design directions for a math visualization website, compared side by side in one page. Switch between Observatory, Paper hills, Puzzle tiles and Sketchbook, or the design used today, open any activity, and check the phone size. Night indigo with pastel cyan, peach, mint, lilac and buttercream.">
+<meta name="claude:search" content="The new design for a math visualization website, beside how the site looks today. Night-sky purple, layers of cut paper, arched activity cards, and a cat that links to Wikipedia. Behind the homepage are twelve slow math animations, including a Hopf fibration, a Möbius strip, a tesseract and the Lorenz attractor. Open any activity, try practice problems, and check the phone size.">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -15,6 +15,7 @@ nav,.tools{display:flex;gap:6px;align-items:center;overflow-x:auto}
 button{flex:none}
 button,select{font:inherit;color:inherit;background:#211f36;border:1px solid #3b3760;border-radius:9px;min-height:44px;padding:0 14px;white-space:nowrap;cursor:pointer}
 button[aria-pressed=true]{background:#eae6f5;border-color:#eae6f5;color:#161524}
+select:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid #fce38a;outline-offset:2px}
 .tools{margin-left:auto}
 select{max-width:210px;font-size:16px}
@@ -32,8 +33,25 @@ iframe{border:0;width:100%;height:100%;background:#161524}
 <header>
   <nav aria-label="Design" id="designs"></nav>
   <div class="tools">
+    <select id="scene" aria-label="Background animation">
+      <option value="all">Animation: chosen for you</option>
+      <option value="hopf">Hopf fibration</option><option value="belt">Dirac belt trick</option>
+      <option value="tesseract">Tesseract</option><option value="cell24">24-cell</option>
+      <option value="mobius">Möbius strip</option><option value="klein">Klein bottle</option>
+      <option value="tree">Fractal tree</option><option value="mandelbrot">Mandelbrot set</option>
+      <option value="pendulum">Pendulum wave</option><option value="caustic">Caustics</option>
+      <option value="parabola">Parabolic mirror</option><option value="lorenz">Lorenz attractor</option>
+    </select>
     <select id="place" aria-label="Page to show">
       <option value="#/">Homepage</option>
+      <optgroup label="Practice: try right and wrong answers">
+      <option value="#/dev/practice/flip-quest">Practice: Flip Quest</option>
+      <option value="#/dev/practice/solving-equations?mode=spot">Practice: Spot the mistake</option>
+      <option value="#/dev/practice/solving-equations?mode=avoid">Practice: Avoid the mistake</option>
+      <option value="#/dev/practice/fractions-explorer?level=5">Practice: Fractions</option>
+      <option value="#/dev/practice/how-many-answers">Practice: How Many Answers?</option>
+      </optgroup>
+      <optgroup label="Activities">
       <option value="#/v/how-many-answers">How Many Answers?</option>
       <option value="#/v/fractions-explorer">Fractions Explorer</option>
       <option value="#/v/opposites-reciprocals">Ways Back</option>
@@ -45,6 +63,7 @@ iframe{border:0;width:100%;height:100%;background:#161524}
       <option value="#/v/tile-rectangles">Tile Rectangles</option>
       <option value="#/v/linear-transformation">Linear Transformations</option>
       <option value="#/v/function-explorer">Function &amp; Tangent Explorer</option>
+      </optgroup>
     </select>
     <button id="size" aria-pressed="false">Phone size</button>
   </div>
@@ -53,35 +72,34 @@ iframe{border:0;width:100%;height:100%;background:#161524}
 <main><iframe id="site" title="The site in the chosen design"></iframe></main>
 <script>
 {
-  const C = { cyan: "#7BDFF2", peach: "#FFAE96", mint: "#98E2C6", lilac: "#C8A2F8", butter: "#FCE38A" };
   const D = {
-    observatory: ["Observatory", "Circles and thin lines. Each topic is a constellation.", [["cyan", "buttons"], ["butter", "sparks"], ["peach", "tangent"]]],
-    hills: ["Paper hills", "Solid pastel paper and arches. Each topic is a hill.", [["peach", "buttons"], ["butter", "tangent"], ["lilac", "land"]]],
-    puzzle: ["Puzzle tiles", "Chunky pieces you can press, on one snug board.", [["mint", "buttons"], ["lilac", "tangent"], ["butter", "topic tiles"]]],
-    sketchbook: ["Sketchbook", "Hand-drawn edges and an index with one big picture.", [["lilac", "buttons"], ["peach", "tangent"], ["butter", "pen marks"]]],
-    today: ["Today", "The site as it is now, for comparison.", []],
+    moonrise: ["New design", "Arched windows and old-book lettering, on layers of cut paper. The cat knows what you're looking at."],
+    today: ["Today's site", "How numinamath.org looks now, to compare."],
   };
   const $ = (id) => document.getElementById(id);
-  let design = "observatory", at = "#/";
+  let design = "moonrise", at = "#/";
   const show = () => {
-    const [, words, colors] = D[design];
     $("designs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.d === design));
-    $("about").innerHTML = words + colors.map(([c, job]) => `<span><i style="background:${C[c]}"></i>${job}</span>`).join("");
+    $("about").textContent = D[design][1];
     const frame = document.createElement("iframe");
     frame.id = "site";
     frame.title = "The site in the chosen design";
-    frame.name = "design-demo:" + design; // the site reads its design from this
+    // The site reads its look from this.
+    frame.name = `design-demo:${design}?scene=${$("scene").value}`;
+    $("scene").disabled = design === "today";
     frame.src = "site.html" + at;
     $("site").replaceWith(frame);
   };
   $("designs").innerHTML = Object.entries(D).map(([d, [name]]) => `<button data-d="${d}">${name}</button>`).join("");
   $("designs").onclick = (e) => { const d = e.target.dataset.d; if (d && d !== design) { design = d; show(); } };
+  $("scene").onchange = (e) => $("site").contentWindow.postMessage({ sky: { scene: e.target.value } }, "*");
   $("place").onchange = (e) => { at = e.target.value; show(); };
   $("size").onclick = (e) => e.target.setAttribute("aria-pressed", document.querySelector("main").classList.toggle("phone"));
   addEventListener("message", (e) => {
     if (e.source !== $("site").contentWindow || typeof e.data?.designDemoAt !== "string") return;
     at = e.data.designDemoAt || "#/";
-    $("place").value = at.split("?")[0];
+    const options = [...$("place").options].map((o) => o.value);
+    $("place").value = options.includes(at) ? at : options.find((o) => o.split("?")[0] === at.split("?")[0]) ?? "";
   });
   show();
 }

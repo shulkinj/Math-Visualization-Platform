@@ -4,7 +4,7 @@
  *
  * Try one with `npm run dev` and an address like http://localhost:5173/?design=observatory#/
  */
-export const DESIGNS = ["observatory", "hills", "puzzle", "sketchbook"] as const;
+export const DESIGNS = ["moonrise", "observatory", "hills", "puzzle", "sketchbook"] as const;
 export type Design = (typeof DESIGNS)[number];
 
 function choose(): Design | null {

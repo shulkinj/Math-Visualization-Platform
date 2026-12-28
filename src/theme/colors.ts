@@ -22,8 +22,8 @@ const MANIM_COLORS = {
 
 /** The design demos' palette. Rose isn't in the original eight: wrong answers need a color of their own. */
 const NIGHT = {
-  bg: "#161524", card: "#211F36", star: "#EAE6F5",
-  cyan: "#7BDFF2", peach: "#FFAE96", mint: "#98E2C6", lilac: "#C8A2F8", butter: "#FCE38A", rose: "#FF7F96",
+  bg: DESIGN === "moonrise" ? "#12101E" : "#161524", card: "#211F36", star: "#EAE6F5",
+  cyan: "#7BDFF2", peach: "#FFAE96", mint: "#86DF9C", lilac: "#C8A2F8", butter: "#FCE38A", rose: "#FF6480",
 };
 
 function mix(a: string, b: string, amount: number): string {
@@ -84,6 +84,7 @@ export type PaletteColor = keyof typeof C;
 
 /** Where the design demos give a job to a different color. */
 const ROLES: Partial<Record<Design, Partial<Record<string, string>>>> = {
+  moonrise: { tangent: C.GOLD, iHat: C.BLUE, jHat: C.GOLD, vector: C.YELLOW },
   observatory: { tangent: C.GOLD, iHat: C.BLUE, jHat: C.GOLD, vector: C.YELLOW },
   hills: { tangent: C.YELLOW, iHat: C.GOLD, jHat: C.GREEN, vector: C.YELLOW },
   puzzle: { tangent: C.PURPLE, iHat: C.GREEN, jHat: C.PURPLE, vector: C.YELLOW },

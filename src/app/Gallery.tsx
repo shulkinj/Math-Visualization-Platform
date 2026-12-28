@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Thumbnail } from "../components/thumbnail";
 import { Tex } from "../components/Tex";
@@ -7,7 +7,9 @@ import { groupByTopic, matchesSearch, type TopicName } from "../core/topics";
 import type { VisualizationMeta } from "../core/types";
 import { DESIGN } from "../theme/design";
 import { CLASS_MODE } from "./common";
-import { Constellations, HeroArt, HillEdge, Preview } from "./HomeArt";
+import { Constellations, HeroArt, HillEdge, Preview, Waves } from "./HomeArt";
+import { Hillside } from "./sky/Hillside";
+import { setSkyTopic } from "./sky/settings";
 import "./gallery.css";
 
 /** The most cards across, on a wide screen. gallery.css has fewer on smaller ones. */
@@ -21,6 +23,7 @@ let last: { topic: TopicName | null; search: string } = { topic: null, search: "
 export function Gallery() {
   const [view, setView] = useState(last);
   const change = (next: Partial<typeof last>) => setView((last = { ...view, ...next }));
+  useEffect(() => setSkyTopic(view.topic), [view.topic]);
   const search = useDeferredValue(view.search.trim());
 
   const found = listVisualizations().filter((m) => matchesSearch(m, search));
@@ -75,6 +78,7 @@ export function Gallery() {
         />
       </div>
 
+      {DESIGN === "moonrise" && <Hillside topic={shown[0]?.name} />}
       {shown.length === 0 && (
         <p role="status">
           No activities found{view.topic && ` in ${view.topic}`}.{" "}
@@ -87,6 +91,7 @@ export function Gallery() {
         {shown.map((topic, i) => (
           <section key={topic.name} data-span={span(topic.count)} data-topic={topic.name}>
             {DESIGN === "hills" && <HillEdge seed={i} />}
+            {DESIGN === "moonrise" && i > 0 && <Waves seed={i} />}
             <h2>{topic.name}</h2>
             <div className="home-grid" data-span={span(topic.count)}>
               {topic.subtopics.map(({ name, items }) => (

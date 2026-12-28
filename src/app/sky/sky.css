@@ -1,0 +1,8 @@
+/* The math animation behind the home page. It keeps its place while the page scrolls over it. */
+.sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.sky canvas { position: absolute; left: calc(100vw - max(20px, (100vw - 1240px) / 2) - var(--size) * 0.96); top: var(--sky-top); width: var(--size); height: var(--size); mask: linear-gradient(90deg, #000 90%, transparent); }
+@media (max-width: 860px) { .sky { opacity: 0.62; } }
+@media (max-width: 600px) {
+  .sky { opacity: 0.9; }
+  .sky canvas { left: auto; right: -46px; }
+}
