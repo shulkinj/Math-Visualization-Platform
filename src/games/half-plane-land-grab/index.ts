@@ -88,7 +88,7 @@ export default defineGame({
       default: "off",
       options: ["off", "2", "3", "4", "5", "6"],
       optionLabels: { off: "Don't", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" },
-      hint: "Teammates share land and never compete. Bots join teams too. If you choose a number of teams below, that's used instead.",
+      hint: "Teammates share land and never compete. Bots join teams too. With a class, a choice under Teams is used instead of this.",
     },
     reach: {
       type: "number",
