@@ -1,6 +1,6 @@
 import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
-import { Stage, useStageFont } from "../../components/Stage";
+import { Stage, useStageFont, useStageSize } from "../../components/Stage";
 import { defineVisualization } from "../../core/defineVisualization";
 import type { PracticeProps } from "../../core/practice";
 import type { VisualizationProps } from "../../core/types";
@@ -77,6 +77,7 @@ function Learn(props: Props) {
 function Try({ problem }: { problem: ProofProblem }) {
   const [result, setResult] = useState<{ correct: boolean; mistake?: string } | null>(null);
   const [held, setHeld] = useState(false);
+  const { height, tall } = useStageSize();
   const given: PracticeProps<ProofProblem, ProofResponse> = {
     problem,
     index: 0,
@@ -92,7 +93,13 @@ function Try({ problem }: { problem: ProofProblem }) {
   const nudge = result?.mistake && practice.mistakes[result.mistake]?.student;
   return (
     <>
-      <div className={`ays-try-body ${problem.kind}`}>
+      {/* The steps fill whatever they're in, so they need a height. On a laptop it leaves room for the result below. */}
+      <div
+        className="ays-try-body"
+        style={
+          "reasons" in problem ? { position: "relative", height: tall ? height : Math.max(380, height - 160) } : {}
+        }
+      >
         <PracticeGame practice={given} />
       </div>
       <div role="status" className="ays-verdict">
