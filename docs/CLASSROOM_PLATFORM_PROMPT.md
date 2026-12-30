@@ -8,7 +8,7 @@ Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
-**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is built on its branch and not on staging yet. Phase 2.2 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is on staging, from its branch. Phase 2.2 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 

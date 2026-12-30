@@ -25,7 +25,7 @@ While changing code, keep that running and also run `npm run dev`. The page at `
 
 ## Make the private test site
 
-_Done, and running Phase 2 since 2026-12-26. To publish changes, only step 4 is needed. The rest is for making it again._
+_Done, and running Phase 2.1 since 2026-12-30. To publish changes, only step 4 is needed. The rest is for making it again._
 
 This makes a second copy of the site, called staging, that only you can open. It's free and doesn't touch the real site.
 
@@ -80,7 +80,7 @@ This makes a second copy of the site, called staging, that only you can open. It
    ```
 
 7. Check it:
-   - Open the address with `/#/teach` on the end. You should be asked to sign in, and then see **Your classes**.
+   - Open the address with `/#/teach` on the end. You should be asked to sign in, and then see **My classes**.
    - Open it in a private window and try a different email address. You should not get in.
 
 ## Restore an earlier copy

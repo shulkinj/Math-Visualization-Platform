@@ -41,7 +41,7 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 
 - [x] **Nicknames:** a student asks for one, and it shows on their page and in games only after the teacher approves it. On the branch, not on staging yet
 - [x] **Phase 2.0, subject pages:** Learn and Practice open on subjects, with units that fold, one thing to do first, and one Filters button. No accounts. [How it works](SUBJECT_PAGES.md)
-- [x] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, practice that saves, a student record separate from the class seat, one next step for each student, and due dates on closed units. The server never learns what a student browses. Built, on its branch, not on the test site yet
+- [x] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, practice that saves, a student record separate from the class seat, one next step for each student, and due dates on closed units. The server never learns what a student browses. On the test site since 2026-12-30
 - [ ] **Phase 2.2, assign anything, to anyone:** a class, a few students, or one who was absent, including activities with no practice set
 - [ ] **Phase 2.3, nothing gets lost:** receipts for saved work, and a way to add a set finished before signing in
 - [ ] **Phase 2.4, scored practice:** a teacher chooses for each class which activities count, and students see the choices. Any of them can be extra credit, up to a limit on points
