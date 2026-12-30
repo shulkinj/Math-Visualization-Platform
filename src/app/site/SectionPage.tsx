@@ -56,53 +56,53 @@ export function SectionPage({ title, intro, things, filterBy, filters, find, ban
 
   return (
     <Frame section="play">
-        <header className="gallery-header">
-          <h1>{title}</h1>
-        </header>
-        {intro}
+      <header className="gallery-header">
+        <h1>{title}</h1>
+      </header>
+      {intro}
 
-        <div className="home-bar">
-          <div className="home-topics" role="group" aria-label={filterBy}>
-            <button aria-pressed={!view.filter} onClick={() => change({ filter: null })}>
-              All <span>{found.length}</span>
+      <div className="home-bar">
+        <div className="home-topics" role="group" aria-label={filterBy}>
+          <button aria-pressed={!view.filter} onClick={() => change({ filter: null })}>
+            All <span>{found.length}</span>
+          </button>
+          {filters.map(({ name }) => (
+            <button key={name} aria-pressed={view.filter === name} onClick={() => change({ filter: name })}>
+              {name} <span>{found.filter((f) => f.includes(name)).length}</span>
             </button>
-            {filters.map(({ name }) => (
-              <button key={name} aria-pressed={view.filter === name} onClick={() => change({ filter: name })}>
-                {name} <span>{found.filter((f) => f.includes(name)).length}</span>
-              </button>
-            ))}
-          </div>
-          <SearchBox things={things} value={view.search} onChange={(search) => change({ search })} />
-        </div>
-
-        <Hillside topic={shown[0]?.color} />
-        {shown.length === 0 && (
-          <p role="status">
-            {search ? `No ${things} found` : `No ${things} yet`}
-            {view.filter && ` in ${view.filter}`}.{" "}
-            <button onClick={() => change({ filter: null, search: "" })}>Show all</button>
-          </p>
-        )}
-        <div className="home-grid home-topics-grid" data-span={COLUMNS}>
-          {shown.map((band, i) => (
-            <section key={band.name} data-span={span(count(band))} data-topic={band.color}>
-              {i > 0 && <Waves seed={i} />}
-              <h2>{band.name}</h2>
-              <div className="home-grid" data-span={span(count(band))}>
-                {band.groups.map(({ name, cards }) => (
-                  <section key={name ?? band.name} data-span={span(cards.length)}>
-                    {name && <h3>{name}</h3>}
-                    <div className="home-grid" data-span={span(cards.length)}>
-                      {cards.map((c) => (
-                        <CardLink key={c.to} card={c} />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            </section>
           ))}
         </div>
+        <SearchBox things={things} value={view.search} onChange={(search) => change({ search })} />
+      </div>
+
+      <Hillside topic={shown[0]?.color} />
+      {shown.length === 0 && (
+        <p role="status">
+          {search ? `No ${things} found` : `No ${things} yet`}
+          {view.filter && ` in ${view.filter}`}.{" "}
+          <button onClick={() => change({ filter: null, search: "" })}>Show all</button>
+        </p>
+      )}
+      <div className="home-grid home-topics-grid" data-span={COLUMNS}>
+        {shown.map((band, i) => (
+          <section key={band.name} data-span={span(count(band))} data-topic={band.color}>
+            {i > 0 && <Waves seed={i} />}
+            <h2>{band.name}</h2>
+            <div className="home-grid" data-span={span(count(band))}>
+              {band.groups.map(({ name, cards }) => (
+                <section key={name ?? band.name} data-span={span(cards.length)}>
+                  {name && <h3>{name}</h3>}
+                  <div className="home-grid" data-span={span(cards.length)}>
+                    {cards.map((c) => (
+                      <CardLink key={c.to} card={c} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </Frame>
   );
 }

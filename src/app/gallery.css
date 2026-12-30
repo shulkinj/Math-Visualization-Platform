@@ -75,6 +75,16 @@
   .subject-units a { min-height: 44px; }
 }
 
+/* ---- Filters: one button, and a list that opens over the page without moving it ---- */
+.home[data-section="learn"] .home-bar, .home[data-section="practice"] .home-bar { flex-wrap: nowrap; gap: 0.6rem; z-index: 3; }
+.home[data-section="learn"] .home-bar input, .home[data-section="practice"] .home-bar input { flex: 0 1 300px; min-width: 0; }
+.filters { position: relative; flex: none; }
+.filters-button { min-height: 40px; white-space: nowrap; }
+.filters-list { position: absolute; right: 0; top: calc(100% + 6px); min-width: 15rem; }
+.filters-list button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; min-height: 44px; align-items: center; }
+@media (min-width: 601px) { .filters-list { right: auto; left: 0; } }
+@media (max-width: 600px) { .filters-button { min-height: 44px; } }
+
 /* ---- Inside a subject ---- */
 .subject-line { position: sticky; z-index: 9; top: var(--bar); display: flex; align-items: center; gap: 0.4rem 1.2rem; height: var(--line); overflow: hidden; }
 .subject-line a { display: flex; align-items: center; height: 100%; white-space: nowrap; }
@@ -93,8 +103,9 @@
 .units-all { display: flex; align-items: center; min-height: 40px; margin: 0 0 0.4rem auto; }
 .unit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.4rem; }
 .unit-row h2 { flex: none; max-width: 100%; }
-.unit-row h2 button { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.6rem; min-height: 48px; max-width: 100%; text-align: left; }
-.unit-row svg { flex: none; }
+.unit-row h2 button { display: flex; align-items: center; gap: 0 0.6rem; min-height: 48px; max-width: 100%; text-align: left; }
+.unit-row h2 svg { flex: none; }
+.unit-name { min-width: 0; }
 .unit-links { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin: 0; padding: 0; list-style: none; }
 .unit-link { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
 .unit-picture { flex: none; width: 64px; height: 36px; }

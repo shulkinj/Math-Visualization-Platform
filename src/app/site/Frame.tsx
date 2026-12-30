@@ -23,7 +23,15 @@ export function Frame({ section, under, children }: { section: SectionName; unde
   );
 }
 
-export function SearchBox({ things, value, onChange }: { things: string; value: string; onChange: (v: string) => void }) {
+export function SearchBox({
+  things,
+  value,
+  onChange,
+}: {
+  things: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
   return (
     <input
       type="search"

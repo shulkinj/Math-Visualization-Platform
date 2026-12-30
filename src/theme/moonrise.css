@@ -195,6 +195,17 @@
   :root .home .subject-open h2 { grid-column: 1 / -1; grid-row: 1; border-radius: 14px 14px 0 0; font-size: 1.3rem; }
 }
 
+:root .filters-button { border-color: color-mix(in srgb, var(--lilac) 30%, transparent); border-radius: 99px; padding-inline: 1.1em; background: color-mix(in srgb, var(--bg) 90%, transparent); }
+:root .filters-button[data-on] { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }
+:root .filters-list { padding: 0.4rem; border: 1px solid var(--border); border-radius: 16px; background: var(--glass); box-shadow: 0 14px 40px #0a0814cc; }
+:root .filters-list button { border-color: transparent; border-radius: 11px; background: none; }
+:root .filters-list button span { color: var(--fg-dim); }
+:root .filters-list button[aria-pressed="true"] { color: var(--cyan); }
+/* What's chosen has a tick as well as a color. */
+:root .filters-list button::before { content: ""; flex: none; width: 0.95em; height: 0.95em; }
+:root .filters-list button[aria-pressed="true"]::before { background: currentColor; mask: var(--i-tick) center / contain no-repeat; }
+:root .filters-list button span { margin-left: auto; }
+
 /* ---- Inside a subject ---- */
 :root .subject-line { padding-inline: max(20px, calc((100vw - 1240px) / 2)); background: var(--bg); border-bottom: 1px solid color-mix(in srgb, var(--lilac) 18%, transparent); }
 :root .subject-line a { color: var(--fg-dim); }

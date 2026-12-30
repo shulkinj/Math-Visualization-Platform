@@ -1,11 +1,12 @@
 import { useDeferredValue, useEffect, useRef, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { getThumbnail } from "../../core/registry";
 import { groupByTopic, matchesSearch, OPENING_QUESTIONS } from "../../core/topics";
 import type { VisualizationMeta } from "../../core/types";
 import { Waves } from "../HomeArt";
 import { Hillside } from "../sky/Hillside";
 import { setSkyTopic } from "../sky/settings";
+import { Filters, type FilterChoice } from "./Filters";
 import { FirstThing } from "./FirstThing";
 import { CardLink, Frame, SearchBox, type Card } from "./Frame";
 import { SubjectCards } from "./SubjectCards";
@@ -32,16 +33,32 @@ export function MathPage({ section, title, intro, things, card }: Props) {
   const { subject, unit } = placeIn(useSearchParams()[0]);
   const search = useDeferredValue(view.search.trim());
 
-  useEffect(() => setSkyTopic(subject?.name ?? null), [subject]);
+  const navigate = useNavigate();
+  const fromFilters = (useLocation().state as { filters?: boolean } | null)?.filters;
+
+  // A search looks everywhere, whatever subject it starts from. Then a filter can narrow it.
+  const topic = (search ? view.filter : null) ?? subject?.name ?? null;
+  useEffect(() => setSkyTopic(topic), [topic]);
   const heading1 = useRef<HTMLHeadingElement>(null);
   useSpot(section, address, left?.spot, () => unit && goToUnit(unit));
 
   const listed = all.filter((m) => section === "learn" || m.practice);
   const subjects = groupByTopic(listed);
-  const found = search ? groupByTopic(listed.filter((m) => matchesSearch(m, search))) : [];
+  const matches = groupByTopic(listed.filter((m) => matchesSearch(m, search)));
+  const found = search ? matches.filter((s) => !view.filter || s.name === view.filter) : [];
   const here = subjects.find((s) => s.name === subject?.name);
   const first = here?.subtopics[0].items[0];
   const home = section === "learn" ? "/" : "/practice";
+  const bySubject: FilterChoice = {
+    by: "Subject",
+    options: subjects.map(({ name }) => ({ name, count: matches.find((s) => s.name === name)?.count ?? 0 })),
+    all: matches.reduce((n, s) => n + s.count, 0),
+    chosen: search ? view.filter : (subject?.name ?? null),
+    onChoose: (name) => {
+      if (search) change({ filter: name });
+      else if (name !== subject?.name) navigate(name ? addressOf(home, name) : home, { state: { filters: true } });
+    },
+  };
   const cards = (unit: Unit, heading: "h3" | "h4") => (
     <div className="unit-cards">
       {unit.items.map((m) => (
@@ -55,16 +72,18 @@ export function MathPage({ section, title, intro, things, card }: Props) {
   );
 
   return (
-    <Frame
-      section={section}
-      under={subject && <SubjectLine home={home} name={subject.name} title={heading1} />}
-    >
+    <Frame section={section} under={subject && <SubjectLine home={home} name={subject.name} title={heading1} />}>
       <header className="gallery-header">
         <h1 ref={heading1}>{subject && !search ? subject.name : title}</h1>
       </header>
       {!subject && <p className="hint section-intro">{intro}</p>}
       <div className="home-bar">
-        <SearchBox things={things} value={view.search} onChange={(s) => change({ search: s })} />
+        <SearchBox
+          things={things}
+          value={view.search}
+          onChange={(s) => change(s.trim() ? { search: s } : { search: s, filter: null })}
+        />
+        {(subject || search) && <Filters filters={[bySubject]} focus={fromFilters} />}
       </div>
       {first && !search && (
         <FirstThing
@@ -76,7 +95,8 @@ export function MathPage({ section, title, intro, things, card }: Props) {
       <Hillside topic={(search ? found[0] : (subject ?? subjects[0]))?.name} />
       {search && found.length === 0 && (
         <p role="status">
-          No {things} found. <button onClick={() => change({ filter: null, search: "" })}>Clear the search</button>
+          No {things} found{view.filter && ` in ${view.filter}`}.{" "}
+          <button onClick={() => change({ filter: null, search: "" })}>Show all</button>
         </p>
       )}
       <div className="home-grid home-topics-grid" data-span="4">
@@ -117,13 +137,7 @@ function goToUnit(unit: Unit) {
 }
 
 /** What a search finds, in every subject, with nothing folded away. */
-function Found({
-  subjects,
-  cards,
-}: {
-  subjects: readonly Subject[];
-  cards: (unit: Unit, heading: "h4") => ReactNode;
-}) {
+function Found({ subjects, cards }: { subjects: readonly Subject[]; cards: (unit: Unit, heading: "h4") => ReactNode }) {
   return subjects.map((s, i) => (
     <section key={s.name} data-topic={s.name} data-span="4">
       {i > 0 && <Waves seed={i} />}
