@@ -122,6 +122,15 @@ Made while building:
 | Distances on a grid | 8.G.8 |
 | Search in an organized way | None. It's a way of working, not a topic |
 
+**For proof, confirmed on 2026-12-30.** Practice covers part of each: students order and check proofs, but don't write one from nothing.
+
+| Skill | Codes |
+|---|---|
+| Prove facts about lines and angles | G-CO.9 |
+| Prove facts about triangles | G-CO.10 |
+| Prove facts about parallelograms | G-CO.11 |
+| Judge claims, order an argument, find its flaw | None. It's a way of reasoning, not a topic |
+
 ## Added to the plan for Phase 2 (2026-12-25)
 
 - The browser remembers the roster file and reads it again at sign-in, where it can.

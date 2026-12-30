@@ -10,8 +10,8 @@ export type Skill = {
   | {
       /**
        * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-       * only part of a standard. Confirmed by the teacher: the number puzzles' on 2026-12-28, the order of
-       * operations ones on 2026-12-26, and the rest on 2026-12-25.
+       * only part of a standard. Confirmed by the teacher: the proof ones on 2026-12-30, the number
+       * puzzles' on 2026-12-28, the order of operations ones on 2026-12-26, and the rest on 2026-12-25.
        */
       standards: readonly [string, ...string[]];
       noStandard?: never;
@@ -135,7 +135,7 @@ export const SKILLS = {
   "factors.common": { name: "Find common factors", needs: ["factors.primes"], standards: ["6.NS.4"] },
   "measure.length": { name: "Measure lengths", needs: [], standards: ["2.MD.1"] },
   "grid.distance": { name: "Find distances on a grid", needs: [], standards: ["8.G.8"] },
-  // Proof. The three geometry standards are proposed, not confirmed yet, and practice shows only part of each.
+  // Proof. Practice shows only part of each geometry standard: students order and check proofs, but don't write one.
   "proof.judge-claims": {
     name: "Decide if a claim is always, sometimes or never true, and back it up",
     needs: [],
