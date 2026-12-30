@@ -74,7 +74,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 **Proof,** three activities that share `src/core/proofs/`:
 
-- [ ] Are You Sure? _(built, with all five levels; not live yet)_
+- [x] Are You Sure? _(live)_
 - [ ] The second one
 - [ ] Can It Be Done?
 
