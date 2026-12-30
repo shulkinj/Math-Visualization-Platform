@@ -1,6 +1,6 @@
 # Roadmap
 
-_Updated 2026-12-28_
+_Updated 2026-12-30_
 
 - [Goals](#goals)
 - [Now](#now)
@@ -40,11 +40,12 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 **Class mode,** tested with made-up students until [the launch list](CLASS_MODE_LAUNCH.md) is done.
 
 - [x] **Nicknames:** a student asks for one, and it shows on their page and in games only after the teacher approves it. On the branch, not on staging yet
-- [ ] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, and practice that saves. The server never learns what a student browses
+- [ ] **Phase 2.0, subject pages:** Learn and Practice open on subjects, with units that fold, one thing to do first, and one Filters button. No accounts. [What to build](SUBJECT_PAGES.md)
+- [ ] **Phase 2.1, signed in everywhere:** one top bar, My work, My classes, progress on cards, practice that saves, a student record separate from the class seat, one next step for each student, and due dates on closed units. The server never learns what a student browses
 - [ ] **Phase 2.2, assign anything, to anyone:** a class, a few students, or one who was absent, including activities with no practice set
 - [ ] **Phase 2.3, nothing gets lost:** receipts for saved work, and a way to add a set finished before signing in
 - [ ] **Phase 2.4, scored practice:** a teacher chooses for each class which activities count, and students see the choices. Any of them can be extra credit, up to a limit on points
-- [ ] **Phase 3, mastery:** skill levels, rechecks a few weeks later, a class grid by skill or standard, a reteach list, and a report for one student
+- [ ] **Phase 3, mastery:** skill levels, next steps by skill, rechecks a few weeks later, a class grid by skill or standard, a reteach list, and a report for one student
 - [ ] **Phase 4, collectibles:** an avatar that starts as the cat, dressed with lunes, the site's moon coins, earned from activities, practice and class games. A teacher can turn it off
 
 What each page shows, and how it looks, is in [the plan](CLASSROOM_PLATFORM_PROMPT.md#the-signed-in-site).
