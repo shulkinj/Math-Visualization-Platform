@@ -189,13 +189,13 @@ test("Spot the mistake plays by itself, then wants the right step and the right 
   await steps.nth(other).click();
   await say(reason);
   await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
-  await expect(steps.nth(other)).toHaveClass(/wrong/);
+  await expect(steps.nth(other)).toHaveClass(/fine/);
   await expect(page.locator(".eqv-ask")).toHaveCount(0); // once it's been marked
   await expect(steps.nth(other)).toBeDisabled();
   await steps.nth(at).click();
   await say(problem.reasons!.find((r) => r !== reason)!);
   await expect(verdict(page)).toHaveText(/^Not yet\. You found the right step/);
-  await expect(steps.nth(at)).toHaveClass(/right/);
+  await expect(steps.nth(at)).toHaveClass(/found/);
   await expect(page.getByText(`You found it: step ${at + 1}.`)).toBeVisible();
   await expect(page.locator(".eqv-choices .wrong")).toBeDisabled(); // ready for another try
   await say(reason);
@@ -1115,12 +1115,19 @@ for (const level of [1, 2, 3, 4, 5])
       if (p.kind === "critique") await expect(page.getByText(`The picture for step ${other + 1}`)).toBeVisible();
       await choice(reason).click();
       await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
+      // Green and red are for the student's answer, so no step is ever either.
+      await expect(steps.nth(other)).toHaveClass("fine");
       await steps.nth(step).click();
       await choice(p.reasons.find((r) => r !== reason)!).click();
       await expect(page.locator(".eqv-not-this")).toBeVisible();
       await choice(reason).click();
       await expect(verdict(page)).toHaveText("Correct!");
       expect(await palest(page, "button.right")).toBeGreaterThan(4.5);
+      await expect(page.locator(".eqv-spot-steps :is(.right, .wrong)")).toHaveCount(0);
+      await expect(steps.nth(step)).toHaveClass("found");
+      await expect(steps.nth(step)).toContainText("The mistake");
+      for (const kind of [".found", ".fine"])
+        expect(await palest(page, `.eqv-spot-steps ${kind}`)).toBeGreaterThan(4.5);
       await expect(page.locator(".eqv-explained")).toContainText(explain(p).why);
       await expect(page.locator(".eqv-explained")).toContainText(explain(p).fix);
       await page.getByRole("button", { name: /Next problem|Finish/ }).click();

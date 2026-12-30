@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useStageFont } from "../Stage";
 import { MarkedButton, RIGHT_MS, WRONG_MS } from "./MarkedButton";
@@ -145,10 +146,19 @@ export function SpotSteps(props: SpotStepsProps) {
           </li>
           {steps.slice(0, shown).map((s, i) => (
             <li key={i}>
-              <MarkedButton
-                className={i === picked ? "picked" : ""}
-                mark={triedSteps.includes(i) ? "wrong" : found && i === wrongStep ? "right" : null}
-                moving={marking !== null && i === picked}
+              {/* Its color is about the step, not the student's answer: green would say a bad step is right. */}
+              <motion.button
+                className={
+                  found && i === wrongStep ? "found" : triedSteps.includes(i) ? "fine" : i === picked ? "picked" : ""
+                }
+                animate={
+                  marking === null || i !== picked
+                    ? { x: 0, scale: 1 }
+                    : i === wrongStep
+                      ? { scale: [1, 1.03, 1] }
+                      : { x: [0, -9, 9, -6, 6, 0] }
+                }
+                transition={{ duration: 0.45 }}
                 aria-pressed={i === picked}
                 disabled={!finished || over || marking !== null || triedSteps.includes(i)}
                 onClick={() => setPicked(i)}
@@ -157,7 +167,12 @@ export function SpotSteps(props: SpotStepsProps) {
                   {i + 1}. {s.said}
                 </span>
                 {s.result}
-              </MarkedButton>
+                {found && i === wrongStep ? (
+                  <span className="eqv-found">The mistake</span>
+                ) : (
+                  triedSteps.includes(i) && <span className="eqv-fine-note">This step is fine</span>
+                )}
+              </motion.button>
             </li>
           ))}
         </ol>
