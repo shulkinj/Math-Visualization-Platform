@@ -280,11 +280,12 @@ The first rule that fits wins:
 | 3 | A skill being worked on | If a skill it needs is weaker, that one comes first | 3 |
 | 4 | A recheck that's due, when no homework can carry it | "A look back." | 3 |
 | 5 | A new skill, once the skills it needs are at least Getting there | It may be one the class hasn't been taught | 3 |
-| 6 | The next unfinished activity in teaching order | "New for you." | 2.1 |
+| 6 | The next unfinished activity in teaching order that has a practice set | "New for you." | 2.1 |
 
 - Inside a subject, choose only from that subject. Elsewhere, rules 3 to 6 start with the subject last worked in.
 - One pure, tested function, `nextSteps`, takes saved work, homework, skill levels when there are any, and the date. It returns up to three steps, each with a reason. Write it so Phase 3 can add its rules without changing the pages.
 - It runs in the browser, on the homework and progress that Learn and Practice already fetch. No request says which page a student is on, and nothing new is stored.
+- Rule 6 skips activities with no practice set. Nothing is saved to show they're finished, so it would keep suggesting the same one. They're still on Learn, and can be homework from Phase 2.2, which rule 1 suggests.
 - Where a student left off is their last saved problem. Never record an activity that was only opened.
 - If the fetch fails, or there's nothing to suggest, the box shows what a visitor sees.
 - Nothing is locked, and a suggestion never changes a grade. No reason mentions being behind, other students or time.
@@ -469,7 +470,7 @@ _Done when:_
 - deleting a student, a class or everything leaves no student record behind;
 - in a test, a record with seats in two classes keeps its nickname when one class is deleted, and neither class's teacher can read the other's work;
 - a set stopped on one device continues at the next problem on another _(built for homework; new for practice)_;
-- a student with no saved work gets the first activity;
+- a student with no saved work gets the first activity that has a practice set, and a subject with none shows what a visitor sees;
 - each rule and each tie between them has a test;
 - a test shows that opening an activity without answering sends nothing;
 - and `docs/PRIVACY.md` matches.
