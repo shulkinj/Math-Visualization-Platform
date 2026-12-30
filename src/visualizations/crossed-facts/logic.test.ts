@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { walkProblem } from "../../core/puzzles";
+import { squareAfter, walkProblem } from "../../core/puzzles";
 import { hintsFor } from "./hints";
-import { emptyOf, fillIn, isClear, readPuzzle, solve, startOf, writePuzzle, type Crossing } from "./logic";
+import { emptyOf, fillIn, isClear, readPuzzle, rowsOf, solve, startOf, writePuzzle, type Crossing } from "./logic";
 import practice from "./practice";
 import { CROSSED, CROSSED_ANSWER, WALK } from "./strings";
 import { side } from "./write";
@@ -144,4 +144,20 @@ describe("hints", () => {
 it("puts parentheses around a negative number after a sign", () => {
   expect(side(5, "-", -3)).toBe("5 − (−3)");
   expect(side(null, "+", 7)).toBe("□ + 7");
+});
+
+it("lets the arrow keys reach every empty square", () => {
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+  for (const { id: level } of practice.levels)
+    for (let seed = 0; seed < 100; seed++) {
+      const [grid] = practice.generate({ seed, level, count: 1 });
+      const empty = emptyOf(grid);
+      const board = { cols: grid.cols, count: rowsOf(grid) * grid.cols, skip: (i: number) => !empty.includes(i) };
+      const seen = new Set([empty[0]]);
+      for (const at of seen) for (const key of keys) seen.add(squareAfter(at, key, board));
+      expect(
+        [...seen].sort((a, b) => a - b),
+        `level ${level}, seed ${seed}`,
+      ).toEqual(empty);
+    }
 });

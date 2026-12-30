@@ -673,9 +673,16 @@ test("Crossed Facts tests lengths, asks its questions, then makes puzzles that a
   await expect(page.locator(".cf-square.given")).toHaveCount(3);
   // By keyboard: the arrows go between the empty squares.
   await page.locator("button.cf-square").first().focus();
-  const before = await page.locator("button.cf-square:focus").getAttribute("aria-label");
-  for (const key of ["ArrowRight", "ArrowDown"]) await page.keyboard.press(key);
-  await expect(page.locator("button.cf-square:focus")).not.toHaveAccessibleName(before!);
+  const empty = page.locator("button.cf-square");
+  const last = (await empty.count()) - 1;
+  expect(last).toBeGreaterThan(0);
+  // The puzzle is random, but Right goes through them all in reading order, and Left comes back.
+  for (let i = 1; i <= last; i++) {
+    await page.keyboard.press("ArrowRight");
+    await expect(empty.nth(i)).toBeFocused();
+  }
+  for (let i = 0; i < last; i++) await page.keyboard.press("ArrowLeft");
+  await expect(empty.first()).toBeFocused();
 
   const [grid] = facts.generate({ seed: 7, level: 5, count: 1 });
   const link = lz.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: { puzzle: writeFacts(grid) }, lock: ["*"] }));
