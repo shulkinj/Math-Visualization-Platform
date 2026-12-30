@@ -69,7 +69,7 @@ export function Spot<P extends ArgueProblem | CritiqueProblem | ReviewProblem>({
   const { step, reason } = useMemo(() => flawIn(problem), [problem]);
   const { why, fix } = useMemo(() => explain(problem), [problem]);
   return (
-    <div className="pz-spot ays-spot">
+    <div className="pz-spot spot-beside">
       <SpotSteps
         over={over}
         start={start}

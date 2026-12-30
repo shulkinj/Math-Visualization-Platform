@@ -4,7 +4,7 @@ import { useStageSize } from "../../components/Stage";
 import { C } from "../../theme/colors";
 import { Corner, from, type Point } from "./Corner";
 import { Handle } from "./Handle";
-import { Reason } from "./Reason";
+import { Reason } from "../../components/learn/Reason";
 import { S, TRIANGLE_WALK } from "./strings";
 
 const W = S.triangle;

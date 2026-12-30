@@ -175,6 +175,27 @@ export const SKILLS = {
     noStandard:
       "It's a way of working, not a topic. The closest are Mathematical Practices 1 and 3, which aren't content standards.",
   },
+  "logic.pairs": {
+    name: "Use even and odd totals to show that something can't be done",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "logic.worst-case": {
+    name: "Plan for the unluckiest case, to be certain",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "logic.coloring": {
+    name: "Color a board to show that it can't be covered",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
 } as const satisfies Record<string, Skill>;
 
 export type SkillId = keyof typeof SKILLS;
