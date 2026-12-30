@@ -18,6 +18,10 @@ export const PROBLEMS: Record<Problem, [title: string, detail: string]> = {
   closed: ["This homework has closed", "Ask your teacher if you still need to do it."],
   started: ["Students have already started", "The mode, level and number of problems can't change now."],
   "bad-nickname": ["That nickname won't work", "Try a different one."],
+  "enough-today": [
+    "That's a lot of practice for one day",
+    "You can start more sets tomorrow, or finish one you've begun.",
+  ],
   "nickname-taken": ["Someone in the class already has that nickname", "Each one can be used once in a class."],
 };
 /** The same, in one line beside a button. */

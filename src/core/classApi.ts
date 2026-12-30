@@ -43,7 +43,9 @@ export interface ClassError {
     /** Not a nickname anyone may have, such as a rude word. */
     | "bad-nickname"
     /** Someone else in the class has it. */
-    | "nickname-taken";
+    | "nickname-taken"
+    /** Far more practice sets in one day than anyone would do. */
+    | "enough-today";
 }
 
 // ---------- Classes ----------
@@ -264,6 +266,17 @@ export interface StudentHome {
   /** The server's clock, because a student's can be wrong. */
   now: number;
   assignments: StudentAssignment[];
+  progress: StudentProgress;
+}
+
+/** What this student has saved, apart from homework that's still to do. Only answers count, never pages opened. */
+export interface StudentProgress {
+  /** Practice sets begun and not finished, the last one worked on first. */
+  underway: { activity: string; mode: string | null; level: number; done: number; count: number }[];
+  /** Activities with at least one finished set, homework included. */
+  finished: string[];
+  /** The activity last worked on, homework included. */
+  last: string | null;
 }
 
 export interface StudentSet {
@@ -274,7 +287,8 @@ export interface StudentSet {
   title: string;
   note: string;
   settings: ActivitySettings;
-  kind: "required" | "extra";
+  /** "practice" is a set the student chose themself. It has no title or note. */
+  kind: SetSummary["kind"] | "practice";
   tries: number | null;
   problems: unknown[];
   hints: number[];

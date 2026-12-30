@@ -2,7 +2,7 @@ import { Suspense, use, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SetPlayer } from "../../components/practice/SetPlayer";
 import { SiteFooter } from "../../components/SiteFooter";
-import { checkHere } from "../../core/practice";
+import { checkHere, SET_SIZE } from "../../core/practice";
 import { loadPractice } from "../../core/practice/registry";
 import { getMeta } from "../../core/registry";
 import { NotFound } from "../common";
@@ -10,8 +10,6 @@ import { TopBar } from "../site/TopBar";
 import { BACK, lastAddress } from "../site/view";
 import "./practiceSet.css";
 
-/** Problems in a set. The same number a teacher's homework starts from. */
-const COUNT = 6;
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000_000;
 
 /**
@@ -42,7 +40,7 @@ function OneSet({ id, title }: { id: string; title: string }) {
   /** Set while working through a set. Each one makes different problems. */
   const [seed, setSeed] = useState<number | null>(null);
   const problems = useMemo(
-    () => (seed === null ? [] : practice.generate({ seed, mode: mode?.id, level: level.id, count: COUNT })),
+    () => (seed === null ? [] : practice.generate({ seed, mode: mode?.id, level: level.id, count: SET_SIZE })),
     [practice, seed, mode, level],
   );
 
@@ -120,7 +118,8 @@ function OneSet({ id, title }: { id: string; title: string }) {
             Start
           </button>
           <p>
-            {COUNT} problems. <span className="guest-note">You're practicing as a guest, so this won't be saved.</span>
+            {SET_SIZE} problems.{" "}
+            <span className="guest-note">You're practicing as a guest, so this won't be saved.</span>
           </p>
         </div>
       </main>

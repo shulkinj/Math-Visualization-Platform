@@ -1,5 +1,8 @@
 import type { AnyPractice, Checked } from "./types";
 
+/** Problems in a set that someone chooses for themself. The same number a teacher's homework starts from. */
+export const SET_SIZE = 6;
+
 /** One answer, as it will be saved. */
 export interface Attempt {
   index: number;

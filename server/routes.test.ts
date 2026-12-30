@@ -48,6 +48,10 @@ const GOOD: Record<string, (w: World) => { path: string; body?: unknown }> = {
     path: `/api/class/assignments/${w.assignment}/set`,
     body: { kind: "required" },
   }),
+  "POST /api/class/practice": () => ({
+    path: "/api/class/practice",
+    body: { activity: "flip-quest", mode: null, level: 1 },
+  }),
   "POST /api/class/sets/:set/deeds": (w) => ({
     path: `/api/class/sets/${w.set.id}/deeds`,
     body: { deeds: [deed(w.set, 1)] },

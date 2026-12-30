@@ -120,6 +120,25 @@ describe("moving to student records", () => {
   });
 });
 
+describe("letting practice sets stand alone", () => {
+  it("keeps every set and answer exactly, and knows what each was", () => {
+    const raw = before();
+    migrate(raw, (n) => n === "0005");
+    const [sets, answers] = ["practice_sets", "attempts"].map((t) => all(raw, `SELECT * FROM ${t} ORDER BY 1, 2, 3`));
+    expect([sets.length, answers.length]).toEqual([6, 12]);
+    migrate(raw, (n) => n === "0006");
+
+    expect(all(raw, "SELECT * FROM attempts ORDER BY 1, 2, 3")).toEqual(answers);
+    const now = all(raw, "SELECT * FROM practice_sets ORDER BY id");
+    expect(now).toEqual(sets.map((s) => ({ ...s, source: "homework", activity: "flip-quest", worked_at: 41 })));
+    expect(all(raw, "PRAGMA foreign_key_check")).toEqual([]);
+    // Answers still go with their set, and sets with their student and their homework.
+    raw.exec("DELETE FROM users WHERE id = 'a1'; DELETE FROM assignments WHERE id = 'hw-b'");
+    expect(all(raw, "SELECT count(*) AS n FROM practice_sets")).toEqual([{ n: 2 }]);
+    expect(all(raw, "SELECT count(*) AS n FROM attempts")).toEqual([{ n: 4 }]);
+  });
+});
+
 /** A student with a seat in each of two teachers' classes. Nothing on the site can do this yet, so the test does. */
 async function twoSeats() {
   const site = testSite();

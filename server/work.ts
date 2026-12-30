@@ -5,28 +5,31 @@ import {
   applyAnswer,
   applyHints,
   paceOf,
+  SET_SIZE,
   totalsOf,
   type AnyPractice,
   type Checked,
   type SetProgress,
 } from "../src/core/practice";
-import type { NewSet, StoredSet, StudentData } from "./db/student";
+import type { HomeworkPlace, NewSet, StoredSet, StudentData } from "./db/student";
 import { PRACTICE } from "./practiceList";
 import { Refused } from "./shape";
 
 /** Far more extra sets than anyone would do, so a script can't fill the database. */
 const MOST_EXTRA_SETS = 50;
+const MOST_PRACTICE_A_DAY = 30;
 
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export async function homeFor(data: StudentData, now: number): Promise<StudentHome> {
-  const { seat, classLabel, nickname, assignments, overrides, sets } = await data.home();
+  const { seat, classLabel, nickname, assignments, overrides, sets, progress } = await data.home();
   return {
     id: data.id,
     seat,
     classLabel,
     nickname,
     now,
+    progress,
     assignments: assignments.map((a) => {
       const o = overrides.find((x) => x.assignment === a.id);
       const mine = sets.filter((s) => s.assignment === a.id);
@@ -54,7 +57,12 @@ const practiceFor = (activity: string): AnyPractice => {
 };
 
 /** The set to work on now: the one already begun, or a new one. */
-export async function openSet(data: StudentData, id: string, kind: NewSet["kind"], now: number): Promise<StudentSet> {
+export async function openSet(
+  data: StudentData,
+  id: string,
+  kind: HomeworkPlace["kind"],
+  now: number,
+): Promise<StudentSet> {
   const { assignment, settings, sharedSeed, work, override, sets } = await data.assignment(id);
   const required = requiredSet(sets, override?.restarts);
   const extras = sets.filter((s) => s.kind === "extra");
@@ -79,16 +87,40 @@ export async function openSet(data: StudentData, id: string, kind: NewSet["kind"
       count: assignment.count,
       params: settings.p as Record<string, unknown> | undefined,
     });
-    set = await data.addSet(id, { kind, number, mode, level, seed, problems, tries: practice.tries });
+    const made = { activity: assignment.activity, mode, level, seed, problems, tries: practice.tries };
+    set = await data.addSet({ assignment: id, kind, number }, made);
   }
+  return forStudent(data, set, { title: assignment.title, note: assignment.note, settings, kind });
+}
+
+/** The practice set to work on: the one already begun with this activity, mode and level, or a new one. */
+export async function openPractice(
+  data: StudentData,
+  way: Pick<NewSet, "activity" | "mode" | "level">,
+): Promise<StudentSet> {
+  let set = await data.practice(way);
+  if (!set) {
+    if ((await data.practiceToday()) >= MOST_PRACTICE_A_DAY) throw new Refused("enough-today");
+    const practice = practiceFor(way.activity);
+    const seed = newSeed();
+    const problems = practice.generate({ seed, mode: way.mode ?? undefined, level: way.level, count: SET_SIZE });
+    await data.addPractice({ ...way, seed, problems, tries: practice.tries });
+    set = await data.practice(way);
+    if (!set) throw new Refused("server");
+  }
+  return forStudent(data, set, { title: "", note: "", settings: {}, kind: "practice" });
+}
+
+function forStudent(
+  data: StudentData,
+  set: StoredSet,
+  about: Pick<StudentSet, "title" | "note" | "settings" | "kind">,
+): StudentSet {
   return {
     id: set.id,
     student: data.id,
-    activity: assignment.activity,
-    title: assignment.title,
-    note: assignment.note,
-    settings,
-    kind,
+    activity: set.activity,
+    ...about,
     tries: set.tries,
     problems: set.problems,
     hints: set.hints,
@@ -120,8 +152,9 @@ function verdict(
 export async function saveDeeds(data: StudentData, id: string, deeds: Deed[], now: number): Promise<DeedsSaved> {
   for (let tries = 1; ; tries++) {
     const set = await data.set(id);
-    const { assignment, override } = await data.assignment(set.assignment);
-    const practice = practiceFor(assignment.activity);
+    // Practice the student chose never closes.
+    const homework = set.assignment === null ? null : await data.assignment(set.assignment);
+    const practice = practiceFor(set.activity);
     let progress: SetProgress = {
       count: set.count,
       tries: set.tries,
@@ -140,7 +173,7 @@ export async function saveDeeds(data: StudentData, id: string, deeds: Deed[], no
       if (d.problem >= set.count) return nothing;
       // When it was done, not when it arrived: a lost connection doesn't make homework late.
       const answeredAt = Math.max(set.startedAt, now - d.ago);
-      if (isClosed(assignment, override, answeredAt)) return { ...nothing, closed: true };
+      if (homework && isClosed(homework.assignment, homework.override, answeredAt)) return { ...nothing, closed: true };
       if (d.response === null) {
         progress = applyHints(progress, d.problem, d.hints);
         return nothing;

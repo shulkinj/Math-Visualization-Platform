@@ -10,7 +10,7 @@ import { PRACTICE } from "./practiceList";
 import { json as reply, redirect } from "./replies";
 import { tidyName } from "../src/core/nickname";
 import * as is from "./shape";
-import { homeFor, newSeed, openSet, saveDeeds } from "./work";
+import { homeFor, newSeed, openPractice, openSet, saveDeeds } from "./work";
 
 export interface Ready {
   people: ReturnType<typeof signInData>;
@@ -197,6 +197,17 @@ export const ROUTES: Route[] = [
     run: async (data, { ids, now, body }) => {
       const { kind } = await body(is.object({ kind: is.oneOf("required", "extra") }));
       return reply(await openSet(data, ids.assignment, kind, now));
+    },
+  },
+  {
+    // Practice the student chose. Asked only when they press Start, never for looking at an activity.
+    method: "POST",
+    path: "/api/class/practice",
+    who: "student",
+    run: async (data, { body }) => {
+      const way = await body(is.object({ activity: is.text(60, 1), ...work }));
+      mustOffer(way.activity, [way]);
+      return reply(await openPractice(data, way));
     },
   },
   {

@@ -11,6 +11,7 @@ const STATUS: Record<ClassError["error"], number> = {
   "bad-nickname": 400,
   "nickname-taken": 409,
   "slow-down": 429,
+  "enough-today": 429,
   server: 500,
   "not-set-up": 503,
 };
