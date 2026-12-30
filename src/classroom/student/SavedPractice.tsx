@@ -1,9 +1,10 @@
 import { useCallback, useEffect, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { openPractice, type Problem } from "../api";
 import { Trouble } from "../Trouble";
 import { mine } from "./mine";
 import { SavedSet } from "./SavedSet";
+import { CardForm } from "./SignIn";
 import { useMineState } from "./useMineState";
 
 /** A signed-in student's own practice set, inside the Practice page. It carries on with one that was begun. */
@@ -27,18 +28,18 @@ export default function SavedPractice({
   const navigate = useNavigate();
   useEffect(() => void mine.freshen(), []);
   const open = useCallback(() => openPractice({ activity, mode, level }), [activity, mode, level]);
-  const other = useCallback(() => {
-    mine.forget();
-    void navigate("/class");
-  }, [navigate]);
+  const other = useCallback(
+    (newCard?: boolean) => {
+      mine.forget();
+      if (newCard) void navigate("/class");
+      else void mine.load();
+    },
+    [navigate],
+  );
 
   const trouble = (p: Problem, retry: () => void) => (
     <Trouble problem={p} retry={retry}>
-      {p === "signed-out" && (
-        <Link className="button-link" to="/class">
-          Sign in
-        </Link>
-      )}
+      {p === "signed-out" && <CardForm onSignedIn={() => void mine.load()} />}
       <button onClick={onGuest}>Practice without saving</button>
       {back}
     </Trouble>

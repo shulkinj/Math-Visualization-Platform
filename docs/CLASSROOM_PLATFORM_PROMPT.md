@@ -8,7 +8,7 @@ Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
-**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is built on its branch and not live yet. Phase 2.1 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is built on its branch and not on staging yet. Phase 2.2 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
@@ -54,7 +54,7 @@ Guest use is a permanent feature, not a trial version of class mode.
 - A visualization with no practice support needs no changes to keep working.
 - No third-party scripts, fonts, analytics or ads on any page. Sign-in uses a plain redirect, not a vendor's script.
 
-Phase 0 wrote automated tests for these. They must pass in every later phase. Phase 2.1 changes one: today's tests expect no request at all in a signed-in browser.
+Phase 0 wrote automated tests for these. They must pass in every later phase. Phase 2.1 changed one: a signed-in student's Learn and Practice now ask one general question, and nothing else does.
 
 ## Decisions
 
@@ -322,7 +322,7 @@ Games stay outside class mode: nicknames only, never assigned, never part of mas
 
 #### How a page knows who is signed in
 
-- Signing in sets a second cookie that scripts can read. It holds only the time the sign-in ends. Without it, or after that time, pages contact nobody. Signing out and closing the browser remove it.
+- Signing in sets a second cookie that scripts can read. It holds only the time the sign-in ends, and whether it's a student or a teacher, so that games and shared links can show the right bar without asking. Without it, or after that time, pages contact nobody. Signing out and closing the browser remove it.
 - With it, Learn and Practice fetch the student's homework and progress once, then again after work is saved. The request is the same whatever page it comes from. If it fails, the pages work as they do for a visitor.
 - Class code still loads only when needed, so visitors never download it.
 

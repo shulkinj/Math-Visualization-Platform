@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH } from "./class";
+import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH, work } from "./class";
 
 test("the teacher sees who went too fast, in two kinds, and students see nothing of it", async ({ page, browser }) => {
   await signInTeacher(page);
@@ -8,7 +8,7 @@ test("the teacher sees who went too fast, in two kinds, and students see nothing
   const students = await Promise.all(room.cards.map((c) => newStudent(browser, c.code)));
   const doAll = async (n: number, right: boolean) => {
     const s = students[n];
-    await s.getByRole("link", { name: "Start" }).click();
+    await work(s).click();
     for (let i = 0; i < 3; i++) {
       await answer(s, id, i, right);
       await s.getByRole("button", { name: /Next problem|Finish/ }).click();

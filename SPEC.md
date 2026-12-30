@@ -157,13 +157,13 @@ Rules:
 | `#/` | Learn: a card for each subject (topic), with a button for each of its units (subtopics), and search |
 | `#/?subject=algebra&unit=inequalities` | Inside a subject, with that unit open. `unit` can be left out. The same works on `#/practice` |
 | `#/practice` | Practice: the same pages, only of activities with a `practice.ts` |
-| `#/practice/:id` | One activity's practice sets, for guests. `?mode=…&level=…` starts from those choices |
+| `#/practice/:id` | One activity's practice sets. `?mode=…&level=…` starts from those choices. A signed-in student's are saved, and `&start=1` opens the set at once at the problem they reached. A guest gets the page for choosing |
 | `#/play` | Play: the code box, then every game, with kinds of games for filters. [More below](#11-multiplayer-games) |
 | `#/privacy` | What is and isn't kept, for families |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
 
-**The bar** (site name, Learn, Practice, Play, and sign-in where class mode is on) is in the same place on every section, activity and practice set. On a phone the three sections move to the bottom, and activities leave the bar out for room: "← Learn" leads back, and sign-in is under Options. Pages opened from a share link have no bar.
+**The bar** (site name, Learn, Practice, Play, then My work or My classes for someone signed in, and signing in or out where class mode is on) is in the same place on every section, activity and practice set. On a phone the sections move to the bottom, and activities leave the bar out for room: "← Learn" leads back, and sign-in is under Options. Pages opened from a share link have no bar.
 
 **Learn and Practice share which units are open**, kept while the page is open. Each section opens on its first page, with an empty search. "← Learn", "← Practice" and the Back button return to the same place, with the same search. What a student opens or searches for is never put in the address, saved or sent. How these pages work: `docs/SUBJECT_PAGES.md`.
 
@@ -270,17 +270,17 @@ If a game needs something inside a visualization, move it to `core/` or `compone
 
 ## 12. Class mode
 
-Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2: sign-in for teachers and students, homework, automatic saving and spreadsheets. It's off on the live site.
+Optional sign-in for assignments, saved results and mastery. The plan and its phases: `docs/CLASSROOM_PLATFORM_PROMPT.md`. Choices made: `docs/CLASS_MODE_DECISIONS.md`. **Built so far:** Phases 0 to 2.1: sign-in for teachers and students, homework, automatic saving, spreadsheets, and the same site for everyone, signed in or not. It's off on the live site.
 
 ### Guest use is protected
 Tests check that:
 - links made on 2026-12-25 open with the same settings (`src/core/frozenLinks.test.ts`);
-- guest pages never call `/api` or `/auth`, load class mode's code, set a cookie or contact another site, signed in or not (`e2e/guest.spec.ts`);
+- with nobody signed in, no page calls `/api` or `/auth`, loads class mode's code, sets a cookie or contacts another site. Activities, shared links and games don't when someone is, either (`e2e/guest.spec.ts`, `e2e/signedIn.spec.ts`);
 - a guest's practice set sends and stores nothing, and says so from start to finish (`e2e/sections.spec.ts`);
 - standalone files contain none of it, and open offline;
 - activities added later open for guests too: the tests find them by themselves.
 
-**Coming:** when someone is signed in, activity and practice pages may ask the class server for that person's own homework and progress. Visitors still send nothing, and the tests above must change with it, not before.
+**When a student is signed in,** Learn and Practice ask one question, `GET /api/class/home`, once and again after work is saved. It never names the page, and a test checks that. `core/signedIn.ts` reads who is signed in from a cookie, `classroom/student/mine.ts` keeps the answer for every page, and `core/nextSteps.ts` works out the next step and the marks in the browser.
 
 ### Parts
 | Part | Role |

@@ -3,13 +3,13 @@
 A plain summary for teachers, families and school IT. The site has a shorter one at `#/privacy`, linked from every section. Change them together.
 
 - [Activities](#activities): no accounts, and nothing is sent anywhere
-- [Practice sets](#practice-sets): checked on your own device, and not saved
+- [Practice sets](#practice-sets): checked on your own device, and saved only for a student who is signed in
 - [Classroom games](#classroom-games): nicknames only
 - [Class mode](#class-mode): optional sign-in, not in use with real students yet
 
 Nothing about anyone is sold, used for ads or sent to an AI service, and we don't build profiles of visitors.
 
-Activities, practice sets on the Practice page and games never use an account, even in a browser that is signed in to class mode. An automatic test checks this.
+**With nobody signed in, no page contacts our class server or sets a cookie.** Activities, links from a teacher and games never contact it even when someone is signed in, though the bar at the top shows that they are. Automatic tests check this.
 
 ## Activities
 
@@ -19,7 +19,7 @@ Opening an activity or a link from a teacher sends nothing anywhere and sets no 
 
 Anyone can do a set on the Practice page. Answers are checked in the browser. They aren't sent anywhere or kept, so they're gone when the page closes. The page says so before the first problem, beside every problem and at the end.
 
-Homework in [class mode](#class-mode) is different: it is saved.
+A student who is signed in to [class mode](#class-mode) is different: their practice and homework are saved, and the page says "Saved" instead.
 
 ## Classroom games
 
@@ -52,7 +52,7 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 
 - The teacher signs in through Cloudflare Access, a login service run by Cloudflare. It handles the teacher's email address.
 - Our database keeps random ids, a scrambled (hashed) version of the teacher's email address, a hashed version of the sign-in token, and when the session was started and last used.
-- One cookie keeps the teacher signed in. It ends with the browser, after 30 minutes without use, or after 8 hours. Signing out ends it on the server too.
+- One cookie keeps the teacher signed in. It ends with the browser, after 30 minutes without use, or after 8 hours. Signing out ends it on the server too. A [second one](#what-pages-ask-when-someone-is-signed-in) tells the site's own pages that a teacher is signed in.
 
 **Students**
 
@@ -60,9 +60,18 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 - An approved nickname can be used in classroom games. The game doesn't contact the class server. The student's browser keeps the nickname and a random code for up to an hour, or until they sign out, and the teacher's browser keeps a list of approved ones. The student's screen shows its code to the teacher's, through the relay, which doesn't store it.
 - Students sign in with a code on a card. No real name, email address, photo, birthday or ID number is collected. Only a scrambled version of the code is stored.
 - We store, by seat number ("Period 2, Seat 12"), on Cloudflare in the United States: each answer and whether it was right, tries, hints, roughly how long each problem took, and when it was done. From the times, the teacher is shown who worked surprisingly fast. No grade or automatic decision comes from that. Also any due date or score the teacher changed.
-- One cookie keeps a student signed in. It ends with the browser, after 60 minutes without use, or after 8 hours. Answers not yet sent wait in that browser, by seat, until they are.
+- Practice a student chooses to do is stored the same way, with the activity and level. It is stored from when they press Start, and the teacher may see it.
+- Each seat has a record of its own, separate from the class. It holds a random id, when it was made, and an approved nickname. It is deleted with the student's last seat.
+- One cookie keeps a student signed in. It ends with the browser, after 60 minutes without use, or after 8 hours. A [second one](#what-pages-ask-when-someone-is-signed-in) tells the site's own pages that a student is signed in. Answers not yet sent wait in that browser, by seat, until they are.
 - To limit guessing, Cloudflare counts sign-ins by internet address for a minute. We don't store addresses.
 - A log notes when the teacher views, exports, changes or deletes records. It holds random ids, and is kept for 400 days.
+
+### What pages ask when someone is signed in
+
+- The second cookie holds only the word "student" or "teacher" and when the sign-in ends. It says nothing about who, and it can't be used to sign in. Without it, or after that time, pages contact nobody.
+- For a signed-in student, Learn and Practice ask our server one question: what are my homework and progress? They ask it once, and again after work is saved. The question is the same from every page and never says which one it came from. We don't record which activities a student looks at.
+- What to do next, and the marks on activities, are worked out in the student's browser from the answer.
+- Trying an activity out sends nothing.
 
 **Names**
 
@@ -72,7 +81,6 @@ _Draft. Class mode isn't finished and no real students use it. It must be comple
 
 **Planned, not built yet**
 
-- When a student is signed in, activity and practice pages will ask our server for that student's own homework and progress. They won't report which activities a student looks at. If nobody is signed in, they still send nothing.
 - Before real students sign in, the rest of the privacy list in [the launch list](CLASS_MODE_LAUNCH.md) will be done.
 
 **Use, and deleting**

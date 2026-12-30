@@ -36,7 +36,7 @@ export const api = <T>(page: Page, path: string, body?: unknown): Promise<T> =>
 
 export async function signInTeacher(page: Page) {
   await page.goto(`${CLASS_SITE}/auth/teacher?as=teacher@example.com`);
-  await expect(page.getByRole("heading", { name: "Your classes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My classes" })).toBeVisible();
 }
 
 /** A class with cards, made without clicking. Every test makes its own, because they all share one database. */
@@ -67,6 +67,9 @@ export async function newStudent(browser: Browser, code: string) {
   await expect(page.getByRole("heading", { name: "To do" })).toBeVisible();
   return page;
 }
+
+/** The cards under To do. The box above them suggests one of the same, so a button's name isn't enough. */
+export const work = (page: Page) => page.locator(".work-cards a");
 
 /** The buttons of Flip Quest, the quickest activity to answer by clicking. */
 const BUTTON = { same: "Stays the same", flip: "Reverses", equal: "Becomes =" };

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { readXlsx } from "../src/classroom/sheets/testing";
 import { CLASS_SITE } from "../playwright.config";
-import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH } from "./class";
+import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH, work } from "./class";
 
 /** Nothing else could contain these. */
 const NAMES = ["Zyxquor Vlimbt", "Wokkanda Prüxe", "Jhbvnm O'Qwizzle"];
@@ -38,7 +38,7 @@ test("names never leave the browser, whatever the teacher does", async ({ page, 
   const c = await makeClass(page, "Private Period", 3);
   const id = await giveHomework(page, c.id);
   const student = await newStudent(browser, c.cards[0].code);
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await answer(student, id, 0, false);
   await expect(student.locator(".saving")).toHaveText("Saved");
 

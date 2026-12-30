@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLASS_SITE } from "../playwright.config";
-import { answer, api, giveHomework, makeClass, newStudent, problems, signInTeacher } from "./class";
+import { answer, api, giveHomework, makeClass, newStudent, problems, signInTeacher, work } from "./class";
 import { watch } from "./watch";
 
 const next = (page: Page) => page.getByRole("button", { name: "Next problem" }).click();
@@ -19,7 +19,7 @@ test("a student scans a card, does homework, and gets extra practice", async ({ 
   expect(student.url()).toBe(`${CLASS_SITE}/#/class`);
   await student.getByRole("button", { name: "Sign in" }).click();
   await expect(student.getByText("Seat 1")).toBeVisible();
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await expect(student.getByText("Show me what you know")).toBeVisible();
 
   await answer(student, id, 0, false);
@@ -31,8 +31,8 @@ test("a student scans a card, does homework, and gets extra practice", async ({ 
   await expect(student.getByText("2 of 3 right first time.")).toBeVisible();
   await student.getByRole("button", { name: "New practice set" }).click();
   await expect(student.getByText("Problem 1 of 3")).toBeVisible();
-  await student.getByRole("link", { name: "← My homework" }).click();
-  await expect(student.getByRole("heading", { name: "Finished" })).toBeVisible();
+  await student.getByRole("link", { name: "← My work" }).click();
+  await expect(student.getByRole("heading", { name: "Done" })).toBeVisible();
   await expect(student.getByRole("link", { name: "Carry on with extra practice" })).toBeVisible();
 
   const { sets } = await c.detail();
@@ -47,7 +47,7 @@ test("answers given offline are saved when the connection comes back", async ({ 
   const c = await makeClass(page, "Offline", 1);
   const id = await giveHomework(page, c.id);
   const student = await newStudent(browser, c.cards[0].code);
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await answer(student, id, 0);
   await expect(saving(student)).toHaveText("Saved");
 
@@ -71,7 +71,7 @@ test("closing the page straight after an answer loses nothing, and a lost reply 
   const c = await makeClass(page, "Closed page", 1);
   const id = await giveHomework(page, c.id);
   const student = await newStudent(browser, c.cards[0].code);
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   // The first answer arrives, but the reply is lost. The second never arrives.
   let n = 0;
   await student.context().route("**/deeds", async (route) => {
@@ -88,7 +88,7 @@ test("closing the page straight after an answer loses nothing, and a lost reply 
   await student.context().unroute("**/deeds");
   const again = await student.context().newPage();
   await again.goto(`${CLASS_SITE}/#/class`);
-  await again.getByRole("link", { name: "Carry on" }).click();
+  await work(again).click();
   await expect(again.getByText("Problem 3 of 3")).toBeVisible();
   expect((await c.detail()).sets[0]).toMatchObject({ done: 2, answers: 2, correct: 1 });
 });
@@ -98,7 +98,7 @@ test("two devices at once count each problem once", async ({ page, browser }) =>
   const c = await makeClass(page, "Two devices", 1);
   const id = await giveHomework(page, c.id);
   const devices = await Promise.all([1, 2].map(() => newStudent(browser, c.cards[0].code)));
-  for (const d of devices) await d.getByRole("link", { name: /Start|Carry on/ }).click();
+  for (const d of devices) await work(d).click();
   for (const d of devices) await problems(d, id);
   // One says right and the other wrong. Whichever arrives first is kept.
   await Promise.all([answer(devices[0], id, 0), answer(devices[1], id, 0, false)]);
@@ -124,7 +124,7 @@ test("a student who was signed out can sign in and carry on, and nobody else get
   const box = student.getByLabel("Your card's code");
   // Signed out before starting: signing in leads straight to the homework.
   await student.context().clearCookies();
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await box.fill(c.cards[0].code);
   await student.getByRole("button", { name: "Sign in" }).click();
   await expect(student.getByText("Problem 1 of 3")).toBeVisible();
@@ -158,11 +158,11 @@ test("signing out with unsaved work asks first", async ({ page, browser }) => {
   const c = await makeClass(page, "Unsaved", 1);
   const id = await giveHomework(page, c.id);
   const student = await newStudent(browser, c.cards[0].code);
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await problems(student, id);
   await student.context().route("**/deeds", (route) => route.abort());
   await answer(student, id, 0);
-  await student.getByRole("link", { name: "← My homework" }).click();
+  await student.getByRole("link", { name: "← My work" }).click();
   await student.getByRole("button", { name: "Not you? Sign out" }).click();
   await expect(student.getByRole("alertdialog")).toContainText("1 answer isn't saved yet");
   await student.getByRole("button", { name: "Sign out anyway" }).click();

@@ -18,7 +18,9 @@ const nav = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name, exact: true });
 const card = (page: Page, to: string) => page.locator(`a.activity[href="#${to}"]`);
 
-test("every practice set and game can be reached from its section, and a section opens on its first page", async ({ page }) => {
+test("every practice set and game can be reached from its section, and a section opens on its first page", async ({
+  page,
+}) => {
   const seen = watch(page);
   await page.goto(`${LOCAL_SITE}/#/`);
   await expect(nav(page, "Learn")).toHaveAttribute("aria-current", "page");
@@ -98,7 +100,7 @@ for (const signedIn of [false, true])
   }) => {
     if (signedIn) {
       await page.goto(`${CLASS_SITE}/auth/teacher?as=teacher@example.com`);
-      await expect(page.getByRole("heading", { name: "Your classes" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "My classes" })).toBeVisible();
     }
     await page.goto("about:blank");
     const seen = watch(page);

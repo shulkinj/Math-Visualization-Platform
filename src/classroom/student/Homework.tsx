@@ -30,10 +30,14 @@ export default function Homework(props: {
       setExtra(!!mine.get().home?.assignments.find((a) => a.id === assignment)?.extra);
     });
   }, [assignment]);
-  const other = useCallback(() => {
-    void navigate("/class");
-    onOther();
-  }, [navigate, onOther]);
+  const other = useCallback(
+    (newCard?: boolean) => {
+      // Otherwise it stays here, so that signing in leads straight back to this homework.
+      if (newCard) void navigate("/class");
+      onOther();
+    },
+    [navigate, onOther],
+  );
 
   return (
     <SavedSet

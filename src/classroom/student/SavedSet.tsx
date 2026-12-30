@@ -6,6 +6,7 @@ import { loadPractice } from "../../core/practice/registry";
 import { getHome, type Problem, type Reply } from "../api";
 import "../classroom.css";
 import { FinishedWork } from "./FinishedWork";
+import { mine } from "./mine";
 import type { Outbox, Waiting } from "./outbox";
 import { Saving } from "./Saving";
 import { CardForm } from "./SignIn";
@@ -62,8 +63,8 @@ export function SavedSet({
   trouble: (problem: Problem, retry: () => void) => ReactNode;
   /** Every answer has been given, and sent if there's a connection. */
   onFinished?: () => void;
-  /** Nobody is signed in any more, or someone else is. */
-  onOther: () => void;
+  /** Nobody is signed in any more, or someone else is. True if they've just signed in here with another card. */
+  onOther: (newCard?: boolean) => void;
   onSignedIn: () => void;
   /** Buttons for the end, told whether everything is saved. */
   children: (saved: boolean) => ReactNode;
@@ -83,6 +84,7 @@ export function SavedSet({
     if (!reply.ok) return setProblem(reply.problem);
     const set = reply.data;
     if (set.student !== student) return onOther();
+    mine.outdate();
     const practice = await loadPractice(set.activity);
     const start = progressOf(set, practice, outbox.waitingFor(set.id));
     setLoaded({ set, practice, start, finished: totalsOf(start).done === start.count });
@@ -116,7 +118,7 @@ export function SavedSet({
             onSignedIn={() => {
               void getHome().then((home) => {
                 // A different card: leave this student's work where it is.
-                if (home.ok && home.data.id !== student) return onOther();
+                if (home.ok && home.data.id !== student) return onOther(true);
                 onSignedIn();
                 void outbox.flush();
               });

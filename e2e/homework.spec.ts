@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CLASS_SITE } from "../playwright.config";
-import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH } from "./class";
+import { answer, giveHomework, makeClass, newStudent, signInTeacher, TEACH, work } from "./class";
 import { watch } from "./watch";
 
 test("a teacher makes a class, assigns an activity and sees the result", async ({ page, browser }) => {
@@ -29,7 +29,7 @@ test("a teacher makes a class, assigns an activity and sees the result", async (
   await expect(page.getByRole("link", { name: "Not started" })).toHaveCount(2);
 
   const student = await newStudent(browser, code);
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   const id = student.url().split("/a/")[1];
   await answer(student, id, 0);
   await expect(student.locator(".saving")).toHaveText("Saved");
@@ -54,7 +54,7 @@ test("a teacher can excuse, extend, change a score and give a fresh start", asyn
   const id = await giveHomework(page, c.id, { count: 1, opensAt: now - 2e6, dueAt: now - 1e6, late: "close" });
   const student = await newStudent(browser, c.cards[0].code);
   await expect(student.getByText(/^Closed/)).toBeVisible();
-  await expect(student.getByRole("link", { name: "Start" })).toHaveCount(0);
+  await expect(work(student)).toHaveCount(0);
 
   await page.goto(`${TEACH}/class/${c.id}`);
   await page.getByRole("link", { name: "Missing" }).click();
@@ -68,7 +68,7 @@ test("a teacher can excuse, extend, change a score and give a fresh start", asyn
   await expect(page.getByText("Not started", { exact: true })).toBeVisible();
 
   await student.reload();
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await answer(student, id, 0, false);
   await expect(student.locator(".saving")).toHaveText("Saved");
   await page.reload();
@@ -85,7 +85,7 @@ test("a teacher can excuse, extend, change a score and give a fresh start", asyn
   await expect(page.getByText("Wrong", { exact: true })).toBeVisible(); // The earlier work is still there.
   await student.goto(`${CLASS_SITE}/#/class`);
   await student.reload();
-  await student.getByRole("link", { name: "Start" }).click();
+  await work(student).click();
   await expect(student.getByText("Problem 1 of 1")).toBeVisible();
 });
 
@@ -96,7 +96,7 @@ test("deleting a class signs its students out for good", async ({ page, browser 
   await page.goto(`${TEACH}/class/${c.id}?tab=settings`);
   await page.getByRole("button", { name: "Delete Going away" }).click();
   await page.getByRole("button", { name: "Delete the class" }).click();
-  await expect(page.getByRole("heading", { name: "Your classes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My classes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Going away" })).toHaveCount(0);
   await student.reload();
   await student.getByLabel("Your card's code").fill(c.cards[0].code);

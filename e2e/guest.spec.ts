@@ -20,7 +20,7 @@ const newer = readdirSync(folder).filter(
 const signIn = async (context: BrowserContext) => {
   const page = await context.newPage();
   await page.goto(`${CLASS_SITE}/auth/teacher?as=teacher@example.com`);
-  await expect(page.getByRole("heading", { name: "Your classes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My classes" })).toBeVisible();
   await page.close();
 };
 
@@ -34,14 +34,16 @@ for (const { name, site, signedIn } of [
       if (signedIn) await signIn(context);
     });
     test.afterEach(async ({ context }) => {
-      expect(await context.cookies()).toHaveLength(signedIn ? 1 : 0);
+      expect(await context.cookies()).toHaveLength(signedIn ? 2 : 0);
     });
 
     test("can browse the gallery", async ({ page }) => {
       const seen = watch(page);
       await page.goto(`${site}/#/`);
       // Everything is in one of the subjects.
-      const subjects = await page.locator("a.subject-open").evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+      const subjects = await page
+        .locator("a.subject-open")
+        .evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
       const found = new Set<string>();
       for (const href of subjects) {
         await page.goto(`${site}/${href}`);
@@ -49,8 +51,7 @@ for (const { name, site, signedIn } of [
         const inside = page.locator(".unit a");
         for (const to of await inside.evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) found.add(to);
       }
-      for (const id of [...links.map((l) => l.id), ...newer])
-        expect([...found]).toContain(`#/v/${id}`);
+      for (const id of [...links.map((l) => l.id), ...newer]) expect([...found]).toContain(`#/v/${id}`);
       await page.waitForLoadState("networkidle");
       await seen.expectGuest(site);
     });

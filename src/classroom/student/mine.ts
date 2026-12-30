@@ -83,6 +83,8 @@ export function makeMine(parts: Parts) {
     freshen: async () => {
       if (!state.home || !state.sure || state.stale || state.problem) await mine.load();
     },
+    /** A set has been opened, so the lists may have changed. They're fetched again when one is next on the screen. */
+    outdate: () => update({ stale: true }),
     flush: () => void state.outbox?.flush(),
 
     /** Someone signed in or out in this browser, perhaps in another tab. */

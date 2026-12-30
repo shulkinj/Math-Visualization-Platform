@@ -231,6 +231,27 @@ Decided by the teacher. [Subject pages](SUBJECT_PAGES.md) is Phase 2.0. The rest
 | Where a student left off comes only from saved work | The privacy page promises not to report what they look at |
 | The student record is separate from the class seat, from Phase 2.1 | It's hard to change once real students sign in. For now it's deleted with its last seat, so nothing is kept longer. Keeping it after a class ends needs the school's approval |
 
+Decided by the teacher for Phase 2.1:
+
+| Choice | Why |
+|---|---|
+| The cookie that pages can read also says "student" or "teacher" | Play and activities can show the right bar without contacting the server |
+| An activity is "Done" after one finished practice set, at any level | Simple to understand. Levels come with skills in Phase 3 |
+| Late homework that's still open stays the first suggestion, with its date | It still counts, and nothing says the student is behind |
+| "Things to look at" are nicknames waiting and homework done surprisingly fast | They're the two that need a teacher. Fast homework drops off two weeks after it was due |
+| At most 30 new practice sets a day for each student | Far more than anyone would do, so a script can't fill the database |
+| Practice tells a signed-in student that their teacher can see it | It's true from the first day it's stored. The page that shows it to the teacher comes in Phase 3 |
+
+Made while building it:
+
+| Choice | Why |
+|---|---|
+| Starting the same activity, way and level again carries on with the unfinished set | Nobody loses a half-done set, and two devices share one |
+| A set nobody has answered isn't a next step | Only answers count as work. Nothing records what was only opened |
+| Nothing is asked again until a list is on the screen | One request after a set, not one after every answer |
+| When two pieces of homework are due together, the one already begun comes first | It's quicker to finish |
+| If practice can't be saved, the student can still do it as a guest | A dropped connection shouldn't stop anyone practicing |
+
 ## To settle later
 
 - The one value a standard gets in the gradebook. It starts as the lowest of its skills. A later phase can offer each class a choice.

@@ -18,16 +18,21 @@ export default function PrivacyPage() {
         <Part title="Learn">
           <li>
             Accessing an activity, whether directly or through a link provided by a teacher, does not result in the
-            collection of personal information or the use of cookies.
+            collection of personal information. No cookies are used unless a person signs in.
           </li>
           <li>Links saved by a teacher are stored locally in that teacher's browser and are not transmitted to us.</li>
         </Part>
         <Part title="Practice">
           <li>
-            Responses are evaluated locally on the user's device. They are not transmitted to us, and they are not
-            stored.
+            Responses are evaluated locally on the user's device. When practice is completed without signing in, they
+            are not transmitted to us and are discarded when the page is closed.
           </li>
-          <li>Responses are discarded when the page is closed.</li>
+          {CLASS_MODE && (
+            <li>
+              When a student is signed in to a class account, practice sets and responses are saved to that account and
+              may be viewed by the student's teacher.
+            </li>
+          )}
         </Part>
         <Part title="Play">
           <li>
@@ -61,9 +66,19 @@ export default function PrivacyPage() {
               withdrawn by the teacher is deleted. Students are instructed not to use their real names.
             </li>
             <li>
-              We collect and retain homework responses, whether each response was correct, the number of attempts, the
-              use of hints, and the approximate time spent on each problem. This information is used solely for the
-              educational purposes of the class.
+              We collect and retain responses to homework and to practice completed while signed in, whether each
+              response was correct, the number of attempts, the use of hints, and the approximate time spent on each
+              problem. This information is used solely for the educational purposes of the class.
+            </li>
+            <li>
+              While a student is signed in, the Learn and Practice pages request that student's own homework and
+              progress. The request does not identify the page being viewed, and we do not record which activities a
+              student views.
+            </li>
+            <li>
+              Signing in uses two cookies. One maintains the session. The other indicates only whether a student or a
+              teacher is signed in and when the session expires. Both are removed upon signing out or closing the
+              browser.
             </li>
             <li>
               Requests to access or delete a student's records should be directed to the student's teacher or school.
