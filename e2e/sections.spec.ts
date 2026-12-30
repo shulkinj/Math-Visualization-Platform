@@ -18,22 +18,27 @@ const nav = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name, exact: true });
 const card = (page: Page, to: string) => page.locator(`a.activity[href="#${to}"]`);
 
-test("every practice set and game is one click from its section, and the subject stays chosen", async ({ page }) => {
+test("every practice set and game can be reached from its section, and a section opens on its first page", async ({ page }) => {
   const seen = watch(page);
   await page.goto(`${LOCAL_SITE}/#/`);
   await expect(nav(page, "Learn")).toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: /^Algebra/ }).click();
+  await page.getByRole("link", { name: /^Algebra/ }).click();
 
   await nav(page, "Practice").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Practice");
-  await expect(page.getByRole("button", { name: /^Algebra/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(card(page, "/practice/how-many-answers")).toBeHidden();
-  await page.getByRole("button", { name: /^All/ }).click();
-  for (const id of practiceIds()) await expect(card(page, `/practice/${id}`)).toContainText(/\d levels.*Start/);
-
-  await page.getByRole("button", { name: /^Calculus/ }).click();
-  await expect(page.getByRole("status")).toHaveText(/No practice sets yet in Calculus/);
-  await page.getByRole("button", { name: "Show all" }).click();
+  const found = new Set<string>();
+  for (const subject of ["Arithmetic", "Algebra", "Logic"]) {
+    await nav(page, "Practice").click();
+    await page.getByRole("heading", { name: subject, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(subject);
+    const all = page.getByRole("button", { name: "Open all" });
+    if (await all.isVisible()) await all.click();
+    for (const c of await page.locator("a.activity").all()) {
+      await expect(c).toContainText(/\d levels?.*Start/);
+      found.add((await c.getAttribute("href"))!.replace("#/practice/", ""));
+    }
+  }
+  expect([...found].sort()).toEqual([...practiceIds()].sort());
 
   await nav(page, "Play").click();
   await expect(nav(page, "Play")).toHaveAttribute("aria-current", "page");
@@ -56,10 +61,11 @@ test("the moon in the corner leads home from everywhere", async ({ page }) => {
 });
 
 test("the way back leads to the same spot in the list, and a section opens at its top", async ({ page }) => {
-  await page.goto(`${LOCAL_SITE}/#/`);
+  await page.setViewportSize({ width: 1366, height: 500 });
+  await page.goto(`${LOCAL_SITE}/#/?subject=calculus`);
   await card(page, "/v/function-explorer").scrollIntoViewIfNeeded();
   const spot = () => page.evaluate(() => window.scrollY);
-  await expect.poll(spot).toBeGreaterThan(300);
+  await expect.poll(spot).toBeGreaterThan(200);
   const before = await spot();
   await card(page, "/v/function-explorer").click();
   await page.getByRole("link", { name: "← Learn" }).click();
