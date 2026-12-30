@@ -230,12 +230,32 @@ describe("moving between squares", () => {
    *  3 # 5
    *  6 7    */
   const board = { cols: 3, count: 8, skip: (i: number) => i === 4 };
-  it("follows the arrows, jumps over blanks and stops at the edges", () => {
+  it("follows the arrows and jumps over blanks", () => {
     const go = (from: number, key: string) => squareAfter(from, `Arrow${key}`, board);
     expect([go(0, "Right"), go(0, "Down"), go(1, "Left"), go(3, "Up")]).toEqual([1, 3, 0, 0]);
     expect([go(3, "Right"), go(5, "Left"), go(1, "Down"), go(7, "Up")]).toEqual([5, 3, 7, 1]);
-    expect([go(2, "Right"), go(3, "Left"), go(0, "Up"), go(7, "Right"), go(5, "Down")]).toEqual([2, 3, 0, 7, 5]);
+    // With nothing straight ahead: along the rows like reading, or to the nearest square above or below.
+    expect([go(2, "Right"), go(3, "Left"), go(5, "Down")]).toEqual([3, 2, 7]);
+    expect([go(0, "Left"), go(0, "Up"), go(7, "Right"), go(7, "Down")]).toEqual([0, 0, 7, 7]);
     expect(squareAfter(0, "Enter", board)).toBe(0);
+  });
+  it("stops at the edges of a board with no blanks", () => {
+    const go = (from: number, key: string) => squareAfter(from, `Arrow${key}`, { cols: 3, count: 9 });
+    expect([go(5, "Right"), go(3, "Left"), go(1, "Up"), go(7, "Down")]).toEqual([5, 3, 1, 7]);
+  });
+  it("can reach every square from any other, wherever the blanks are", () => {
+    const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+    for (let usable = 1; usable < 2 ** 12; usable++) {
+      const board = { cols: 4, count: 12, skip: (i: number) => !(usable & (1 << i)) };
+      const all = [...Array(12).keys()].filter((i) => !board.skip(i));
+      const reached = (from: number) => {
+        const seen = new Set([from]);
+        for (const at of seen) for (const key of keys) seen.add(squareAfter(at, key, board));
+        return [...seen].sort((a, b) => a - b);
+      };
+      // Out to the last square and back to the first, so any square leads to any other.
+      if (`${reached(all[0])}` !== `${all}` || !reached(all.at(-1)!).includes(all[0])) expect.fail(`stuck: ${all}`);
+    }
   });
   it("starts on a square that can be used", () => {
     expect(firstSquare(board)).toBe(0);

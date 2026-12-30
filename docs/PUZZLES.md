@@ -94,7 +94,7 @@ Add to it only what at least two puzzles need.
 | `Walkthrough` | Asks questions one at a time: a choice, feedback, then why |
 | `NumberTray` | Numbers or signs to choose from |
 | `HintButton` | Shows a hint, and reports it once. Pass `practice.useHint` to `onTake` |
-| `useSquares` | Moves between squares with the arrow keys, and jumps over blank ones |
+| `useSquares` | Moves between squares with the arrow keys, and jumps over blank ones. Every square can be reached, wherever the blanks are |
 
 `puzzles.test.ts` in `src/core/puzzles/` makes a tiny puzzle with all of the first group, from maker to checker. Start there.
 
