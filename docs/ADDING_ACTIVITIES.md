@@ -15,7 +15,7 @@ Exploring has no scores. Checked practice comes after, as a separate mode, and s
 ## Build it
 
 1. Copy `src/visualizations/_template/` to `src/visualizations/my-new-thing/`.
-2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and the title. Choose a `topic` and `subtopic` from [`src/core/topics.ts`](../src/core/topics.ts), or add a line there.
+2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and the title. Choose a `topic` and `subtopic` from [`src/core/topics.ts`](../src/core/topics.ts), or add a line there. Then put the id in `TEACHING_ORDER` in the same file, where it should be taught. `npm test` fails until it's there. If it becomes the first in its subject, the subject's opening question needs rewriting too.
 3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
 4. In `thumbnail.tsx`, draw its [moving picture](#thumbnails). `npm test` fails without one.
 

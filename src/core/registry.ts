@@ -1,3 +1,4 @@
+import { byTeachingOrder } from "./topics";
 import type { AnyVisualization, ThumbnailDef, VisualizationMeta } from "./types";
 
 /*
@@ -40,10 +41,11 @@ const thumbnails = new Map(Object.entries(thumbnailFiles).map(([path, t]) => [fo
 const loaders = new Map<string, () => Promise<AnyVisualization>>();
 for (const [path, load] of Object.entries(moduleLoaders)) loaders.set(folderOf(path), load);
 
+/** Every activity, in teaching order (core/topics.ts). */
 export function listVisualizations(): VisualizationMeta[] {
   return [...metas.values()]
     .filter((m) => loaders.has(m.id))
-    .sort((a, b) => a.topic.localeCompare(b.topic) || a.title.localeCompare(b.title));
+    .sort(byTeachingOrder);
 }
 
 export function getMeta(id: string): VisualizationMeta | undefined {
