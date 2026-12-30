@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 const TOPICS: Record<string, string[]> = {
   Arithmetic: ["tree", "pendulum", "mobius"], // doubling, common multiples, halving
   Algebra: ["parabola", "mandelbrot", "caustic"], // quadratics, z² + c, curves
+  Geometry: ["hopf", "mobius", "caustic"], // circles, and what they make
   "Linear Algebra": ["tesseract", "hopf", "cell24", "belt"], // four dimensions, and rotations
   Calculus: ["lorenz", "caustic", "pendulum"], // differential equations, envelopes, motion
   Logic: ["mandelbrot", "tree", "mobius"], // simple rules, branching, a surprise

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { importsIn } from "../../scripts/check-boundaries.mjs";
@@ -23,6 +24,11 @@ describe("topics", () => {
     const [first, last] = [all.find((m) => m.topic === "Calculus")!, all.find((m) => m.topic === "Arithmetic")!];
     expect(groupByTopic([first, last]).map((t) => t.name)).toEqual(["Arithmetic", "Calculus"]);
     expect(groupByTopic([])).toEqual([]);
+  });
+
+  it("gives every topic a color", () => {
+    const look = readFileSync("src/theme/moonrise.css", "utf8");
+    for (const { name } of TOPICS) expect(look).toContain(`[data-topic="${name}"] { --hue`);
   });
 
   it("has no repeated names", () => {

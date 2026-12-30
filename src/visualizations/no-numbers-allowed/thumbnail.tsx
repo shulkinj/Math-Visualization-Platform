@@ -12,11 +12,13 @@ const R = 36;
 export default defineThumbnail({
   seconds: 4,
   draw: (t) => {
-    const turned = during(t, 0.2, 0.85);
+    // It stops partway, so the resting picture isn't the answer.
+    const turned = 0.62 * during(t, 0.2, 0.85);
     const turn = turned * 2 * Math.PI;
     const pencil = [A[0] + R * Math.cos(turn), A[1] - R * Math.sin(turn)];
-    // The hinge stands over the middle of the opening, so the compass looks like it's leaning on the paper.
-    const hinge = [(A[0] + pencil[0]) / 2, (A[1] + pencil[1]) / 2 - 24];
+    // Both legs stay the same length as it turns.
+    const lean = turn + 0.9;
+    const hinge = [A[0] + 29 * Math.cos(lean), A[1] - 29 * Math.sin(lean)];
     return (
       <>
         <line x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} stroke={C.WHITE} strokeWidth={2.4} strokeLinecap="round" />

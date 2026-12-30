@@ -122,6 +122,7 @@
 
 :root [data-topic="Arithmetic"] { --hue: var(--butter); --land: #2a2350; }
 :root [data-topic="Algebra"] { --hue: var(--cyan); --land: #221f48; }
+:root [data-topic="Geometry"] { --hue: var(--butter); --land: #2a2350; }
 :root [data-topic="Linear Algebra"] { --hue: var(--lilac); --land: #261d47; }
 :root [data-topic="Calculus"] { --hue: var(--peach); --land: #261d47; }
 :root [data-topic="Logic"] { --hue: var(--mint); --land: #221f48; }
