@@ -1,5 +1,6 @@
 import type { PracticeExamples } from "../../src/core/practice";
 import areYouSure from "../../src/visualizations/are-you-sure/practice.examples";
+import canItBeDone from "../../src/visualizations/can-it-be-done/practice.examples";
 import crossedFacts from "../../src/visualizations/crossed-facts/practice.examples";
 import flipQuest from "../../src/visualizations/flip-quest/practice.examples";
 import fractions from "../../src/visualizations/fractions-explorer/practice.examples";
@@ -14,6 +15,7 @@ import inequalities from "../../src/visualizations/solving-inequalities/practice
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const practiceExamples: Record<string, PracticeExamples<any, any>> = {
   "are-you-sure": areYouSure,
+  "can-it-be-done": canItBeDone,
   "crossed-facts": crossedFacts,
   "flip-quest": flipQuest,
   "fractions-explorer": fractions,
