@@ -40,7 +40,7 @@
 .activity-picture { aspect-ratio: 16 / 9; background: var(--bg); border-bottom: 1px solid var(--border); }
 .activity-picture svg { display: block; width: 100%; height: 100%; }
 .activity-words { padding: 0.75rem 0.9rem 0.9rem; }
-.activity h4 { margin: 0 0 0.3rem; font-weight: normal; font-size: 1.1rem; }
+.activity .activity-title { margin: 0 0 0.3rem; font-weight: normal; font-size: 1.1rem; }
 .activity p { margin: 0; color: var(--fg-dim); font-size: 0.85rem; line-height: 1.4; }
 
 /* On a phone, the picture goes beside the words, so more activities fit on the screen. */
@@ -57,3 +57,20 @@
 .activity-words { display: flex; flex-direction: column; flex: 1; }
 .activity-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin-top: auto; padding-top: 0.7rem; font-size: 0.85rem; color: var(--fg-dim); }
 .activity-go { padding: 0.25em 1em; border: 1px solid var(--blue); border-radius: var(--r-s, 6px); color: var(--blue); white-space: nowrap; }
+
+/* ---- Learn and Practice: a card for each subject ---- */
+.subject-cards { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 1.4rem 1rem; margin: 0; padding: 0; list-style: none; --across: 3; }
+.subject-cards[data-across="4"] { --across: 4; }
+.subject-card { display: flex; flex-direction: column; }
+.subject-open { display: block; }
+.subject-units { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.subject-units a { display: flex; align-items: center; min-height: 40px; padding: 0.2em 0.95em; border-radius: 99px; }
+
+/* ---- A unit's cards: never more than three across, and one or two keep the size that three have. ---- */
+.unit-cards { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 1.3rem 1rem; --across: 3; }
+@media (max-width: 1100px) { .subject-cards[data-across="4"] { --across: 3; } }
+@media (max-width: 860px) { .unit-cards, .subject-cards, .subject-cards[data-across="4"] { --across: 2; } }
+@media (max-width: 600px) {
+  .unit-cards, .subject-cards, .subject-cards[data-across="4"] { --across: 1; }
+  .subject-units a { min-height: 44px; }
+}

@@ -139,9 +139,9 @@
 :root a.activity:is(:hover, :focus-visible)::before { opacity: 1; }
 :root .activity-picture { border: 0; background: none; padding: 26px 30px 14px; }
 :root .activity-words { position: relative; display: flex; flex-direction: column; flex: 1; padding: 0 1.15rem 1.1rem; }
-:root .activity h4 { position: relative; margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
-:root .activity h4::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
-:root .activity:is(:hover, :focus-visible) h4::after { translate: 4px 0; }
+:root .activity .activity-title { position: relative; margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
+:root .activity .activity-title::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
+:root .activity:is(:hover, :focus-visible) .activity-title::after { translate: 4px 0; }
 :root .activity p { font-size: 1rem; line-height: 1.5; }
 @media (min-width: 601px) {
   :root [data-topic][data-span="1"] a.activity { max-width: 560px; }
@@ -171,10 +171,28 @@
   :root a.activity { display: grid; grid-template-columns: 118px minmax(0, 1fr); border-radius: 16px; }
   :root .activity-picture { width: 118px; padding: 8px 0 8px 8px; background: none; }
   :root .activity-words { display: contents; }
-  :root .activity h4 { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
-  :root .activity h4::after { right: 0.9rem; top: calc(50% - 9px); }
+  :root .activity .activity-title { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
+  :root .activity .activity-title::after { right: 0.9rem; top: calc(50% - 9px); }
   :root .activity-foot { grid-column: 1 / -1; margin: 0; padding: 0 0.9rem 0.8rem; }
   :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
+}
+
+/* ---- The subjects on Learn's and Practice's first pages ---- */
+:root .subject-card { position: relative; border: 1.5px solid transparent; border-radius: 120px 120px 16px 16px; background: var(--bg); box-shadow: 0 6px 0 #0a081466; transition: border-color 0.3s, box-shadow 0.3s; }
+:root .subject-card:is(:hover, :focus-within) { border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
+:root .subject-open { border-radius: 120px 120px 0 0; color: var(--fg); }
+:root .subject-open:hover { text-decoration: none; }
+:root .home .subject-open h2 { position: relative; padding: 0.4rem 3rem 0.45rem 1.15rem; background: var(--hue); color: var(--bg); font-size: 1.5rem; }
+:root .subject-open h2::after { content: ""; position: absolute; right: 1.15rem; top: calc(50% - 9px); width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
+:root .subject-open:is(:hover, :focus-visible) h2::after { translate: 4px 0; }
+:root .subject-count { display: block; padding: 0.7rem 1.15rem 0.6rem; color: var(--fg-dim); }
+:root .subject-units { padding: 0 1.15rem 1.15rem; }
+:root .subject-units a { border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent); color: var(--fg); transition: box-shadow 0.25s; }
+:root .subject-units a:hover { text-decoration: none; background: color-mix(in srgb, var(--hue) 14%, transparent); }
+@media (max-width: 600px) {
+  :root .subject-card { border-radius: 16px; }
+  :root .subject-open { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; border-radius: 16px 16px 0 0; }
+  :root .home .subject-open h2 { grid-column: 1 / -1; grid-row: 1; border-radius: 14px 14px 0 0; font-size: 1.3rem; }
 }
 
 /* ---- The bar at the top, and what Practice and Play add ---- */

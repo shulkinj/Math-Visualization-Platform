@@ -8,7 +8,7 @@ import { decodeShare, hashUnlockCode, isLocked, type SharePayload } from "../cor
 import type { ParamSchema, ParamValues } from "../core/types";
 import { CLASS_MODE, NotFound, STANDALONE_ID } from "./common";
 import { SignInLinks, TopBar } from "./site/TopBar";
-import { BACK } from "./site/view";
+import { BACK, lastAddress } from "./site/view";
 
 /** The same screens as in theme.css: phones, either way up, and small windows. */
 const SMALL_SCREEN = "(max-width: 800px), (max-height: 500px)";
@@ -107,7 +107,7 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
     <div className="viewer">
       <header className="app-header">
         {mode === "teacher" && !STANDALONE_ID && (
-          <Link to="/" state={BACK} className="app-back">
+          <Link to={lastAddress("learn")} state={BACK} className="app-back">
             ← Learn
           </Link>
         )}

@@ -2,7 +2,8 @@ import { hasEveryWord } from "../../core/topics";
 import type { GameMeta } from "../../multiplayer/game";
 import { GENRES, type GenreName } from "../../multiplayer/genres";
 import { listGames } from "../../multiplayer/registry";
-import { SectionPage, type Card } from "../site/SectionPage";
+import type { Card } from "../site/Frame";
+import { SectionPage } from "../site/SectionPage";
 import type { View } from "../site/view";
 import { CodeForm } from "./CodeForm";
 import { getGameThumbnail } from "./gameArt";
@@ -44,7 +45,6 @@ const bands = ({ filter, search }: View) =>
 export default function PlayPage() {
   return (
     <SectionPage
-      section="play"
       title="Play"
       things="games"
       filterBy="Kind of game"

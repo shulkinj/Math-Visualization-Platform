@@ -7,7 +7,7 @@ import { loadPractice } from "../../core/practice/registry";
 import { getMeta } from "../../core/registry";
 import { NotFound } from "../common";
 import { TopBar } from "../site/TopBar";
-import { BACK } from "../site/view";
+import { BACK, lastAddress } from "../site/view";
 import "./practiceSet.css";
 
 /** Problems in a set. The same number a teacher's homework starts from. */
@@ -48,7 +48,7 @@ function OneSet({ id, title }: { id: string; title: string }) {
 
   const ways = (
     <>
-      <Link to="/practice" state={BACK} className="app-back">
+      <Link to={lastAddress("practice")} state={BACK} className="app-back">
         ← Practice
       </Link>
       <Link to={`/v/${id}`} className="app-back">
