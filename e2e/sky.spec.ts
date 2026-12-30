@@ -37,6 +37,9 @@ test("each topic takes turns with its own animations, and other pages have none"
   const seen = new Set<string>();
   for (let i = 0; i < 3; i++) {
     await page.locator('a.subject-open[href="#/?subject=calculus"]').click();
+    // The first page's own animation can be one of these three, so wait for the subject to choose.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Calculus");
+    await page.waitForTimeout(200);
     await expect(canvas(page)).toHaveAttribute("data-scene", /^(lorenz|caustic|pendulum)$/);
     seen.add((await canvas(page).getAttribute("data-scene"))!);
     await go("← All subjects");

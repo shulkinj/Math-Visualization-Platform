@@ -3,12 +3,12 @@
 _Written 2026-12-24. To use it, start a Claude Code session in this repo, in plan mode, and send:_
 
 ```
-Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.0 only.
+Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
 ```
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
-**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is next. It was added after Phase 2 was built. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is built on its branch and not live yet. Phase 2.1 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
@@ -449,7 +449,7 @@ _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of th
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built and published to staging 2026-12-26._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
-**Phase 2.0: Subject pages.** Build [Subject pages](SUBJECT_PAGES.md), all of it. It involves no accounts, contacts no server and can go live without the launch list.
+**Phase 2.0: Subject pages.** _Built 2026-12-30, not live yet._ Build [Subject pages](SUBJECT_PAGES.md), all of it. It involves no accounts, contacts no server and can go live without the launch list.
 _Done when:_ every test in that document passes, the speed limits in it are met, and every link shared before still opens.
 
 **Phase 2.1: Signed in everywhere.** It starts with the student record, committed by itself before anything else:
