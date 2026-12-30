@@ -25,8 +25,12 @@ export interface SpotStepsProps {
   wrongStep: number;
   /** What went wrong in it: a key of `reasons`. */
   reason: string;
-  /** The choices for what went wrong. Only one may be true. */
-  reasons: readonly { key: string; name: string }[];
+  /** The choices for what went wrong. Only one may be true. `about` says what the name means. */
+  reasons: readonly { key: string; name: string; about?: string }[];
+  /** Why a reason isn't what went wrong, for a student who found the right step but chose it. */
+  notThis?: (reason: string) => string;
+  /** Why the step is wrong and what would fix it, shown at the end. */
+  explain?: ReactNode;
   /** The big picture above the list, once this many steps have been shown. `picked` is the step just chosen, from 0. */
   scene: (shown: number, picked: number | null) => ReactNode;
   /** Keep the picture in view while the student says what went wrong, when they need it to decide. */
@@ -53,6 +57,8 @@ export function SpotSteps(props: SpotStepsProps) {
     onCheered,
     keepScene = false,
     stepMs = STEP_MS,
+    notThis,
+    explain: explained,
   } = props;
   const font = useStageFont(34, 12);
   const [shown, setShown] = useState(0);
@@ -89,8 +95,8 @@ export function SpotSteps(props: SpotStepsProps) {
   const ask = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // With the picture still there, the question can start below the edge of a small screen.
-    if (keepScene && choosing) ask.current?.scrollIntoView({ block: "nearest" });
-  }, [keepScene, choosing, picked]);
+    if (keepScene && (choosing || ended)) ask.current?.scrollIntoView({ block: "nearest" });
+  }, [keepScene, choosing, ended, picked]);
   /** The wrong step has been found, though perhaps not explained yet. */
   const found = ended || solved || triedReasons.length > 0;
 
@@ -160,7 +166,7 @@ export function SpotSteps(props: SpotStepsProps) {
         <div className="eqv-ask" ref={ask}>
           <p className="eqv-ask-text">What went wrong in step {picked + 1}?</p>
           <div className="eqv-choices">
-            {reasons.map(({ key, name }) => (
+            {reasons.map(({ key, name, about }) => (
               <MarkedButton
                 key={key}
                 // Only the step is marked when that's what is wrong: the reason may well be the right one.
@@ -171,10 +177,27 @@ export function SpotSteps(props: SpotStepsProps) {
                 disabled={picked === wrongStep && triedReasons.includes(key) && marking === null}
                 onClick={() => explain(key)}
               >
-                {name}
+                {about ? (
+                  <span className="eqv-named">
+                    <strong>{name}</strong>
+                    <small>{about}</small>
+                  </span>
+                ) : (
+                  name
+                )}
               </MarkedButton>
             ))}
           </div>
+          {notThis && picked === wrongStep && marking === null && triedReasons.length > 0 && (
+            <p className="eqv-not-this" role="status">
+              {notThis(triedReasons.at(-1)!)}
+            </p>
+          )}
+        </div>
+      )}
+      {ended && explained && (
+        <div className="eqv-ask eqv-explained" ref={ask} role="status">
+          {explained}
         </div>
       )}
     </div>

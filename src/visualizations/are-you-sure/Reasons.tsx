@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { FLAWS } from "./flaws";
 import { ARGUMENTS, S } from "./strings";
 
 const W = S.reasons;
 
-/** Five arguments to judge: does it prove the claim or not? */
+/** Arguments to judge: does it prove the claim or not? */
 export function ReasonsPart({ onDone }: { onDone: () => void }) {
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState<readonly (boolean | null)[]>(ARGUMENTS.map(() => null));
-  const { claim, says, proves, because, nudge } = ARGUMENTS[at];
+  const { claim, says, proves, flaw, because, nudge } = ARGUMENTS[at];
   const answer = answers[at];
   const right = answer === proves;
   const choose = (yes: boolean) => {
@@ -37,7 +38,12 @@ export function ReasonsPart({ onDone }: { onDone: () => void }) {
           {answer !== null && (
             <>
               <p className={`pz-said ${right ? "right-tone" : "hint-tone"}`}>{right ? W.right(proves) : nudge}</p>
-              {right && <p>{because}</p>}
+              {right && (
+                <p>
+                  {flaw && <strong>{FLAWS[flaw].name}. </strong>}
+                  <span>{because}</span>
+                </p>
+              )}
             </>
           )}
         </div>

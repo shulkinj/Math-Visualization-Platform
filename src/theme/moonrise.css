@@ -257,7 +257,8 @@
 :root :is(.fq-root, .tr-walk) button.wrong::after { background: var(--red); mask-image: var(--i-cross); }
 :root :is(.eqv-spot li, .eqv-offer) .eqv-mark { background: var(--bg); }
 :root :is(.eqv-spot li button, .eqv-offer).right > .eqv-mark { stroke: var(--green); }
-:root button.right :is(.eqv-offer-title, .eqv-leads, .katex) { color: inherit; }
+/* Everything on the green is dark. Pale text can't be read there. */
+:root :is(.practice, .fq-root, .tr-walk) button.right * { color: inherit; }
 
 /* The strip under a practice problem takes the color of the answer, so you know at a glance. */
 :root .set-footer { transition: background 0.3s; }

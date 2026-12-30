@@ -154,3 +154,30 @@
   border-radius: 50%;
   background: var(--panel-2);
 }
+
+/* A kind of mistake, and what it means. */
+.eqv-named {
+  display: grid;
+  gap: 0.1em;
+  text-align: left;
+}
+.eqv-named strong {
+  font-weight: 600;
+}
+.eqv-named small {
+  color: var(--fg-dim);
+  font-size: 0.86em;
+  font-weight: 400;
+}
+.eqv-not-this {
+  margin: 0.5em 0 0;
+}
+/* Why the step was wrong, at the end. */
+.eqv-explained {
+  display: grid;
+  gap: 0.5em;
+  line-height: 1.5;
+}
+.eqv-explained p {
+  margin: 0;
+}

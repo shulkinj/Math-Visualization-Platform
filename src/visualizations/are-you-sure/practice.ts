@@ -13,9 +13,9 @@ import { faults, readLines, truthOf, type ArgueLine } from "./argue";
 import { claimOf, CLAIMS, show, VERDICTS, verdictFrom, type Claim } from "./claims";
 import { DOT_PROOFS, dotProofOf } from "./dotProofs";
 import { factSays, isFact, type FactId } from "./facts";
-import { ARGUABLE, CLAIM_FLAWS, DOT_FLAWS, FLAWS, GEO_FLAW_KINDS, GEO_FLAWS, type FlawKind } from "./flaws";
+import { ARGUABLE, CLAIM_FLAWS, DOT_FLAWS, FLAW_NAMES, GEO_FLAW_KINDS, type FlawKind } from "./flaws";
 import { SHAPES, TURNS, type Pose } from "./drawings";
-import { asksWhy, extraCards, GEO_PROOFS, geoProofOf, inLetters, NAMES } from "./geoProofs";
+import { asksWhy, extraCards, forReview, GEO_PROOFS, geoProofOf, inLetters, NAMES, twinOf } from "./geoProofs";
 
 export type Mode = "build" | "spot";
 
@@ -97,7 +97,8 @@ export function flawIn(problem: ArgueProblem | CritiqueProblem | ReviewProblem):
   }
   const proof = problem.kind === "review" ? geoProofOf(problem.proof)! : dotProofOf(problem.proof)!;
   const [step] = wrongPlaces(proof, problem.lines);
-  return { step, reason: proof.flaws.find((f) => f.id === problem.lines[step])!.kind };
+  // A step that's fine by itself, but needs one that was left out.
+  return { step, reason: proof.flaws.find((f) => f.id === problem.lines[step])?.kind ?? "skipped" };
 }
 
 /** Numbers to try, smallest first, with at least two that work and two that don't if the claim allows. */
@@ -197,18 +198,36 @@ function makeOrder(rand: () => number, count: number): ProofProblem[] {
   });
 }
 
+/** How often a classmate's proof leaves a step out, instead of having a bad one. */
+const GAPS = 0.25;
+
+/** A classmate's proof with one thing wrong, and what kind of thing. */
+function goWrong(
+  rand: () => number,
+  steps: Proof["steps"],
+  flaws: Proof<FlawKind>["flaws"],
+  gaps: readonly string[],
+): { lines: string[]; kind: FlawKind } {
+  const order = someOrder(rand, steps);
+  if (gaps.length && rand() < GAPS) {
+    const gap = pick(rand, gaps);
+    return { lines: order.filter((s) => s !== gap), kind: "skipped" };
+  }
+  // A place first, and then a flaw there, so the few that come early or last aren't lost among the rest.
+  const place = pick(rand, [...new Set(flaws.map((f) => f.insteadOf))]);
+  const flaw = pick(
+    rand,
+    flaws.filter((f) => f.insteadOf === place),
+  );
+  return { lines: order.map((s) => (s === place ? flaw.id : s)), kind: flaw.kind };
+}
+
 function makeCritique(rand: () => number, count: number): ProofProblem[] {
   const proofs = evenMix(rand, DOT_PROOFS, count);
   return drawDistinct(count, (i) => {
-    const { id, steps, sizes, flaws } = proofs[i];
-    // A place first, and then a flaw there, so the few that come early or last aren't lost among the rest.
-    const place = pick(rand, [...new Set(flaws.map((f) => f.insteadOf))]);
-    const flaw = pick(
-      rand,
-      flaws.filter((f) => f.insteadOf === place),
-    );
-    const lines = someOrder(rand, steps).map((s) => (s === place ? flaw.id : s));
-    const reasons = reasonsFor(rand, flaw.kind, DOT_FLAWS);
+    const { id, steps, sizes, flaws, gaps } = proofs[i];
+    const { lines, kind } = goWrong(rand, steps, flaws, gaps);
+    const reasons = reasonsFor(rand, kind, DOT_FLAWS);
     return reasons && { kind: "critique", proof: id, numbers: [...pick(rand, sizes)], lines, reasons };
   });
 }
@@ -242,14 +261,9 @@ const makeReview = (level: number) => (rand: () => number, count: number) => {
     count,
   );
   return drawDistinct<ProofProblem>(count, (i) => {
-    const { id, steps, flaws } = proofs[i];
-    const place = pick(rand, [...new Set(flaws.map((f) => f.insteadOf))]);
-    const flaw = pick(
-      rand,
-      flaws.filter((f) => f.insteadOf === place),
-    );
-    const lines = someOrder(rand, steps).map((s) => (s === place ? flaw.id : s));
-    const reasons = reasonsFor(rand, flaw.kind, GEO_FLAW_KINDS);
+    const { id, steps, gaps } = proofs[i];
+    const { lines, kind } = goWrong(rand, steps, forReview(proofs[i]), gaps);
+    const reasons = reasonsFor(rand, kind, GEO_FLAW_KINDS);
     return reasons && { kind: "review", proof: id, ...poseFor(rand), lines, reasons };
   });
 };
@@ -452,14 +466,18 @@ export default definePractice<ProofProblem, ProofResponse>({
       student: "The marked step uses the very thing you're proving. What else could you use?",
     },
     "false-step": {
-      teacher: "Used a step that isn't true",
-      student: "The marked step says something that isn't always true. Leave it out, and use another.",
+      teacher: "Used a step that isn't always true",
+      student: "The marked step uses something that isn't always true. Leave it out, and use another.",
     },
     "wrong-reason": {
       teacher: "Chose a reason that doesn't fit the step",
       student: "The marked step is right, but that isn't the reason. What tells you it's true?",
     },
     ...SPOT_MISTAKES,
+    "picked-a-correct-step": {
+      ...SPOT_MISTAKES["picked-a-correct-step"],
+      student: "That step is fine: it follows from what comes before it. Look for one that doesn't.",
+    },
   },
 
   generate({ seed, level, count, mode: asked }) {
@@ -473,7 +491,7 @@ export default definePractice<ProofProblem, ProofResponse>({
     // Exactly one kind of answer.
     if ([verdict, order, spotted].filter((x) => x !== undefined).length !== 1) return null;
     if (spotted !== undefined) {
-      const read = parseSpotted(spotted, FLAWS);
+      const read = parseSpotted(spotted, FLAW_NAMES);
       return read && { spotted: read };
     }
     if (order !== undefined) {
@@ -496,11 +514,7 @@ export default definePractice<ProofProblem, ProofResponse>({
     if (problem.kind === "prove") return { ...checkProve(problem, response), skills };
     if (!("spotted" in response) || response.spotted.step >= problem.lines.length) return { correct: false, skills };
     return {
-      ...checkSpotted(
-        response.spotted,
-        flawIn(problem),
-        problem.kind === "review" ? { ...FLAWS, ...GEO_FLAWS } : FLAWS,
-      ),
+      ...checkSpotted(response.spotted, flawIn(problem), FLAW_NAMES),
       skills,
     };
   },
@@ -538,8 +552,19 @@ function readReasons(raw: unknown, truth: FlawKind, all: readonly FlawKind[]): F
 }
 
 /** A classmate's proof with exactly one bad step, and what's wrong with it. */
-function readLinesOf(proof: Proof<FlawKind>, lines: unknown): { lines: string[]; kind: FlawKind } | null {
-  if (!Array.isArray(lines) || lines.length !== proof.steps.length) return null;
+function readLinesOf(
+  proof: Proof<FlawKind> & { gaps: readonly string[] },
+  lines: unknown,
+): { lines: string[]; kind: FlawKind } | null {
+  if (!Array.isArray(lines)) return null;
+  const { steps, gaps } = proof;
+  if (lines.length === steps.length - 1) {
+    // Every line is a right one, and only one of them needs the step that was left out.
+    const gap = gaps.find((g) => !lines.includes(g));
+    const own = steps.filter((s) => s.id !== gap).map((s) => s.id);
+    return gap && sameList(lines, own) && wrongPlaces(proof, lines).length === 1 ? { lines, kind: "skipped" } : null;
+  }
+  if (lines.length !== steps.length) return null;
   const known = lines.every((l) => [...proof.steps, ...proof.flaws].some((s) => s.id === l));
   const places = known ? wrongPlaces(proof, lines) : [];
   const flaw = places.length === 1 && proof.flaws.find((f) => f.id === lines[places[0]]);
@@ -591,7 +616,8 @@ export function readProblem(text: string): ProofProblem | null {
       const fine = extra.length ? extra.some((x) => sameList(cards, [...own, x.id])) : sameList(cards, own);
       return fine ? { kind, ...figure, cards } : null;
     }
-    const read = readLinesOf(proof, raw.lines);
+    const { lines } = raw;
+    const read = readLinesOf(proof, Array.isArray(lines) ? lines.map((l) => twinOf(proof, String(l))) : lines);
     const reasons = read && readReasons(raw.reasons, read.kind, GEO_FLAW_KINDS);
     return reasons ? { kind, ...figure, lines: read.lines, reasons } : null;
   }

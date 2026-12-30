@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { SpotSteps } from "../../components/practice";
 import { HintButton } from "../../components/puzzles";
 import type { PracticeProps } from "../../core/practice";
-import { FLAWS, type FlawKind } from "./flaws";
+import { explain } from "./explain";
+import { aboutFlaw, FLAWS, NOT_THIS, type FlawKind } from "./flaws";
 import {
   flawIn,
   type ArgueProblem,
@@ -57,18 +58,16 @@ export function Spot<P extends ArgueProblem | CritiqueProblem | ReviewProblem>({
   says,
   scene,
   start,
-  names = FLAWS,
 }: {
   practice: Practice<P>;
   heading: string;
   says: readonly ReactNode[];
   scene: (shown: number, picked: number | null) => ReactNode;
   start: string;
-  /** What each kind of mistake is called. */
-  names?: Partial<Record<FlawKind, string>>;
 }) {
   const { problem, over } = practice;
   const { step, reason } = useMemo(() => flawIn(problem), [problem]);
+  const { why, fix } = useMemo(() => explain(problem), [problem]);
   return (
     <div className="pz-spot ays-spot">
       <SpotSteps
@@ -77,7 +76,18 @@ export function Spot<P extends ArgueProblem | CritiqueProblem | ReviewProblem>({
         steps={says.map((said) => ({ said, result: null }))}
         wrongStep={step}
         reason={reason}
-        reasons={problem.reasons.map((key) => ({ key, name: names[key] ?? FLAWS[key] }))}
+        reasons={problem.reasons.map((key) => ({
+          key,
+          name: FLAWS[key].name,
+          about: aboutFlaw(key, problem.kind === "review"),
+        }))}
+        notThis={(key) => NOT_THIS[key as FlawKind]}
+        explain={
+          <>
+            <p>{why}</p>
+            <p>{fix}</p>
+          </>
+        }
         keepScene
         stepMs={READ_MS}
         onAnswer={(at, why, right) =>

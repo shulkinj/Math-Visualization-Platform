@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { circles, isWhole, knownFor, proofProblem } from "../../core/proofs";
+import { circles, isWhole, knownFor, proofProblem, wrongPlaces } from "../../core/proofs";
+import { DOT_PROOFS } from "./dotProofs";
+import { explain, whyDotFlaw, whyGeoFlaw } from "./explain";
+import practice, { flawIn } from "./practice";
 import { drawingOf, SHAPES, sizeOf, TURNS, type Drawing } from "./drawings";
 import { FACTS } from "./facts";
-import { ARGUABLE, GEO_FLAW_KINDS } from "./flaws";
+import { ARGUABLE, FLAWS, GEO_FLAW_KINDS } from "./flaws";
 import { flawInReason, GEO_ORDERS, GEO_REASONS, levelOf } from "./geoExamples";
-import { asksWhy, extraCards, GEO_PROOFS, inLetters, LETTERS, partsIn, reasonsFor5 } from "./geoProofs";
+import {
+  asksWhy,
+  extraCards,
+  forReview,
+  GEO_PROOFS,
+  inLetters,
+  LETTERS,
+  partsIn,
+  reasonsFor5,
+  twinOf,
+} from "./geoProofs";
 
 const permutations = (list: string[]): string[][] =>
   list.length < 2 ? [list] : list.flatMap((x) => permutations(list.filter((y) => y !== x)).map((p) => [x, ...p]));
@@ -37,6 +50,52 @@ function trueIn(drawing: Drawing, says: string): boolean | null {
     return Math.abs(left - right) < 1e-6;
   });
 }
+
+describe("what went wrong", () => {
+  it("is explained for every mistake, in words that fit it", () => {
+    for (const proof of GEO_PROOFS) {
+      const whys = proof.flaws.map((f) => whyGeoFlaw(proof, f));
+      for (const [i, why] of whys.entries()) {
+        expect(why, `${proof.id}: ${proof.flaws[i].because}`).toMatch(/^[A-Z\d].*\.$/);
+        expect(why).not.toContain("$");
+      }
+    }
+    for (const { id, flaws } of DOT_PROOFS)
+      for (const f of flaws) expect(whyDotFlaw(id, f.id, f.kind), `${id} ${f.id}`).toMatch(/^[A-Z\d].*\.$/);
+  });
+  it("leaves every other step standing", () => {
+    for (const proof of GEO_PROOFS) {
+      // A reviewed proof's bad step still says what the step it replaces says, so later steps have what they need.
+      for (const f of forReview(proof)) expect(f.says).toBe(proof.steps.find((s) => s.id === f.insteadOf)!.says);
+      for (const f of proof.flaws) expect(forReview(proof).map((x) => x.id)).toContain(twinOf(proof, f.id));
+    }
+    for (const { steps, flaws, gaps } of [...GEO_PROOFS, ...DOT_PROOFS])
+      for (const gap of gaps) {
+        const lines = steps.map((s) => s.id).filter((s) => s !== gap);
+        expect(wrongPlaces({ id: "", goal: "", steps, flaws }, lines)).toHaveLength(1);
+      }
+    // Only two proofs have no step worth leaving out.
+    expect([...GEO_PROOFS, ...DOT_PROOFS].filter((p) => !p.gaps.length).map((p) => p.id)).toEqual([
+      "both-square",
+      "odd-even",
+    ]);
+  });
+  it("is explained in the problem's own letters, at every level", () => {
+    const kinds = new Set<string>();
+    for (const level of [1, 2, 3, 4, 5])
+      for (let seed = 0; seed < 200; seed++)
+        for (const p of practice.generate({ seed, level, mode: "spot", count: 6 })) {
+          if (p.kind !== "argue" && p.kind !== "critique" && p.kind !== "review") throw new Error("the wrong kind");
+          const { why, fix } = explain(p);
+          kinds.add(flawIn(p).reason);
+          for (const words of [why, fix]) {
+            expect(words.length).toBeGreaterThan(15);
+            expect(words).not.toMatch(/[[\]$]|undefined|NaN/);
+          }
+        }
+    expect([...kinds].sort()).toEqual(Object.keys(FLAWS).sort());
+  });
+});
 
 describe("geometry proofs", () => {
   it("has seven for each level, and never goes in circles", () => {

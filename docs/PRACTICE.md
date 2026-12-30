@@ -70,6 +70,8 @@ How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its g
 
 Two options for longer steps: `keepScene` leaves the picture up while students say what went wrong, and `stepMs` gives them longer to read each step.
 
+**Say why the mistake is a mistake.** Give each reason a plain name and an `about` that says what it means, `notThis` for a student who chose the wrong one, and `explain` for the end: why the step is wrong, then what would fix it. Are You Sure? names seven kinds in `flaws.ts`: only examples, jumps to "never", goes in a circle, uses something false, true but not enough, skips a step, and gets the math wrong. In a proof, a bad step must still say what the right step says, with only its reason changed. If it says something else, the steps after it are missing what they need, and more than one is wrong.
+
 ### Proofs
 
 Are You Sure? has two modes, Build the proof and Spot the mistake. Any activity can use the same parts:

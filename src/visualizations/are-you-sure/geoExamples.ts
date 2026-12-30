@@ -91,7 +91,7 @@ const CIRCULAR: Record<string, RegExp> = {
 };
 /** Reasons that are false, whatever the figure. */
 const FALSE_REASONS =
-  /^(Any (two|three|four) angles|A line makes equal angles with every|Angles that touch at a point|Two angles that touch|Triangles that (share|touch)|All triangles are|Every triangle has two equal|A diagonal always|Corners next to|All four sides of a (parallelogram|rectangle)|A parallelogram's diagonals are always)/;
+  /^(Any (two|three|four) angles|A line makes equal angles with every|Angles that touch at a point|Two angles that touch|Triangles that (share|touch)|All triangles have|Any two corners|Two lines that cross|Every triangle has two equal|A diagonal always|Corners next to|All four sides of a (parallelogram|rectangle)|A parallelogram's diagonals are always)/;
 /** Reasons that are true, but explain nothing about their step. */
 const BESIDE_THE_POINT =
   /(is in both totals|less than 180°|^The same line crosses|^There are (three|four) angles|^\[a\] and \[b\] touch|^All three angles are at|is inside|is the biggest angle|^A triangle has three|^\[\w+\] and \[\w+\] are parallel|^The triangles share|^Both angles are at)/;
@@ -103,13 +103,22 @@ export function flawInReason(proof: string, because: string): FlawKind | null {
   return CIRCULAR[proof].test(because) ? "circular" : null;
 }
 
+/** A step was left out. The first line that never comes before it, in any logical order, is the one that needs it. */
+export function missingStep(orders: string[][], lines: readonly string[]): { step: number; reason: FlawKind }[] {
+  const gap = orders[0].find((s) => !lines.includes(s))!;
+  const step = lines.findIndex((l) => orders.every((o) => o.indexOf(l) > o.indexOf(gap)));
+  return [{ step, reason: "skipped" }];
+}
+
 const becauseOf = (proof: string, id: string) => {
   const { steps, flaws } = geoProofOf(proof)!;
   return [...steps, ...flaws].find((s) => s.id === id)!.because;
 };
 /** The bad step and why. A step that rightly uses a fact, such as alternate angles, isn't blamed for it. */
 export function findGeoFlaw({ proof, lines }: ReviewProblem): { step: number; reason: FlawKind }[] {
-  const right = new Set(GEO_ORDERS[proof][0].split(" "));
+  const orders = GEO_ORDERS[proof].map((o) => o.split(" "));
+  const right = new Set(orders[0]);
+  if (lines.length < right.size) return missingStep(orders, lines);
   return lines.flatMap((id, step) => {
     const reason = right.has(id) ? null : flawInReason(proof, becauseOf(proof, id));
     return reason ? [{ step, reason }] : [];

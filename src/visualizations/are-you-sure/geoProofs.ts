@@ -15,7 +15,7 @@ export interface GeoStep extends ProofStep {
 }
 export interface GeoFlaw extends Flaw<FlawKind> {
   because: string;
-  /** What it says is false even without its reason. */
+  /** What it says is false even without its reason. It's only a card that doesn't belong: see `forReview`. */
   bare?: true;
 }
 export interface GeoProof extends Proof<FlawKind> {
@@ -30,6 +30,8 @@ export interface GeoProof extends Proof<FlawKind> {
   flaws: readonly GeoFlaw[];
   /** Level 5: reasons that don't fit any step. The goal itself is one too. */
   lures: readonly FactId[];
+  /** Steps a classmate can leave out, so that exactly one other step is missing what it needs. */
+  gaps: readonly string[];
 }
 
 const TOLD = "We're told this";
@@ -62,6 +64,8 @@ function proof(
   steps: readonly GeoStep[],
   wrong: readonly Wrong[],
   lures: readonly FactId[] = [],
+  /** Added last, so the others keep their ids. */
+  more: readonly Wrong[] = [],
 ): GeoProof {
   const saysOf = (s: string) => steps.find((x) => x.id === s)!.says;
   const last = steps.at(-1)!.id;
@@ -70,6 +74,7 @@ function proof(
     ...wrong,
     [last, "examples", MEASURED],
     [last, "circular", factSays(id)],
+    ...more,
   ];
   const flaws = all.map(([insteadOf, kind, because, bareSays], i): GeoFlaw => ({
     id: `x${i + 1}`,
@@ -79,7 +84,8 @@ function proof(
     says: bareSays ?? saysOf(insteadOf),
     ...(bareSays ? { bare: true } : {}),
   }));
-  return { id, proves: id, level, goal: factSays(id), told, target, steps, flaws, lures };
+  const gaps = steps.filter((s) => s.uses && steps.filter((x) => x.needs.includes(s.id)).length === 1).map((s) => s.id);
+  return { id, proves: id, level, goal: factSays(id), told, target, steps, flaws, lures, gaps };
 }
 
 const TOUCH = "Any two angles that touch add to 180°";
@@ -190,7 +196,7 @@ const LINES: readonly GeoProof[] = [
       by("end", "The two lines are parallel", "places-back", "same"),
     ],
     [
-      ["two", "unfit", "[b] is less than 180°"],
+      ["same", "unfit", "The same line crosses both lines"],
       ["same", "untrue", CROSS],
       ["same", "circular", factSays("places")],
     ],
@@ -232,6 +238,8 @@ const TRIANGLES: readonly GeoProof[] = [
       ["line", "untrue", "Any three angles that touch add to 180°"],
       ["line", "unfit", "All three angles are at [A]"],
     ],
+    [],
+    [["one", "untrue", CROSS]],
   ),
   proof(
     4,
@@ -264,7 +272,7 @@ const TRIANGLES: readonly GeoProof[] = [
     ],
     [
       ["one", "untrue", "Any three angles add to 180°"],
-      ["same", "untrue", "All triangles are the same size"],
+      ["same", "untrue", "All triangles have the same three angles"],
       ["same", "unfit", "There are three angles on each side"],
     ],
   ),
@@ -381,6 +389,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "untrue", SHARING],
     ],
     ["sas"],
+    [["one", "untrue", CROSS]],
   ),
   proof(
     5,
@@ -398,6 +407,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["same", "unfit", "[b] is in both totals"],
     ],
     ["straight", "opposite"],
+    [["one", "untrue", "Any two corners of a four-sided shape add to 180°"]],
   ),
   proof(
     5,
@@ -417,6 +427,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "untrue", "Triangles that touch at a corner are always congruent"],
     ],
     ["sss"],
+    [["side", "untrue", "All four sides of a parallelogram are equal"]],
   ),
   proof(
     5,
@@ -437,6 +448,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "unfit", "The triangles share side [AC]"],
     ],
     ["alternate"],
+    [["parts", "untrue", CROSS]],
   ),
   proof(
     5,
@@ -458,6 +470,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "unfit", "The triangles share side [AC]"],
     ],
     ["asa"],
+    [["one", "untrue", CROSS]],
   ),
   proof(
     5,
@@ -477,6 +490,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "untrue", SHARING],
     ],
     ["sss"],
+    [["side", "untrue", "All four sides of a rectangle are equal"]],
   ),
   proof(
     5,
@@ -498,6 +512,7 @@ const FOUR_SIDES: readonly GeoProof[] = [
       ["cong", "untrue", SHARING],
     ],
     ["sas"],
+    [["half", "untrue", "Two lines that cross always cut each other in half"]],
   ),
 ];
 
@@ -529,3 +544,15 @@ export const asksWhy = ({ level, steps }: GeoProof, card: string): boolean =>
 export const reasonsFor5 = ({ steps, lures, proves }: GeoProof): FactId[] => [
   ...new Set([...steps.flatMap((s) => s.uses ?? []), proves, ...lures]),
 ];
+
+/**
+ * The flaws a classmate's proof can have. A bare one says something else than the step it replaces, so a later step
+ * would be missing what it needs, and two steps would be wrong. It has a twin, with only the reason changed.
+ */
+export const forReview = ({ flaws }: GeoProof): GeoFlaw[] => flaws.filter((f) => !f.bare);
+/** The twin of a bare flaw. Links made before 2026-12-30 can have either. */
+export const twinOf = ({ flaws }: GeoProof, id: string): string => {
+  const flaw = flaws.find((f) => f.id === id);
+  if (!flaw?.bare) return id;
+  return flaws.findLast((f) => !f.bare && f.insteadOf === flaw.insteadOf && f.kind === flaw.kind)!.id;
+};
