@@ -4,9 +4,10 @@ import type { Construction } from "./useConstruction";
 /** What things on the board are called, for the list of steps, the choices and screen readers. */
 export function namesFor(start: Start, steps: readonly Step[]) {
   const letter = (id: number) => letterOf(start, steps, id);
+  const curve = (made: object) => ("arcs" in made ? "arc" : "circle");
   const shape = (id: number): string => {
     const made = start.shapes[id - start.points.length] ?? steps[id - givenCount(start)];
-    if (made?.make === "circle") return `the circle around ${letter(made.center)}`;
+    if (made?.make === "circle") return `the ${curve(made)} around ${letter(made.center)}`;
     if (made?.make !== "line") return "";
     const [a, b] = made.through.map(letter);
     return "extent" in made && made.extent === "segment" ? `segment ${a}${b}` : `line ${a}${b}`;
@@ -26,7 +27,7 @@ export function namesFor(start: Start, steps: readonly Step[]) {
         case "line":
           return `Line through ${step.through.map(letter).join(" and ")}`;
         case "circle":
-          return `Circle around ${letter(step.center)}, as wide as ${step.width.map(letter).join(" to ")}`;
+          return `${"arcs" in step ? "Arc" : "Circle"} around ${letter(step.center)}, as wide as ${step.width.map(letter).join(" to ")}`;
       }
     },
     spot(spot: Spot, spots: readonly Spot[]): string {
@@ -47,21 +48,19 @@ export function namesFor(start: Start, steps: readonly Step[]) {
 }
 
 /** What to do next with the tool in hand. */
-export function nextMove({ tool, width, chosen, start, steps }: Construction): string {
+export function nextMove({ tool, compass, chosen, start, steps }: Construction): string {
   const { letter } = namesFor(start, steps);
   const from = chosen !== null && isPoint(start, steps, chosen) ? letter(chosen) : null;
   switch (tool) {
     case "point":
       return "Choose a crossing for an exact point, or anywhere else to place one by eye.";
     case "line":
-      return from
-        ? `Choose a second point. The line starts at ${from}.`
-        : "Choose two points or crossings to draw a line.";
+      return from ? `Now choose where the line from ${from} goes.` : "Drag from one point to another to draw a line.";
     case "compass":
-      if (width) return "Choose a point for the center of a circle.";
-      return from
-        ? `Now choose how far to open it from ${from}.`
-        : "Open the compass: choose two points that far apart.";
+      if (compass.center === null) return "Choose a center for the compass.";
+      return compass.width
+        ? `Drag around ${letter(compass.center)} to draw. To move the compass, choose another center.`
+        : `Now open the compass from ${letter(compass.center)}. Choose how far.`;
     case "move":
       return from ? `Choose where ${from} should go, or use the arrow keys.` : "Drag a point. Exact ones follow along.";
   }

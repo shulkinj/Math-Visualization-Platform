@@ -23,7 +23,7 @@ It then appears on Learn, open to everyone. With [practice](PRACTICE.md#make-an-
 
 **Helpers:** `C` and `ROLE` in `src/theme/colors.ts` for colors ([what each means](../SPEC.md)), `<Tex>` for math, and `useTween` with `smooth` in `src/core/animation.ts` for motion.
 
-**Compass and ruler:** `core/constructions` and `components/constructions` are a board for any activity. A construction is a list of steps, not a picture, and `alwaysHolds` does those steps again on other starts, so a lucky drawing fails.
+**Compass and ruler:** `core/constructions` and `components/constructions` are a board for any activity. A construction is a list of steps, not a picture, and `alwaysHolds` does those steps again on other starts, so a lucky drawing fails. The compass is set and swung by hand, so a circle can be drawn in part. That changes what's on the page and which crossings show, never what the checker says.
 
 ## Thumbnails
 

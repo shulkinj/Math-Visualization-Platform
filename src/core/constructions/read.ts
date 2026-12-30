@@ -1,11 +1,12 @@
 import { givenCount } from "./geometry";
 import { isPoint } from "./replay";
-import type { Start, Step, Which, XY } from "./types";
+import type { Arc, Start, Step, Which, XY } from "./types";
 
 /** More steps than any task needs, and few enough to replay quickly. */
 export const MOST_STEPS = 60;
 const FARTHEST = 1000;
 const MOST_IDS = 200;
+const MOST_ARCS = 40;
 
 const isId = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < MOST_IDS;
 function readPair(x: unknown): [number, number] | null {
@@ -19,6 +20,19 @@ function readWhich(x: unknown): Which | null {
   if (x === 0 || x === 1) return x;
   const not = (x as { not?: unknown } | null)?.not;
   return isId(not) ? { not } : null;
+}
+
+/** Undefined is the whole circle, and null isn't arcs at all. */
+function readArcs(x: unknown): Arc[] | undefined | null {
+  if (x === undefined) return undefined;
+  if (!Array.isArray(x) || x.length === 0 || x.length > MOST_ARCS) return null;
+  const arcs = x.map((arc: unknown): Arc | null => {
+    if (!Array.isArray(arc) || arc.length !== 2) return null;
+    const [from, to] = arc as unknown[];
+    if (typeof from !== "number" || typeof to !== "number") return null;
+    return from >= 0 && from < 1 && to >= from && to <= from + 1 ? [from, to] : null;
+  });
+  return arcs.every((arc) => arc !== null) ? arcs : null;
 }
 
 function readStep(raw: unknown): Step | null {
@@ -42,8 +56,9 @@ function readStep(raw: unknown): Step | null {
       return through && { make: "line", through };
     }
     case "circle": {
-      const width = readPair(x.width);
-      return width && isId(x.center) ? { make: "circle", center: x.center, width } : null;
+      const [width, arcs] = [readPair(x.width), readArcs(x.arcs)];
+      if (!width || !isId(x.center) || arcs === null) return null;
+      return { make: "circle", center: x.center, width, ...(arcs && { arcs }) };
     }
     default:
       return null;

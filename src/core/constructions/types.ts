@@ -4,6 +4,12 @@ export type XY = readonly [number, number];
 export type Which = 0 | 1 | { not: number };
 
 /**
+ * A drawn part of a circle, from one direction counterclockwise to another. Directions are in turns, from 0 to 1,
+ * measured from the direction the width was set in, so an arc turns with the figure.
+ */
+export type Arc = readonly [from: number, to: number];
+
+/**
  * One thing made on the board. Things are numbered from 0: the points given, then the shapes given, then each step.
  * A step names what it uses by number, so the same steps can be done again on another start.
  */
@@ -15,8 +21,11 @@ export type Step =
   /** Where two things cross. */
   | { make: "cross"; of: readonly [number, number]; which: Which }
   | { make: "line"; through: readonly [number, number] }
-  /** The compass, opened from one point to another, then put down at a center. */
-  | { make: "circle"; center: number; width: readonly [number, number] };
+  /**
+   * The compass, opened from one point to another, with its needle at a center. `arcs` are the parts drawn, when it
+   * isn't the whole circle. They're only for the page: the checker uses the whole circle.
+   */
+  | { make: "circle"; center: number; width: readonly [number, number]; arcs?: readonly Arc[] };
 
 /** How much of a line there is: all of it, from its first point on, or only between its two points. */
 export type Extent = "line" | "ray" | "segment";

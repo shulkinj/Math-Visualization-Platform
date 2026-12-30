@@ -12,11 +12,13 @@
   cursor: crosshair;
   user-select: none;
   -webkit-user-select: none;
-  /* A finger can still scroll the page, except when it moves points. */
+  /* A finger can still scroll the page, except with the tools that drag. */
   touch-action: pan-y;
 }
-.ruler-board.moving {
+.ruler-board:is(.move, .line, .compass) {
   touch-action: none;
+}
+.ruler-board.move {
   cursor: grab;
 }
 .ruler-board svg,
@@ -76,11 +78,51 @@
   stroke-dasharray: 3 3;
   stroke-linecap: butt;
 }
+.ruler-needle circle {
+  stroke: var(--butter);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.5 5.35;
+}
+.ruler-needle .pin,
+.ruler-mark {
+  fill: var(--butter);
+  stroke: none;
+}
+.ruler-compass path {
+  stroke: var(--butter);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+.ruler-compass .lead {
+  stroke: var(--cyan);
+  stroke-width: 5;
+  opacity: 1;
+}
+.ruler-compass .hinge {
+  fill: var(--bg);
+  stroke: var(--butter);
+  stroke-width: 3;
+}
 /* A small ring: somewhere exact, that isn't a point yet. */
 .ruler-crossing {
   fill: var(--bg);
   stroke: var(--fg);
   stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ruler-found 0.35s ease-out;
+}
+@keyframes ruler-found {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ruler-crossing {
+    animation: none;
+  }
 }
 .ruler-preview {
   stroke: var(--fg-dim);

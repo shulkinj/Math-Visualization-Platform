@@ -47,20 +47,32 @@ export function Toolbar({ construction: c, disabled = false }: { construction: C
   );
 }
 
-/** What to do next, and how wide the compass is while it's in hand. */
+/** What to do next, and what else the compass can do while it's in hand. */
 export function NextMove({ construction: c }: { construction: Construction }) {
   const { letter } = namesFor(c.start, c.steps);
+  const { center, width, kept } = c.compass;
+  const wide = (ids: readonly number[]) => ids.map(letter).join(" to ");
   return (
     <div className={`ruler-next${c.tool === "compass" ? " compass" : ""}`}>
       <p role="status">{nextMove(c)}</p>
-      {c.tool === "compass" && c.width && (
+      {c.tool === "compass" && center !== null && (
         <div className="ruler-tools ruler-set">
-          <span>
-            <i aria-hidden="true" /> Width: {c.width.map(letter).join(" to ")}
-          </span>
-          <button type="button" onClick={() => c.setWidth(null)}>
-            Change width
-          </button>
+          {width ? (
+            <>
+              <button type="button" onClick={() => c.swing(null)}>
+                Draw the whole circle
+              </button>
+              <span>
+                <i aria-hidden="true" /> Width: {wide(width)}
+              </span>
+            </>
+          ) : (
+            kept && (
+              <button type="button" onClick={() => c.openTo(center, kept)}>
+                Keep the width, {wide(kept)}
+              </button>
+            )
+          )}
         </div>
       )}
     </div>

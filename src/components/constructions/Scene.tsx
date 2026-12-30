@@ -1,6 +1,16 @@
 import { motion, useReducedMotion } from "motion/react";
-import { givenCount, letterOf, type Figure, type Start, type Step, type Thing } from "../../core/constructions";
-import { toPixels, type Lens } from "./lens";
+import {
+  givenCount,
+  inkOf,
+  letterOf,
+  placeAt,
+  type Figure,
+  type Start,
+  type Step,
+  type Thing,
+  type XY,
+} from "../../core/constructions";
+import { arcPath, toPixels, type Lens } from "./lens";
 
 interface SceneProps {
   lens: Lens;
@@ -9,17 +19,32 @@ interface SceneProps {
   figure: Figure;
   /** Points the compass is set to. */
   width?: readonly [number, number] | null;
+  /** Set the compass from here, so it gets a marker. */
+  mark?: number | null;
+  /** Drawn by hand just now, so it isn't drawn again. */
+  byHand?: number | null;
   /** Corners to join up, for the figure being made. */
   outline?: readonly number[];
 }
 
 /** Everything made so far. How each point was made shows in its shape: a ring is exact, and a hollow dot is by eye. */
-export function Scene({ lens, start, steps, figure, width, outline }: SceneProps) {
+export function Scene({ lens, start, steps, figure, width, mark, byHand, outline }: SceneProps) {
   const still = useReducedMotion() ?? false;
   const first = givenCount(start);
   const place = (id: number) => {
     const thing = figure[id];
     return thing?.kind === "point" ? toPixels(lens, thing.at) : null;
+  };
+  /** The drawn parts of a circle, as paths, or null for all of it. */
+  const arcsOf = (id: number): string[] | null => {
+    const [ink, step, circle] = [inkOf(start, steps, figure, id), steps[id - first] as Step | undefined, figure[id]];
+    if (!ink || step?.make !== "circle" || circle?.kind !== "circle") return null;
+    const [a, b] = step.width.map((n) => figure[n]);
+    if (a?.kind !== "point" || b?.kind !== "point") return null;
+    const width: [XY, XY] = [a.at, b.at];
+    return ink.map((arc) =>
+      arcPath(arc, Math.sqrt(circle.r2) * lens.unit, (turn) => toPixels(lens, placeAt(circle.center, width, turn))),
+    );
   };
   const corners = outline?.map(place);
   const span = width?.map(place);
@@ -34,7 +59,16 @@ export function Scene({ lens, start, steps, figure, width, outline }: SceneProps
       {figure.map(
         (thing, id) =>
           thing &&
-          thing.kind !== "point" && <Shape key={id} thing={thing} lens={lens} given={id < first} still={still} />,
+          thing.kind !== "point" && (
+            <Shape
+              key={id}
+              thing={thing}
+              lens={lens}
+              given={id < first}
+              still={still || id === byHand}
+              arcs={arcsOf(id)}
+            />
+          ),
       )}
       {span?.every((p) => p !== null) && (
         <line className="ruler-width" x1={span[0][0]} y1={span[0][1]} x2={span[1][0]} y2={span[1][1]} />
@@ -51,6 +85,13 @@ export function Scene({ lens, start, steps, figure, width, outline }: SceneProps
           <g key={id} className={`ruler-point ${how}`}>
             {how === "exact" && <circle className="ring" cx={x} cy={y} r={9} />}
             <circle className="dot" cx={x} cy={y} r={how === "by-eye" ? 6 : 5} />
+            {id === mark && (
+              // Above the point, unless its letter is there.
+              <path
+                className="ruler-mark"
+                d={up < -0.3 ? `M${x} ${y + 12} l-7 12 h14Z` : `M${x} ${y - 12} l-7 -12 h14Z`}
+              />
+            )}
             <text x={x + out * 22} y={y + up * 22 + 6}>
               {letterOf(start, steps, id)}
             </text>
@@ -61,12 +102,20 @@ export function Scene({ lens, start, steps, figure, width, outline }: SceneProps
   );
 }
 
-function Shape({ thing, lens, given, still }: { thing: Thing; lens: Lens; given: boolean; still: boolean }) {
+interface ShapeProps {
+  thing: Thing;
+  lens: Lens;
+  given: boolean;
+  still: boolean;
+  arcs: string[] | null;
+}
+function Shape({ thing, lens, given, still, arcs }: ShapeProps) {
   const drawn = {
     initial: given || still ? false : { pathLength: 0 },
     animate: { pathLength: 1 },
     transition: { duration: 0.5 },
   };
+  if (arcs) return arcs.map((d, i) => <path key={i} className="ruler-circle" d={d} />);
   if (thing.kind === "circle") {
     const [cx, cy] = toPixels(lens, thing.center);
     return <motion.circle className="ruler-circle" cx={cx} cy={cy} r={Math.sqrt(thing.r2) * lens.unit} {...drawn} />;

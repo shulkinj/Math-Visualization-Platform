@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   alwaysHolds,
+  covers,
   crossings,
   draw,
   fits,
   gap,
   givenCount,
+  inkOf,
   letterOf,
   readSteps,
   sameLength,
   samePlace,
   slipIn,
+  placeAt,
   spotsOn,
+  turnTo,
+  withArc,
+  type Arc,
   type Figure,
   type Goal,
   type Start,
@@ -182,5 +188,76 @@ describe("steps from anyone", () => {
   it("have letters in order", () => {
     const steps = [circle(0, 0, 1), free(0, 1)];
     expect([0, 1, givenCount(START) + 1].map((id) => letterOf(START, steps, id))).toEqual(["A", "B", "C"]);
+  });
+});
+
+describe("part of a circle", () => {
+  const arc = (center: number, a: number, b: number, arcs: Arc[]): Step => ({
+    make: "circle",
+    center,
+    width: [a, b],
+    arcs,
+  });
+  const crossingsOn = (steps: Step[]) => spotsOn(START, steps).filter((s) => s.kind === "crossing");
+
+  it("joins what touches, and closes into a whole circle", () => {
+    expect(withArc([], [0.9, 1.1])).toEqual([[expect.closeTo(0.9), expect.closeTo(1.1)]]);
+    expect(withArc([[0.9, 1.1]], [0.05, 0.3])).toEqual([[expect.closeTo(0.9), expect.closeTo(1.3)]]);
+    expect(withArc([[0.1, 0.2]], [0.5, 0.6])).toHaveLength(2);
+    // One that bridges the two.
+    expect(withArc(withArc([[0.1, 0.2]], [0.5, 0.6]), [0.15, 0.55])).toEqual([[expect.closeTo(0.1), expect.closeTo(0.6)]]);
+    expect(withArc([[0, 0.5]], [0.5, 1])).toBeUndefined();
+    expect(withArc([[0.2, 0.3]], [-1, 0.1])).toBeUndefined();
+    expect(withArc(undefined, [0, 0.1])).toBeUndefined();
+  });
+  it("covers only its own directions, across the start too", () => {
+    expect([0.95, 0, 0.09].map((t) => covers([[0.9, 1.1]], t))).toEqual([true, true, true]);
+    expect([0.2, 0.5, 0.8].map((t) => covers([[0.9, 1.1]], t))).toEqual([false, false, false]);
+  });
+  it("finds a direction, and the place that way", () => {
+    for (const turn of [0, 0.1, 0.4, 0.77]) {
+      const there = placeAt(
+        [1, 2],
+        [
+          [0, 0],
+          [1, 3],
+        ],
+        turn,
+      );
+      expect(gap(there, [1, 2])).toBeCloseTo(Math.sqrt(10));
+      expect(
+        turnTo(
+          [1, 2],
+          [
+            [0, 0],
+            [1, 3],
+          ],
+          there,
+        ),
+      ).toBeCloseTo(turn);
+    }
+  });
+  it("shows only the crossings it reaches", () => {
+    // The third corners are a sixth of a turn either way from the segment.
+    expect(crossingsOn([circle(0, 0, 1), circle(1, 1, 0)])).toHaveLength(2);
+    expect(crossingsOn([arc(0, 0, 1, [[0, 0.2]]), circle(1, 1, 0)]).map((s) => s.at[1] > 0)).toEqual([true]);
+    expect(crossingsOn([arc(0, 0, 1, [[0, 0.2]]), arc(1, 1, 0, [[0, 0.2]])])).toHaveLength(0);
+    expect(crossingsOn([arc(0, 0, 1, [[0, 0.1]]), circle(1, 1, 0)])).toHaveLength(0);
+  });
+  it("is checked like the whole circle", () => {
+    const steps = [arc(0, 0, 1, [[0.1, 0.2]]), arc(1, 1, 0, [[0.8, 0.9]]), cross(3, 4, 1)];
+    expect(right(steps, 5, triangle)).toEqual(all(true));
+  });
+  it("stretches to keep a point that slides past its end", () => {
+    const steps = [arc(0, 0, 1, [[0.1, 0.2]]), circle(1, 1, 0), cross(3, 4, 1)];
+    const ink = (s: Step[]) => inkOf(START, s, draw(START, s), 3);
+    expect(ink(steps)).toEqual([[0.1, 0.2]]);
+    expect(ink(steps.with(0, arc(0, 0, 1, [[0.3, 0.4]])))![0][0]).toBeCloseTo(1 / 6);
+  });
+  it("is read back as sent, and nonsense isn't", () => {
+    const sent = [arc(0, 0, 1, [[0.9, 1.1]])];
+    expect(readSteps(JSON.parse(JSON.stringify(sent)))).toEqual(sent);
+    for (const arcs of [[], [[0.5, 0.2]], [[2, 3]], [[0, 5]], [[0]], "x", null, [["0", 1]]])
+      expect(readSteps([{ ...sent[0], arcs }])).toBeNull();
   });
 });

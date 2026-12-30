@@ -1,3 +1,4 @@
+import { covers, inkOf, turnTo } from "./arcs";
 import { crossings, draw, givenCount, samePlace, sizeOf } from "./geometry";
 import { alwaysSame, isPoint } from "./replay";
 import type { Start, Step, Which, XY } from "./types";
@@ -8,7 +9,8 @@ export type Spot =
 
 /**
  * Every point, and every crossing that isn't one yet. When one of two crossings is a point already, the other is kept
- * as "not that point": numbered crossings can trade places as the figure moves, and that can't.
+ * as "not that point": numbered crossings can trade places as the figure moves, and that can't. Where only part of a
+ * circle is drawn, only the crossings on that part are there.
  */
 export function spotsOn(start: Start, steps: readonly Step[]): Spot[] {
   const figure = draw(start, steps);
@@ -24,6 +26,14 @@ export function spotsOn(start: Start, steps: readonly Step[]): Spot[] {
   const already = (cross: Step, at: XY) =>
     points.find((p) => samePlace(p.at, at, size) && alwaysSame(start, [...steps, cross], p.id, next));
 
+  const drawn = new Map(shapes.map((id) => [id, inkOf(start, steps, figure, id)]));
+  const reached = (id: number, at: XY) => {
+    const step = steps[id - givenCount(start)] as Step | undefined;
+    if (step?.make !== "circle" || !drawn.get(id)) return true;
+    const [center, a, b] = [step.center, ...step.width].map((n) => points.find((p) => p.id === n)!.at);
+    return covers(drawn.get(id), turnTo(center, [a, b], at));
+  };
+
   const found: Extract<Spot, { kind: "crossing" }>[] = [];
   for (const [n, i] of shapes.entries())
     for (const j of shapes.slice(n + 1)) {
@@ -31,7 +41,7 @@ export function spotsOn(start: Start, steps: readonly Step[]): Spot[] {
       const both = crossings(figure[i], figure[j]);
       const known = both.map((at, k) => at && already({ make: "cross", of, which: k as 0 | 1 }, at));
       both.forEach((at, k) => {
-        if (!at || known[k]) return;
+        if (!at || known[k] || !reached(i, at) || !reached(j, at)) return;
         const other = known[1 - k];
         const which: Which = other ? { not: other.id } : (k as 0 | 1);
         const cross: Step = { make: "cross", of, which };

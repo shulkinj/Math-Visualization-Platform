@@ -1,21 +1,32 @@
 import { useMemo, useState } from "react";
-import { draw, givenCount, isPoint, type Start, type Step, type XY } from "../../core/constructions";
+import { draw, givenCount, isPoint, withArc, type Arc, type Start, type Step, type XY } from "../../core/constructions";
 
 export type Tool = "point" | "line" | "compass" | "move";
+
+type Pair = readonly [number, number];
+/** The compass: where its needle is, how wide it's open, and where its pencil is, in turns from where it was set. */
+export interface CompassState {
+  center: number | null;
+  width: Pair | null;
+  /** The last width used. Lifting a compass doesn't close it. */
+  kept: Pair | null;
+  pencil: number;
+}
+const CLOSED: CompassState = { center: null, width: null, kept: null, pencil: 0 };
 
 interface Moment {
   start: Start;
   steps: readonly Step[];
 }
 
-/** A construction being made: its steps, with undo and redo, the tool in hand, and how wide the compass is. */
+/** A construction being made: its steps, with undo and redo, the tool in hand, and how the compass is set. */
 export function useConstruction(first: Start) {
   const [history, setHistory] = useState<{ list: Moment[]; at: number }>({
     list: [{ start: first, steps: [] }],
     at: 0,
   });
   const [tool, setToolOnly] = useState<Tool>("compass");
-  const [width, setWidth] = useState<readonly [number, number] | null>(null);
+  const [compass, setCompass] = useState(CLOSED);
   /** The first of two points, while the second is being chosen. */
   const [chosen, setChosen] = useState<number | null>(null);
   const { start, steps } = history.list[history.at];
@@ -26,13 +37,27 @@ export function useConstruction(first: Start) {
     const left = givenCount(then.start) + then.steps.length;
     setHistory({ ...history, at });
     setChosen(null);
-    if (width?.some((id) => id >= left)) setWidth(null);
+    // It can't stay on a point that's gone.
+    const still = (ids: Pair | null) => (ids?.some((id) => id >= left) ? null : ids);
+    setCompass(({ center, width, kept, pencil }) =>
+      center !== null && center >= left
+        ? { ...CLOSED, kept: still(kept) }
+        : { center, width: still(width), kept: still(kept), pencil },
+    );
   };
   /** Replaces the present while something is being dragged, and otherwise adds a moment to go back to. */
   const put = (moment: Moment, during = false) =>
     setHistory(({ list, at }) =>
       during ? { list: list.with(at, moment), at } : { list: [...list.slice(0, at + 1), moment], at: at + 1 },
     );
+
+  /** The step that already draws the circle the compass is set to, or -1. */
+  const circleAt = () => {
+    const { center, width } = compass;
+    return steps.findIndex(
+      (s) => s.make === "circle" && s.center === center && !!width && width.every((id) => s.width.includes(id)),
+    );
+  };
 
   return {
     start,
@@ -44,8 +69,31 @@ export function useConstruction(first: Start) {
       setToolOnly(next);
       setChosen(null);
     },
-    width,
-    setWidth,
+    compass,
+    /** The number of the circle the compass is drawing. */
+    circle: circleAt() < 0 ? count : givenCount(start) + circleAt(),
+    /** Puts the needle down. The width is to be set next. */
+    putNeedle: (center: number | null) => setCompass(({ kept }) => ({ ...CLOSED, center, kept })),
+    /** Opens it, or carries it to another center just as wide. */
+    openTo: (center: number, width: Pair) => setCompass({ center, width, kept: width, pencil: 0 }),
+    /** Draws with the compass as it's set, all the way around or part of it. More of the same circle joins it. */
+    swing(arc: Arc | null, pencil = 0) {
+      const { center, width } = compass;
+      if (center === null || !width) return;
+      setCompass({ ...compass, pencil });
+      const i = circleAt();
+      const old = steps[i];
+      if (old?.make !== "circle") {
+        const arcs = arc ? withArc([], arc) : undefined;
+        return put({ start, steps: [...steps, { make: "circle", center, width, ...(arcs && { arcs }) }] });
+      }
+      if (!old.arcs) return;
+      // Its directions are measured the other way if its width was set the other way.
+      const turn = old.width[0] === width[0] ? 0 : 0.5;
+      const arcs = arc ? withArc(old.arcs, [arc[0] + turn, arc[1] + turn]) : undefined;
+      const { arcs: _, ...whole } = old;
+      put({ start, steps: steps.with(i, arcs ? { ...whole, arcs } : whole) });
+    },
     chosen,
     setChosen,
     add: (...more: Step[]) => put({ start, steps: [...steps, ...more] }),
@@ -67,7 +115,7 @@ export function useConstruction(first: Start) {
         ? () => {
             put({ start: first, steps: [] });
             setChosen(null);
-            setWidth(null);
+            setCompass(CLOSED);
           }
         : null,
   };
