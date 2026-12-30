@@ -281,27 +281,27 @@ export default definePractice<ProofProblem, ProofResponse>({
   mistakes: {
     "used-examples": {
       teacher: "Used examples as a proof",
-      student: "It worked for some numbers. How do you know about the ones nobody tried?",
+      student: "A few numbers can't show it for every number. What about the ones you didn't try?",
     },
     "used-the-claim": {
       teacher: "Used the thing being proved as a reason",
-      student: "That says the claim again. What makes it so?",
+      student: "That only says the claim again. Why is it true?",
     },
     "reason-doesnt-fit": {
       teacher: "Gave a true reason that doesn't fit",
-      student: "That's true, but does it explain why the claim has to be so?",
+      student: "That's true, but it isn't the reason. Which one explains your answer?",
     },
     "said-never-after-one": {
       teacher: "Said “never” when it's only sometimes false",
-      student: "A number that doesn't work rules out “always”. Does it rule out every other number too?",
+      student: "One number that doesn't work means it isn't always true. Could a different number work?",
     },
     "number-doesnt-show-it": {
       teacher: "Said “sometimes”, with a number that doesn't show it",
-      student: "Work out both of your numbers. Does the first one really work, and the second one really not?",
+      student: "Check both of your numbers. The first should make the claim true, and the second should make it false.",
     },
     "step-too-early": {
       teacher: "Used a step before the steps it needs",
-      student: "The marked step uses something that isn't shown yet. What has to come first?",
+      student: "The marked step uses something you haven't shown yet. What should come before it?",
     },
     ...SPOT_MISTAKES,
   },

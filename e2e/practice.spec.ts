@@ -5,11 +5,11 @@ import { practiceIds } from "../scripts/practice-list.mjs";
 import { solve as solveFacts, writePuzzle as writeFacts } from "../src/visualizations/crossed-facts/logic";
 import areYouSure from "../src/visualizations/are-you-sure/practice";
 import { ORDERS, verdictOf, WORKS } from "../src/visualizations/are-you-sure/practice.examples";
-import { ODDS_WALK } from "../src/visualizations/are-you-sure/strings";
+import { ARGUMENTS, ODDS_WALK, SORTS, TRIANGLE_WALK } from "../src/visualizations/are-you-sure/strings";
 import { dotProofOf } from "../src/visualizations/are-you-sure/dotProofs";
 import { flawIn, writeProblem, type ProofProblem } from "../src/visualizations/are-you-sure/practice";
 import { FLAWS } from "../src/visualizations/are-you-sure/flaws";
-import { claimOf, show } from "../src/visualizations/are-you-sure/claims";
+import { claimOf, show, verdictFrom } from "../src/visualizations/are-you-sure/claims";
 import facts from "../src/visualizations/crossed-facts/practice";
 import { WALK as FACTS_WALK } from "../src/visualizations/crossed-facts/strings";
 import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
@@ -807,32 +807,88 @@ test("Are You Sure? counts regions, breaks a formula, and gives reasons, by mous
   for (let i = 1; i <= 25; i++) await page.mouse.move(second.x + 22 - 12 * i, second.y + 22 - 10 * i);
   await page.mouse.up();
   await expect(figure(31)).toBeVisible();
+  const go = () => page.getByRole("button", { name: "Next", exact: true }).click();
+  /** Goes through a reason, a step at a time. */
+  const reason = async (steps: number) => {
+    await page.getByRole("button", { name: "Show me why" }).click();
+    for (let i = 1; i < steps; i++) await page.getByRole("button", { name: "Next step" }).click();
+    await expect(page.getByRole("button", { name: "See it again" })).toBeVisible();
+  };
+  const answer = async (steps: typeof ODDS_WALK) => {
+    for (const [i, { options }] of steps.entries()) {
+      await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+      await page.getByRole("button", { name: i + 1 < steps.length ? "Next question" : "Finish" }).click();
+    }
+  };
+  await reason(4);
+  await expect(page.getByRole("row", { name: "Crossings 0 0 0 1 5 15" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await go();
   await page.getByRole("button", { name: "n = 11" }).click();
   await expect(page.getByText("Is there a smaller n that breaks it too?")).toBeVisible();
   await page.getByRole("button", { name: "n = 10" }).click();
   await expect(page.getByText("11 × 11, not prime")).toBeVisible();
+  await page.getByRole("button", { name: "n² + n + 17" }).click();
+  await page.getByRole("button", { name: "n = 16" }).click();
+  await expect(page.getByText("17 × 17, not prime")).toBeVisible();
 
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await go();
+  for (const [i, claim] of SORTS.entries()) {
+    const truth = verdictFrom(claim, claim.pool);
+    await page.getByRole("button", { name: `Claim ${i + 1}` }).click();
+    await page.getByRole("button", { name: truth[0].toUpperCase() + truth.slice(1), exact: true }).click();
+    if (truth === "sometimes") {
+      await expect(page.getByText("find one number that works and one that doesn't")).toBeVisible();
+      for (const n of ["0", "5"]) await page.getByRole("button", { name: n, exact: true }).click();
+    }
+    await expect(page.getByText(claim.because)).toBeVisible();
+  }
+
+  await go();
   await page.getByRole("button", { name: "Slide them together" }).click();
   await page.getByRole("button", { name: "2 more" }).first().click();
   await expect(page.getByRole("img", { name: /^7 dots and 7 dots.*joined to make a pair/ })).toBeVisible();
-  for (const [i, { options }] of ODDS_WALK.entries()) {
-    await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
-    await page.getByRole("button", { name: i + 1 < ODDS_WALK.length ? "Next question" : "Finish" }).click();
+  await answer(ODDS_WALK);
+
+  await go();
+  for (const [i, a] of ARGUMENTS.entries()) {
+    await page.getByRole("button", { name: a.proves ? "No, it doesn't" : "Yes, it proves it" }).click();
+    await expect(page.getByText(a.nudge)).toBeVisible();
+    await page.getByRole("button", { name: a.proves ? "Yes, it proves it" : "No, it doesn't" }).click();
+    await expect(page.getByText(a.because)).toBeVisible();
+    if (i + 1 < ARGUMENTS.length) await page.getByRole("button", { name: "Next one" }).click();
   }
 
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await go();
   const end = page.getByRole("slider", { name: "First line, end 1" });
   await end.focus();
   for (let i = 0; i < 60; i++) await page.keyboard.press("ArrowLeft"); // it stops before the lines meet
   await expect(
     page.getByRole("group", { name: "Angles a and c are 26 degrees each. Angles b and d are 154" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Show me why" }).click();
-  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Go on" }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await reason(3);
+
+  await go();
+  await page.getByRole("slider", { name: "Crossing line, end 1" }).focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("group", { name: "angle e at the bottom are 70 degrees each" })).toBeVisible();
+  await reason(3);
+
+  await go();
+  const top = page.getByRole("slider", { name: "Top of the triangle" });
+  const from = (await top.boundingBox())!;
+  await page.mouse.move(from.x + 22, from.y + 22);
+  await page.mouse.down();
+  for (let i = 1; i <= 20; i++) {
+    await page.mouse.move(from.x + 22 + 7 * i, from.y + 22 + 3 * i);
+    await expect(page.getByText(/^\d+° \+ \d+° \+ \d+° = 180°$/)).toBeVisible();
+  }
+  await page.mouse.up();
+  await expect(page.getByText("58° + 47° + 75° = 180°")).toHaveCount(0); // it moved
+  await reason(4);
+  await answer(TRIANGLE_WALK);
+
+  await go();
   await expect(page.getByText("Counterexample", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New problem" }).click();
   await expect(page.getByText("Is this always, sometimes or never true?")).toBeVisible();
@@ -852,7 +908,7 @@ test("Are You Sure? builds proofs with only the keyboard", async ({ page }) => {
       const works = WORKS[p.claim][1];
       await pressOn(page, inGroup("Choose a number that works", show(p.numbers.find(works)!)));
       await pressOn(page, inGroup("Choose a number that doesn't", show(p.numbers.find((n) => !works(n))!)));
-    } else await pressOn(page, inGroup("Which one proves it?", claimOf(p.claim)!.because));
+    } else await pressOn(page, inGroup("Which reason proves it?", claimOf(p.claim)!.because));
     await pressOn(page, page.getByRole("button", { name: "Check my answer" }), "Space");
     await expect(verdict(page)).toHaveText("Correct!");
     await page.keyboard.press("Enter"); // the next button has the focus
@@ -870,19 +926,23 @@ test("Are You Sure? builds proofs with only the keyboard", async ({ page }) => {
   await pressOn(page, page.getByRole("button", { name: "Check my proof" }));
   await expect(verdict(page)).toHaveText(/^Not yet\. The marked step uses something/);
   await expect(page.locator(".pf-space.loose")).toHaveAttribute("data-space", String(order.length - 2));
-  for (const id of [z, y, y, z]) await pressOn(page, choice(id));
+  // The arrow keys move a card a space, and the keyboard stays with it.
+  const step = (n: number) => page.locator(`[data-space="${n - 1}"] .pf-card`);
+  await pressOn(page, step(order.length), "ArrowUp");
+  await expect(step(order.length - 1)).toBeFocused();
   await expect(page.locator(".pf-space.loose")).toHaveCount(0);
   await pressOn(page, page.getByRole("button", { name: "Check my proof" }));
   await expect(verdict(page)).toHaveText("Correct!");
 });
 
-test("Are You Sure? lets a mouse drag cards, and a click take them out", async ({ page }) => {
+test("Are You Sure? lets a mouse drag cards, and clicks swap them and take them out", async ({ page }) => {
   const [proof] = areYouSure.generate({ seed: 2, level: 2, count: 1, mode: "build" });
   if (proof.kind !== "order") throw new Error("the wrong kind of problem");
   await page.goto(`${PRACTICE_SITE}/#/dev/practice/are-you-sure?level=2&count=1&seed=2`);
   const cards = page.locator(".pf-cards .pf-card");
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   const drag = async (from: ReturnType<Page["locator"]>, space: number) => {
+    await from.click({ trial: true }); // waits until it stops sliding
     const a = (await from.boundingBox())!;
     const b = (await page.locator(`[data-space="${space}"]`).boundingBox())!;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -895,11 +955,52 @@ test("Are You Sure? lets a mouse drag cards, and a click take them out", async (
   await drag(page.locator('[data-space="0"] .pf-card'), 1); // swaps the first two
   await expect(cards.nth(proof.cards.indexOf(order[0])).locator(".pf-tag")).toHaveText("Step 2");
   await drag(page.locator('[data-space="0"] .pf-card'), 1);
-  await page.locator('[data-space="1"] .pf-card').click();
+  const placed = (space: number) => page.locator(`[data-space="${space}"] .pf-card`);
+  // Click one and then another to swap them, and back again.
+  for (const now of ["Step 2", "Step 1"]) {
+    await placed(0).click();
+    await placed(1).click();
+    await expect(cards.nth(proof.cards.indexOf(order[0])).locator(".pf-tag")).toHaveText(now);
+  }
+  await placed(1).click();
+  await placed(1).click(); // twice takes it out
   await expect(page.getByRole("button", { name: "Check my proof" })).toBeDisabled();
   await cards.nth(proof.cards.indexOf(order[1])).click();
   await page.getByRole("button", { name: "Check my proof" }).click();
   await expect(verdict(page)).toHaveText("Correct!");
+});
+
+test("Are You Sure? lets a finger drag a card by its grip, and scroll anywhere else", async ({ browser }) => {
+  const [proof] = areYouSure.generate({ seed: 2, level: 2, count: 1, mode: "build" });
+  if (proof.kind !== "order") throw new Error("the wrong kind of problem");
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(`${PRACTICE_SITE}/#/dev/practice/are-you-sure?level=2&count=1&seed=2`);
+  const cards = page.locator(".pf-cards .pf-card");
+  await expect(cards.first()).toBeVisible({ timeout: 20_000 });
+  for (let i = 0; i < (await cards.count()); i++) await cards.nth(i).tap();
+  const at = (space: number) => page.locator(`[data-space="${space}"] .pf-card`);
+  await at(0).scrollIntoViewIfNeeded();
+  const [one, two] = [await at(0).getAttribute("aria-label"), await at(1).getAttribute("aria-label")];
+  const touch = await context.newCDPSession(page);
+  const swipe = async (from: { x: number; y: number }, by: number) => {
+    const point = (y: number) => [{ x: from.x, y }];
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(from.y) });
+    for (let i = 1; i <= 8; i++)
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(from.y + (by * i) / 8) });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  const a = (await at(0).boundingBox())!;
+  const b = (await at(1).boundingBox())!;
+  await swipe({ x: a.x + 40, y: a.y + a.height / 2 }, b.y - a.y); // not on the grip
+  expect(await at(0).getAttribute("aria-label")).toBe(one);
+  await at(0).scrollIntoViewIfNeeded();
+  const g = (await at(0).locator(".pf-grip").boundingBox())!;
+  await swipe({ x: g.x + g.width / 2, y: g.y + g.height / 2 }, b.y - a.y);
+  const words = (label: string | null) => label!.replace(/^Step \d: /, "");
+  await expect.poll(async () => words(await at(0).getAttribute("aria-label"))).toBe(words(two));
+  expect(words(await at(1).getAttribute("aria-label"))).toBe(words(one));
+  await context.close();
 });
 
 for (const level of [1, 2])

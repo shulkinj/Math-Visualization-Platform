@@ -76,17 +76,15 @@ export const ORDERS: Record<string, string[]> = {
 
 /** What's wrong with a step, from its words alone. */
 function flawInWords(says: string): FlawKind | null {
-  if (/because .*\b(is|are|makes?) always (even|odd|3 times|the last number times)|always makes a square\.$/.test(says))
-    return "circular";
-  if (/(\d = \d|\d (rows|stairs)|column of \d|turns into)/.test(says) && /always|every|any number/.test(says))
-    return "examples";
-  if (/because (1 is the smallest|all the rows are the same length)/.test(says)) return "unfit";
   if (
-    /cancel|makes an even number of pairs|split into 4s|for each pair|fewer in all|twice as many|two copies have the same/.test(
+    /stays the same|even number of pairs|splits into 4s|Each pair has|fewer in all|twice as many as|both sets have the same/.test(
       says,
     )
   )
     return "untrue";
+  if (/because .*\balways\b/.test(says)) return "circular";
+  if (/(\d = \d|\d (rows|stairs)|With \d|becomes)/.test(says) && /always|ever/.test(says)) return "examples";
+  if (/because (1 is the smallest|all the rows are the same length)/.test(says)) return "unfit";
   return null;
 }
 

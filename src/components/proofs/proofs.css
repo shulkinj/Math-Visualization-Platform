@@ -3,6 +3,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6em 1.4em;
+  position: relative;
   width: 100%;
 }
 .stage.tall .pf-builder {
@@ -57,9 +58,39 @@
   position: relative;
   z-index: 5;
   border-color: var(--cyan);
-  opacity: 0.92;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
   cursor: grabbing;
-  pointer-events: none;
+  transition: none;
+}
+/* The others move aside while a card passes. */
+.pf-card[data-aside] {
+  transition: transform 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-card[data-aside] {
+    transition: none;
+  }
+}
+.pf-builder.dragging {
+  cursor: grabbing;
+}
+.pf-card.chosen {
+  border-color: var(--cyan);
+  background: var(--blue-fill);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+/* Six dots to take hold of. A finger here drags the card, and anywhere else scrolls the page. */
+.pf-grip {
+  flex: none;
+  align-self: stretch;
+  width: 44px;
+  min-height: 34px;
+  margin: -0.35em -0.7em -0.35em -0.4em;
+  background: radial-gradient(circle, var(--fg-dim) 1.6px, transparent 2.2px) center / 7px 7px;
+  background-size: 7px 7px;
+  mask: linear-gradient(#000 0 0) center / 14px 21px no-repeat;
+  cursor: grab;
+  touch-action: none;
 }
 .pf-tag {
   flex: none;
@@ -87,6 +118,11 @@
 }
 
 /* ---- the spaces ---- */
+.pf-help {
+  margin: 0.6em 0 0;
+  color: var(--fg-dim);
+  font-size: 0.92em;
+}
 .pf-space {
   position: relative;
   display: flex;
@@ -98,6 +134,7 @@
 }
 .pf-space > .pf-card {
   flex: 1;
+  align-self: stretch;
   width: auto;
 }
 .pf-number {
@@ -110,22 +147,28 @@
   flex: 1;
   display: flex;
   align-items: center;
+  align-self: stretch;
   min-height: 48px;
   padding: 0 0.8em;
   border: 1.5px dashed var(--border);
   border-radius: var(--r-s);
+  background: none;
   color: var(--fg-dim);
   font-size: 0.92em;
+}
+button.pf-empty {
+  border-color: var(--cyan);
 }
 .pf-space.next > .pf-empty {
   border-color: var(--peach);
 }
-.pf-space.over > * {
-  border-color: var(--cyan);
-  background-color: color-mix(in srgb, var(--cyan) 14%, transparent);
-}
-.pf-space.over > .pf-number {
-  background: none;
+/* Where a dragged card will land. */
+.pf-landing {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed var(--cyan);
+  border-radius: var(--r-s);
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
 }
 .pf-space.right > .pf-card {
   border-color: var(--green);
@@ -140,11 +183,22 @@
   background: var(--green);
   mask: var(--i-tick) center / contain no-repeat;
 }
+.pf-space.loose {
+  margin-top: 0.9em;
+}
 .pf-loose {
-  flex-basis: 100%;
-  margin: 0 0 0 1.8em;
+  /* On the card's edge, so it doesn't push the other steps down. */
+  position: absolute;
+  top: -1.25em;
+  right: 0.8em;
+  z-index: 1;
+  margin: 0;
+  padding: 0.05em 0.6em;
+  border: 1.5px solid var(--red);
+  border-radius: 99px;
+  background: var(--bg);
   color: var(--fg);
-  font-size: 0.92em;
+  font-size: 0.88em;
 }
 .pf-loose::before {
   content: "";

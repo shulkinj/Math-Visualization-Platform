@@ -110,3 +110,8 @@ export function nudgeDot(angles: readonly number[], i: number, way: 1 | -1): rea
   }
   return angles;
 }
+
+/** One line for every two dots. */
+export const linesFor = (dots: number) => (dots * (dots - 1)) / 2;
+/** One crossing for every four dots, because only one of the ways to join four in twos crosses inside. */
+export const crossingsFor = (dots: number) => (dots * (dots - 1) * (dots - 2) * (dots - 3)) / 24;

@@ -14,9 +14,19 @@ export function toggleCard(placing: Placing, card: number): Placing {
   return placing.map((c, i) => (i === space ? (at >= 0 ? null : card) : c));
 }
 
-/** A card was dropped on a space. The card that was there goes where the new one came from. */
+/**
+ * A card was dropped on a space. Two cards in the proof change places. A new one pushes the others along, towards the
+ * nearest empty space, so nothing already placed is lost.
+ */
 export function dropCard(placing: Placing, card: number, space: number): Placing {
   const from = placing.indexOf(card);
+  if (from < 0 && placing[space] !== null) {
+    const empty = placing.flatMap((c, i) => (c === null ? [i] : []));
+    if (empty.length === 0) return placing;
+    const gap = empty.reduce((a, b) => (Math.abs(b - space) < Math.abs(a - space) ? b : a));
+    const moved = placing.filter((_, i) => i !== gap);
+    return [...moved.slice(0, space), card, ...moved.slice(space)];
+  }
   return placing.map((c, i) => (i === space ? card : i === from ? placing[space] : c));
 }
 

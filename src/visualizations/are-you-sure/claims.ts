@@ -28,7 +28,7 @@ const inside = (n: number) => (n < 0 ? `(${show(n)})` : show(n));
 const not = (ok: boolean) => (ok ? "" : "not ");
 
 const ANY = "any number: positive, negative, 0 or a decimal";
-const WHOLE = "any whole number: 0, 1, 2, 3 and so on";
+const WHOLE = "a whole number: 0, 1, 2, 3 and so on";
 const any = [-10, -4, -3, -1, 0, 0.5, 1, 2, 3, 6, 10];
 const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15];
 const odd = [1, 3, 5, 7, 9, 11, 13, 15, 21];
@@ -63,7 +63,7 @@ export const CLAIMS: readonly Claim[] = [
     pool: [-10, -8, -4, -2, 0, 0.5, 1, 2, 6, 10],
     holds: (n) => n / 2 < n,
     tells: (n, ok) => `Half of ${show(n)} is ${show(n / 2)}, which is ${not(ok)}smaller than ${show(n)}.`,
-    because: "Half of something is less than all of it.",
+    because: "Half of something is less than the whole thing.",
     unfit: "Halving is the same as dividing by 2.",
   },
   {
@@ -73,18 +73,18 @@ export const CLAIMS: readonly Claim[] = [
     pool: any,
     holds: (n) => -n < 0,
     tells: (n, ok) => `The opposite of ${show(n)} is ${show(n === 0 ? 0 : -n)}, which is ${not(ok)}negative.`,
-    because: "Taking the opposite puts a minus sign in front.",
+    because: "To write the opposite, you put a minus sign in front.",
     unfit: "A number and its opposite are equally far from 0.",
   },
   {
     id: "take-five",
-    says: "Taking 5 away from a number leaves a negative number.",
+    says: "Subtracting 5 from a number gives a negative number.",
     about: ANY,
     pool: [-6, -2, 0, 1, 3, 4.5, 5, 6, 8, 12],
     holds: (n) => n - 5 < 0,
     tells: (n, ok) => `${show(n)} − 5 = ${show(n - 5)}, which is ${not(ok)}negative.`,
-    because: "Taking away makes a number go down.",
-    unfit: "Taking away 5 is the same as adding −5.",
+    because: "Subtracting makes a number go down.",
+    unfit: "Subtracting 5 is the same as adding −5.",
   },
   {
     id: "three-odd",
@@ -119,7 +119,7 @@ export const CLAIMS: readonly Claim[] = [
   },
   {
     id: "square-is-double",
-    says: "The square of a number is the same as its double.",
+    says: "Squaring a number gives the same answer as doubling it.",
     about: ANY,
     pool: [-2, -1, 0, 0.5, 1, 2, 3, 4, 5, 10],
     holds: (n) => n * n === 2 * n,
@@ -146,27 +146,27 @@ export const CLAIMS: readonly Claim[] = [
     pool: any,
     holds: (n) => n + 1 > n,
     tells: (n, ok) => `${show(n)} + 1 = ${show(n + 1)}, which is ${not(ok)}bigger than ${show(n)}.`,
-    because: "Wherever you start on the number line, adding 1 moves you to the right.",
+    because: "Adding 1 always moves you to the right on the number line, to a bigger number.",
     unfit: "You can add numbers in either order.",
   },
   {
     id: "neighbors-odd",
-    says: "A whole number plus the next one is odd.",
+    says: "A whole number plus the next whole number is odd.",
     about: WHOLE,
     pool: whole,
     holds: (n) => (n + n + 1) % 2 === 1,
     tells: (n, ok) => `${n} + ${n + 1} = ${2 * n + 1}, which is ${not(ok)}odd.`,
-    because: "The next number is 1 more, so the total is a number doubled, plus 1.",
+    because: "The next number is 1 more. So the total is double the number, plus 1, and that's odd.",
     unfit: "Every whole number has a next one.",
   },
   {
     id: "neighbors-times",
-    says: "A whole number times the next one is even.",
+    says: "A whole number times the next whole number is even.",
     about: WHOLE,
     pool: whole,
     holds: (n) => (n * (n + 1)) % 2 === 0,
     tells: (n, ok) => `${n} × ${n + 1} = ${n * (n + 1)}, which is ${not(ok)}even.`,
-    because: "Even and odd numbers take turns, so one of the two is even, and that makes the answer even.",
+    because: "One of the two numbers is always even, and an even number times a whole number is even.",
     unfit: "You can multiply two numbers in either order.",
   },
   {
@@ -176,19 +176,19 @@ export const CLAIMS: readonly Claim[] = [
     pool: [0, 6, 12, 18, 24, 30, 36, 42, 48, 60],
     holds: (n) => n % 2 === 0,
     tells: (n, ok) => `${n} is a multiple of 6, and it is ${not(ok)}even.`,
-    because: "Every 6 is three pairs, so any number of 6s is all pairs.",
+    because: "6 is three pairs, so any number of 6s can be put in pairs.",
     unfit: "6 is a bigger number than 2.",
   },
   {
     id: "five-then-three",
-    says: "Add 5 to a number, then take away 3. You end up with more than you started with.",
+    says: "Add 5 to a number, then subtract 3. You get more than you started with.",
     about: ANY,
     pool: any,
     holds: (n) => n + 5 - 3 > n,
     tells: (n, ok) =>
-      `${show(n)} + 5 = ${show(n + 5)}, and taking away 3 leaves ${show(n + 2)}. That is ${not(ok)}more than ${show(n)}.`,
-    because: "Going up 5 and down 3 is always going up 2.",
-    unfit: "Adding and taking away undo each other.",
+      `${show(n)} + 5 = ${show(n + 5)}, and ${show(n + 5)} − 3 = ${show(n + 2)}. That is ${not(ok)}more than ${show(n)}.`,
+    because: "Going up 5 and then down 3 always takes you up 2.",
+    unfit: "Adding and subtracting undo each other.",
   },
   {
     id: "opposites-cancel",
@@ -197,8 +197,7 @@ export const CLAIMS: readonly Claim[] = [
     pool: any,
     holds: (n) => n + -n === 0,
     tells: (n, ok) => `${show(n)} plus its opposite, ${show(n === 0 ? 0 : -n)}, does ${ok ? "" : "not "}make 0.`,
-    because:
-      "They're the same distance from 0 on opposite sides, so one takes you there and the other brings you back.",
+    because: "They are the same distance from 0 in opposite directions, so they cancel out.",
     unfit: "0 is neither positive nor negative.",
   },
   {
@@ -208,30 +207,30 @@ export const CLAIMS: readonly Claim[] = [
     pool: odd,
     holds: (n) => (n + 1) % 2 === 0,
     tells: (n, ok) => `${n} + 1 = ${n + 1}, which is ${not(ok)}even.`,
-    because: "An odd number is pairs with one left over, and the extra 1 is its partner.",
+    because: "An odd number is pairs with 1 left over. The 1 you add makes a pair with it.",
     unfit: "1 is an odd number too.",
   },
   {
     id: "add-then-double",
-    says: "Adding 1 to a number and then doubling gives 2 more than only doubling it.",
+    says: "Add 1 to a number, then double it. You get 2 more than if you only double the number.",
     about: ANY,
     pool: any,
     holds: (n) => 2 * (n + 1) === 2 * n + 2,
     tells: (n, ok) =>
-      `${show(n)} + 1 = ${show(n + 1)}, and doubled that's ${show(2 * n + 2)}. Only doubling gives ${show(2 * n)}. The first is ${not(ok)}2 more.`,
-    because: "The extra 1 gets doubled along with everything else.",
+      `${show(n)} + 1 = ${show(n + 1)}, and double that is ${show(2 * n + 2)}. Double ${show(n)} is ${show(2 * n)}. The first answer is ${not(ok)}2 more.`,
+    because: "The 1 you add gets doubled too, and that makes the extra 2.",
     unfit: "Doubling a number is the same as adding it to itself.",
   },
   // ---- never ----
   {
     id: "three-or-five",
-    says: "Adding 3 to a number gives the same answer as adding 5.",
+    says: "Adding 3 to a number gives the same answer as adding 5 to it.",
     about: ANY,
     pool: any,
     holds: (n) => n + 3 === n + 5,
     tells: (n, ok) =>
       `${show(n)} + 3 = ${show(n + 3)} and ${show(n)} + 5 = ${show(n + 5)}. They are ${not(ok)}the same.`,
-    because: "Adding 5 always takes you 2 further than adding 3.",
+    because: "Adding 5 always gives 2 more than adding 3.",
     unfit: "3 and 5 are both odd.",
   },
   {
@@ -241,17 +240,17 @@ export const CLAIMS: readonly Claim[] = [
     pool: [-10, -4, -3, -1, 0, 0.5, 1, 2, 3, 6, 10],
     holds: (n) => n * n < 0,
     tells: (n, ok) => `${inside(n)} × ${inside(n)} = ${show(n * n)}, which is ${not(ok)}negative.`,
-    because: "Two numbers with the same sign multiply to a positive number, and 0 × 0 is 0.",
+    because: "Positive × positive is positive, negative × negative is positive, and 0 × 0 is 0.",
     unfit: "Squaring means multiplying a number by itself.",
   },
   {
     id: "double-odd",
-    says: "Double a whole number is odd.",
+    says: "Doubling a whole number gives an odd number.",
     about: WHOLE,
     pool: whole,
     holds: (n) => (2 * n) % 2 === 1,
     tells: (n, ok) => `Double ${n} is ${2 * n}, which is ${not(ok)}odd.`,
-    because: "Double a number splits into two equal parts, so every dot in one part has a partner in the other.",
+    because: "Doubling makes two equal groups. Pair them up, one from each group, and none are left over.",
     unfit: "Some whole numbers are odd, and some are even.",
   },
   {
@@ -261,7 +260,7 @@ export const CLAIMS: readonly Claim[] = [
     pool: [0, 10, 20, 30, 50, 70, 100, 150, 250, 500],
     holds: (n) => n % 10 === 5,
     tells: (n, ok) => `${n} is a multiple of 10, and it does ${ok ? "" : "not "}end in 5.`,
-    because: "Counting by tens adds nothing to the ones, so the last digit stays 0.",
+    because: "A multiple of 10 is made of whole tens, so its last digit is always 0.",
     unfit: "10 is 2 × 5.",
   },
   {
@@ -271,17 +270,17 @@ export const CLAIMS: readonly Claim[] = [
     pool: odd,
     holds: (n) => Number.isInteger(n / 2),
     tells: (n, ok) => `Half of ${n} is ${n / 2}, which is ${not(ok)}a whole number.`,
-    because: "Share an odd number into two equal parts, and one is always left over to cut in half.",
+    because: "When you split an odd number into two equal groups, 1 is always left over.",
     unfit: "Odd numbers are 2 apart.",
   },
   {
     id: "one-past-three",
-    says: "One more than a multiple of 3 is also a multiple of 3.",
+    says: "Add 1 to a multiple of 3, and you get another multiple of 3.",
     about: "any multiple of 3: 0, 3, 6, 9 and so on",
     pool: [0, 3, 6, 9, 12, 15, 18, 21, 27, 30],
     holds: (n) => (n + 1) % 3 === 0,
     tells: (n, ok) => `${n} + 1 = ${n + 1}, which is ${not(ok)}a multiple of 3.`,
-    because: "Multiples of 3 are 3 apart, so going up 1 from one never reaches the next.",
+    because: "The next multiple of 3 is 3 more, so adding 1 never reaches it.",
     unfit: "3 is an odd number.",
   },
   {
@@ -291,7 +290,7 @@ export const CLAIMS: readonly Claim[] = [
     pool: any,
     holds: () => false, // 0 is never 1
     tells: (n, ok) => `${inside(n)} × 0 = 0, which is ${not(ok)}the same as 1.`,
-    because: "No groups of anything is nothing, whatever the number is.",
+    because: "Zero groups of any number make 0, not 1.",
     unfit: "Multiplying a number by 1 leaves it the same.",
   },
   {
@@ -301,7 +300,7 @@ export const CLAIMS: readonly Claim[] = [
     pool: any,
     holds: (n) => Math.abs(n) < 0,
     tells: (n, ok) => `${show(n)} is ${show(Math.abs(n))} away from 0, and ${show(Math.abs(n))} is ${not(ok)}negative.`,
-    because: "A distance counts how far, and the least it can be is 0.",
+    because: "Distance tells how far away something is, and the smallest it can be is 0.",
     unfit: "Every number is somewhere on the number line.",
   },
 ];
@@ -309,7 +308,7 @@ export const CLAIMS: readonly Claim[] = [
 export const claimOf = (id: string): Claim | undefined => CLAIMS.find((c) => c.id === id);
 
 /** What these numbers show about a claim. */
-export function verdictFrom({ holds }: Claim, numbers: readonly number[]): Verdict {
+export function verdictFrom({ holds }: Pick<Claim, "holds">, numbers: readonly number[]): Verdict {
   if (numbers.every(holds)) return "always";
   return numbers.some(holds) ? "sometimes" : "never";
 }

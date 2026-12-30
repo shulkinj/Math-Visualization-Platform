@@ -37,7 +37,7 @@
   font-family: var(--font-title);
   font-size: 1.35em;
 }
-/* The title font's 11 looks like II. */
+/* The title font's 11 looks like II, and its 0 like o. */
 .ays-question.plain {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -79,6 +79,11 @@
   align-items: center;
   gap: 0.8em;
   min-width: 0;
+}
+/* The picture stays in view beside a long reason. */
+.stage:not(.tall) .ays-board {
+  position: sticky;
+  top: 10px;
 }
 .ays-side {
   display: flex;
@@ -280,6 +285,33 @@
   color: var(--fg-dim);
 }
 
+/* What has already been proved, and can be used here. */
+.ays-use {
+  padding-left: 0.8em;
+  border-left: 3px solid var(--green);
+}
+
+/* ---- sorting claims, and judging arguments ---- */
+.ays-tells {
+  min-height: 3em;
+  max-width: 26em;
+  text-align: center;
+}
+.ays-argument {
+  align-items: flex-start;
+  width: 27em;
+  max-width: 100%;
+}
+.ays-argument blockquote {
+  margin: 0;
+  padding: 0.8em 1em;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-m);
+  background: var(--panel);
+  font-size: 1.15em;
+  line-height: 1.5;
+}
+
 /* ---- names ---- */
 .ays-names {
   grid-column: 1 / -1;
@@ -288,10 +320,15 @@
   gap: 0.9em;
   max-width: 44em;
 }
+.ays-names ul {
+  margin: 0.2em 0 0;
+  padding-left: 1.2em;
+  color: var(--fg-dim);
+}
 .ays-names dl {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7em;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  gap: 0.9em 2em;
   margin: 0;
 }
 .ays-names dt {

@@ -1,11 +1,11 @@
 /** What can be wrong with one step of an argument, in words a student chooses from. */
 export const FLAWS = {
-  examples: "Checks some numbers, and decides about all of them",
-  "one-counter": "Says “never” after just one number that doesn't work",
-  circular: "Uses the claim as its own reason",
-  untrue: "Says something that isn't true",
-  unfit: "Gives a true reason that doesn't explain it",
-  miscalculated: "Gets the math wrong for that number",
+  examples: "It only checks a few numbers",
+  "one-counter": "It says “never” because of just one number",
+  circular: "It uses the claim to prove the claim",
+  untrue: "It says something false",
+  unfit: "It says something true, but that isn't the reason",
+  miscalculated: "It gets the math wrong",
 } as const;
 export type FlawKind = keyof typeof FLAWS;
 

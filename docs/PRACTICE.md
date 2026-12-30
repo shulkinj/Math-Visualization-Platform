@@ -74,10 +74,10 @@ Two options for longer steps: `keepScene` leaves the picture up while students s
 
 Are You Sure? has two modes, Build the proof and Spot the mistake. Any activity can use the same parts:
 
-| Where | What |
-| --- | --- |
-| `src/core/proofs/` | Steps that list what they need, the order checker, and tests that no proof goes in circles. It knows nothing about geometry |
-| `src/components/proofs/` | `ProofBuilder`: click cards into order, or drag them with a mouse |
+| Where                    | What                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/proofs/`       | Steps that list what they need, the order checker, and tests that no proof goes in circles. It knows nothing about geometry |
+| `src/components/proofs/` | `ProofBuilder`: click or drag cards into order, and swap them. A finger drags by the grip, so the page can still scroll     |
 
 Every logical order is right, not only the one written down. Proof, step and flaw ids are in share links and stored homework, so never rename one.
 

@@ -2,7 +2,21 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useStageSize } from "../../components/Stage";
 import { C, MANIM } from "../../theme/colors";
-import { addDot, areaOf, linesOf, middleOf, MOST_DOTS, moveDot, nudgeDot, pointAt, regionsOf, turn } from "./regions";
+import {
+  addDot,
+  areaOf,
+  crossingsFor,
+  linesFor,
+  linesOf,
+  middleOf,
+  MOST_DOTS,
+  moveDot,
+  nudgeDot,
+  pointAt,
+  regionsOf,
+  turn,
+} from "./regions";
+import { Reason } from "./Reason";
 import { S } from "./strings";
 
 const W = S.circle;
@@ -21,6 +35,8 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
   const [locked, setLocked] = useState(false);
   /** What each number of dots came to, once it was counted. */
   const [found, setFound] = useState<readonly number[]>([1]);
+  /** How much of the reason for 31 is showing. */
+  const [why, setWhy] = useState(0);
   const still = useReducedMotion();
   const regions = useMemo(
     () =>
@@ -58,6 +74,7 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
     setFound([1]);
     setLocked(false);
     setGuess(FIRST_GUESS);
+    setWhy(0);
   };
   const finished = found.length === MOST_DOTS;
   const guessing = found.length === MOST_DOTS - 1 && !locked && !counting;
@@ -93,6 +110,17 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
                 </td>
               ))}
             </tr>
+            {why > 0 &&
+              ([linesFor, crossingsFor] as const).map((count, row) => (
+                <tr key={row}>
+                  <th scope="row">{row ? W.crossings : W.lines}</th>
+                  {Array.from({ length: MOST_DOTS }, (_, i) => (
+                    <td key={i} className={i === dots.length - 1 ? "now" : ""}>
+                      {count(i + 1)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
           </tbody>
         </table>
         {guessing && (
@@ -114,8 +142,12 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
           {finished ? (
             <>
               <p className="pz-said hint-tone">{W.result(total, locked ? guess : null)}</p>
-              <p className="ays-after">{W.surprise}</p>
-              <p className="ays-after">{W.drag}</p>
+              {why === 0 && (
+                <>
+                  <p className="ays-after">{W.surprise}</p>
+                  <p className="ays-after">{W.drag}</p>
+                </>
+              )}
             </>
           ) : counting ? (
             <p aria-hidden="true">{W.counting(counted)}</p>
@@ -123,6 +155,7 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
             locked && <p>{W.locked(guess)}</p>
           )}
         </div>
+        {finished && <Reason steps={W.steps} shown={why} words={S.reason} onShow={setWhy} />}
         <div className="ays-row">
           {!finished && !guessing && (
             <button type="button" className="primary" disabled={counting} onClick={add}>

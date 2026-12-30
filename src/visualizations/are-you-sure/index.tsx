@@ -9,9 +9,13 @@ import { FormulaPart } from "./Formula";
 import { LinesPart } from "./Lines";
 import meta from "./meta";
 import { OddsPart } from "./Odds";
+import { ParallelPart } from "./Parallel";
 import practice, { readProblem, writeProblem, type ProofProblem, type ProofResponse } from "./practice";
 import { PracticeGame } from "./PracticeGame";
+import { ReasonsPart } from "./Reasons";
+import { SortPart } from "./Sort";
 import { PARTS, S, type Part } from "./strings";
+import { TrianglePart } from "./Triangle";
 import "./styles.css";
 
 const LEVELS = ["1", "2"] as const;
@@ -124,8 +128,12 @@ function Tour(props: Props) {
       <div className="ays-part" key={p.part}>
         {p.part === "circle" && <CirclePart onDone={finish} />}
         {p.part === "formula" && <FormulaPart onDone={finish} />}
+        {p.part === "sort" && <SortPart onDone={finish} />}
         {p.part === "odds" && <OddsPart onDone={finish} />}
+        {p.part === "reasons" && <ReasonsPart onDone={finish} />}
         {p.part === "lines" && <LinesPart onDone={finish} />}
+        {p.part === "parallel" && <ParallelPart onDone={finish} />}
+        {p.part === "triangle" && <TrianglePart onDone={finish} />}
         {p.part === "names" && <Names {...props} />}
       </div>
       {!isLocked("part") && (
@@ -155,7 +163,12 @@ function Names(props: Props) {
           <div key={name}>
             <dt>{name}</dt>
             <dd>
-              {means} <span className="dim">{such}</span>
+              {means}
+              <ul>
+                {such.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
             </dd>
           </div>
         ))}

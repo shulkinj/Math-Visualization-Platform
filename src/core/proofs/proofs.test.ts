@@ -95,7 +95,12 @@ describe("placing cards", () => {
   it("swaps when a card is dropped on another", () => {
     expect(dropCard([2, 0, 1], 1, 0)).toEqual([1, 0, 2]);
     expect(dropCard([null, 0, 1], 0, 0)).toEqual([0, null, 1]);
-    expect(dropCard([2, null, null], 1, 0)).toEqual([1, null, null]); // from outside, the old one comes out
     expect(removeCard([2, 0, 1], 0)).toEqual([2, null, 1]);
+  });
+  it("makes room for a new card without losing one", () => {
+    expect(dropCard([2, null, null], 1, 0)).toEqual([1, 2, null]);
+    expect(dropCard([null, 2, 0, null], 1, 2)).toEqual([null, 2, 1, 0]);
+    expect(dropCard([null, 2, 0, 3], 1, 2)).toEqual([2, 0, 1, 3]);
+    expect(dropCard([2, 0], 1, 0)).toEqual([2, 0]); // full
   });
 });
