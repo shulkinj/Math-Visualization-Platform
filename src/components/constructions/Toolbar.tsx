@@ -1,0 +1,68 @@
+import type { ReactNode } from "react";
+import type { Construction, Tool } from "./useConstruction";
+import { namesFor, nextMove } from "./words";
+
+const TOOLS: { id: Tool; name: string; icon: ReactNode }[] = [
+  {
+    id: "compass",
+    name: "Compass",
+    icon: (
+      <>
+        <path d="M12 3v3M12 6 7 20M12 6l5 14" />
+        <path d="M5 13c4 3 10 3 14 0" />
+      </>
+    ),
+  },
+  { id: "line", name: "Line", icon: <path d="M4 20 20 4M2 14l8 8L22 10l-8-8Z" /> },
+  { id: "point", name: "Point", icon: <path d="M12 5v14M5 12h14M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6" /> },
+  { id: "move", name: "Move", icon: <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /> },
+];
+
+/** The tools, and undo, redo and start over. */
+export function Toolbar({ construction: c, disabled = false }: { construction: Construction; disabled?: boolean }) {
+  return (
+    <div className="ruler-bar">
+      <div className="ruler-tools" role="group" aria-label="Tools">
+        {TOOLS.map(({ id, name, icon }) => (
+          <button key={id} type="button" disabled={disabled} aria-pressed={c.tool === id} onClick={() => c.setTool(id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {icon}
+            </svg>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="ruler-tools" role="group" aria-label="Changes">
+        <button type="button" disabled={disabled || !c.undo} onClick={() => c.undo?.()}>
+          Undo
+        </button>
+        <button type="button" disabled={disabled || !c.redo} onClick={() => c.redo?.()}>
+          Redo
+        </button>
+        <button type="button" disabled={disabled || !c.clear} onClick={() => c.clear?.()}>
+          Start over
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** What to do next, and how wide the compass is while it's in hand. */
+export function NextMove({ construction: c }: { construction: Construction }) {
+  const { letter } = namesFor(c.start, c.steps);
+  return (
+    <div className={`ruler-next${c.tool === "compass" ? " compass" : ""}`}>
+      <p role="status">{nextMove(c)}</p>
+      {c.tool === "compass" && c.width && (
+        <div className="ruler-tools ruler-set">
+          <span>
+            <i aria-hidden="true" /> Width: {c.width.map(letter).join(" to ")}
+          </span>
+          <button type="button" onClick={() => c.setWidth(null)}>
+            Change width
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

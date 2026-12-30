@@ -1,0 +1,88 @@
+/* No Numbers Allowed. The board on one side and words on the other. On an upright phone, one above the other. */
+.nna-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+}
+.nna-root button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.nna-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.nna-play {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px 28px;
+  padding: 10px;
+}
+.nna-board {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.nna-side {
+  display: flex;
+  flex: 0 1 27em;
+  flex-direction: column;
+  gap: 0.75em;
+  min-width: 0;
+  padding-top: 0.4em;
+}
+.nna-side :is(p, h2) {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-side h2 {
+  font-size: 1.35em;
+  line-height: 1.25;
+}
+.nna-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.nna-sides {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.nna-sides div {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.nna-sides span {
+  width: 2em;
+}
+.nna-sides i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--cyan);
+}
+.stage.tall .nna-play {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* The question, then the board, then what to do next. */
+.stage.tall .nna-side {
+  display: contents;
+}
+.stage.tall .nna-side > * {
+  order: 2;
+}
+.stage.tall .nna-side > :is(h2, .nna-about) {
+  order: 0;
+}
+.stage.tall .nna-board {
+  order: 1;
+}
+
+.nna-tick {
+  color: var(--green);
+  font-weight: 700;
+}

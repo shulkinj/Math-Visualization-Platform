@@ -8,6 +8,7 @@ export const TOPICS = [
     name: "Algebra",
     subtopics: ["Patterns & expressions", "Equations", "Inequalities", "Quadratics & factoring"],
   },
+  { name: "Geometry", subtopics: ["Constructions"] },
   { name: "Linear Algebra", subtopics: ["Matrices & transformations"] },
   { name: "Calculus", subtopics: ["Derivatives"] },
   { name: "Logic", subtopics: ["Proof"] },

@@ -23,6 +23,8 @@ It then appears on Learn, open to everyone. With [practice](PRACTICE.md#make-an-
 
 **Helpers:** `C` and `ROLE` in `src/theme/colors.ts` for colors ([what each means](../SPEC.md)), `<Tex>` for math, and `useTween` with `smooth` in `src/core/animation.ts` for motion.
 
+**Compass and ruler:** `core/constructions` and `components/constructions` are a board for any activity. A construction is a list of steps, not a picture, and `alwaysHolds` does those steps again on other starts, so a lucky drawing fails.
+
 ## Thumbnails
 
 Every activity and every game has one, on its card. It plays once when it scrolls into view, and again under the mouse. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
