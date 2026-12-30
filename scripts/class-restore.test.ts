@@ -30,6 +30,11 @@ it("restores a class without bringing back deleted students or lost cards", asyn
   raw.exec("PRAGMA foreign_keys = ON");
   raw.exec(afterRestore(copied).join(";\n"));
 
+  // Each student who is left has their record, and nobody else does.
+  const records = "SELECT id FROM students ORDER BY id";
+  expect(raw.prepare(records).all()).toEqual(
+    raw.prepare(records.replace("id FROM students", "student_id AS id FROM enrollments")).all(),
+  );
   const again = await site.teacher("ada");
   const workspace = await site.ok<{ classes: { id: string; seats: number }[] }>("/api/teach/workspace", again);
   expect(workspace.classes).toMatchObject([{ id: kept.id, seats: 2 }]);

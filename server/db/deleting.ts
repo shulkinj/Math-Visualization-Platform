@@ -7,6 +7,13 @@ export const KEEP_CLASS_DAYS = 60;
 const KEEP_DELETIONS_DAYS = 45;
 const KEEP_AUDIT_DAYS = 400;
 
+/**
+ * A student's record goes with their last seat, and takes everything on it. Always in the same write as deleting the
+ * seats. A seat and its record are made in one write too, so a record without a seat is never a new one.
+ */
+export const DELETE_EMPTY_RECORDS =
+  "DELETE FROM students WHERE NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = students.id)";
+
 export type Deleted = "student" | "class" | "assignment";
 
 /**
@@ -24,14 +31,15 @@ export function deleting(kind: Deleted, ids: string, params: Statement["params"]
     sql: `DELETE FROM ${table} WHERE id IN (${select})`,
     params,
   });
+  const records: Statement = { sql: DELETE_EMPTY_RECORDS, params: [] };
   if (kind === "assignment") return [note(kind, ids), remove("assignments", ids)];
   if (kind === "student") {
     // Never a teacher, whatever the caller asked for.
     const students = `SELECT id FROM users WHERE role = 'student' AND id IN (${ids})`;
-    return [note(kind, students), remove("users", students)];
+    return [note(kind, students), remove("users", students), records];
   }
   const students = `SELECT user_id FROM enrollments WHERE class_id IN (${ids})`;
-  return [note("student", students), note("class", ids), remove("users", students), remove("classes", ids)];
+  return [note("student", students), note("class", ids), remove("users", students), remove("classes", ids), records];
 }
 
 /** Runs once a day: classes whose year ended 60 days ago, and old notes. Also repeats deletions, after a restore. */

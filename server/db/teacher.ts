@@ -58,7 +58,7 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
     db.all<ClassInfo>(
       `SELECT c.id, c.label, c.gradebook, c.year_end AS yearEnd,
               (SELECT count(*) FROM enrollments e WHERE e.class_id = c.id) AS seats,
-              (SELECT count(*) FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
+              (SELECT count(*) FROM nicknames n JOIN enrollments e ON e.student_id = n.student_id
                 WHERE e.class_id = c.id AND n.proposed IS NOT NULL) AS waiting
          FROM classes c
         WHERE c.id IN (${MINE}) ${id ? "AND c.id = ?" : ""}
@@ -73,7 +73,7 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
   const seatsOf = (classId: string) =>
     db.all<Seat>(
       `SELECT e.user_id AS id, e.seat AS number, n.approved AS nickname, n.proposed
-         FROM enrollments e LEFT JOIN nicknames n ON n.user_id = e.user_id
+         FROM enrollments e LEFT JOIN nicknames n ON n.student_id = e.student_id
         WHERE e.class_id = ? ORDER BY e.position, e.seat`,
       [classId],
     );
@@ -127,7 +127,7 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
       );
       if (!tenant) throw new Refused("not-found");
       const nicknames = await db.all<NicknamePass>(
-        `SELECT n.approved AS name, n.pass FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
+        `SELECT DISTINCT n.approved AS name, n.pass FROM nicknames n JOIN enrollments e ON e.student_id = n.student_id
           WHERE n.approved IS NOT NULL AND e.class_id IN (${MINE}) ORDER BY n.approved, n.pass`,
         me,
       );
@@ -197,7 +197,12 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
         [classId],
       );
       if (seats + cards.length > most) throw new Refused("bad-request");
-      const rows = cards.map((c, i) => ({ user: crypto.randomUUID(), subject: c.subject, seat: lastSeat + i + 1 }));
+      const rows = cards.map((c, i) => ({
+        user: crypto.randomUUID(),
+        student: crypto.randomUUID(),
+        subject: c.subject,
+        seat: lastSeat + i + 1,
+      }));
       const from = "FROM json_each(?)";
       const json = JSON.stringify(rows);
       await db.write([
@@ -212,8 +217,14 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
           params: [who.tenantId, now, json],
         },
         {
-          sql: `INSERT INTO enrollments (user_id, class_id, tenant_id, seat, position, source, created_at)
-                SELECT json_extract(value, '$.user'), ?, ?, json_extract(value, '$.seat'),
+          sql: `INSERT INTO students (id, tenant_id, created_at)
+                SELECT json_extract(value, '$.student'), ?, ? ${from}`,
+          params: [who.tenantId, now, json],
+        },
+        {
+          sql: `INSERT INTO enrollments (user_id, student_id, class_id, tenant_id, seat, position, source, created_at)
+                SELECT json_extract(value, '$.user'), json_extract(value, '$.student'), ?, ?,
+                       json_extract(value, '$.seat'),
                        json_extract(value, '$.seat'), 'card', ? ${from}`,
           params: [classId, who.tenantId, now, json],
         },
@@ -423,7 +434,8 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
       await db.write(
         answers.flatMap(({ seat, nickname, decision }) => [
           {
-            sql: `UPDATE nicknames SET ${set[decision]} = ? AND user_id = ?`,
+            sql: `UPDATE nicknames SET ${set[decision]} = ?
+                   AND student_id = (SELECT student_id FROM enrollments WHERE user_id = ?)`,
             params: [...(decision === "approve" ? [crypto.randomUUID()] : []), nickname, seat],
           },
           audit(`${decision}-nickname`, seat),

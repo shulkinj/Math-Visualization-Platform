@@ -40,6 +40,8 @@ export interface NewSet {
 /** What a student may see and change: their own seat, and nobody else's. */
 export function studentData(db: SqlDriver, who: SignedIn, now: number) {
   const mine = [who.userId, who.tenantId];
+  /** The student's record, which outlives any one seat. Goes with `mine`. */
+  const RECORD = "(SELECT student_id FROM enrollments WHERE user_id = ? AND tenant_id = ?)";
 
   /** Homework for this student's class that has opened. */
   const assignments = (id?: string) =>
@@ -93,7 +95,7 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
       pass: string | null;
       proposed: string | null;
       refused: number;
-    }>("SELECT approved, pass, proposed, refused FROM nicknames WHERE user_id = ? AND tenant_id = ?", mine);
+    }>(`SELECT approved, pass, proposed, refused FROM nicknames WHERE student_id = ${RECORD}`, mine);
     if (!row) return { approved: null, proposed: null, refused: false };
     const { approved, pass } = row;
     return {
@@ -125,25 +127,24 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
     /** Waits for the teacher. Until then, any nickname they approved before stays. */
     async proposeNickname(name: string) {
       const others = await db.all<{ approved: string }>(
-        `SELECT n.approved FROM nicknames n JOIN enrollments e ON e.user_id = n.user_id
-          WHERE n.approved IS NOT NULL AND n.user_id <> ? AND n.tenant_id = ?
-            AND e.class_id = (SELECT class_id FROM enrollments WHERE user_id = ?)`,
-        [...mine, who.userId],
+        `SELECT n.approved FROM nicknames n JOIN enrollments e ON e.student_id = n.student_id
+          WHERE n.approved IS NOT NULL AND n.student_id <> ${RECORD}
+            AND e.class_id IN (SELECT class_id FROM enrollments WHERE student_id = ${RECORD})`,
+        [...mine, ...mine],
       );
       if (others.some((o) => sameName(o.approved, name))) throw new Refused("nickname-taken");
       await db.write([
         {
-          sql: `INSERT INTO nicknames (user_id, tenant_id, proposed) VALUES (?, ?, ?)
-                ON CONFLICT (user_id) DO UPDATE SET refused = 0,
+          sql: `INSERT INTO nicknames (student_id, tenant_id, proposed)
+                SELECT student_id, tenant_id, ? FROM enrollments WHERE user_id = ? AND tenant_id = ?
+                ON CONFLICT (student_id) DO UPDATE SET refused = 0,
                   proposed = CASE WHEN approved IS excluded.proposed THEN NULL ELSE excluded.proposed END`,
-          params: [...mine, name],
+          params: [name, ...mine],
         },
       ]);
     },
     async withdrawNickname() {
-      await db.write([
-        { sql: "UPDATE nicknames SET proposed = NULL WHERE user_id = ? AND tenant_id = ?", params: mine },
-      ]);
+      await db.write([{ sql: `UPDATE nicknames SET proposed = NULL WHERE student_id = ${RECORD}`, params: mine }]);
     },
 
     /** One assignment, with how this student in particular should work on it. */

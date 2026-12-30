@@ -48,6 +48,8 @@ export function afterRestore({ deletions, cards }) {
     `DELETE FROM assignments WHERE id IN (${deleted("assignment")})`,
     `DELETE FROM users WHERE role = 'student' AND (id IN (${deleted("student")}) OR id IN (SELECT user_id FROM enrollments WHERE class_id IN (${deleted("class")})))`,
     `DELETE FROM classes WHERE id IN (${deleted("class")})`,
+    // The same as DELETE_EMPTY_RECORDS in server/db/deleting.ts: a student's record goes with their last seat.
+    "DELETE FROM students WHERE NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = students.id)",
   ];
 }
 
@@ -82,6 +84,8 @@ function main([env, when, resume]) {
     // Asks before doing it.
     wrangler(["time-travel", "restore", "CLASS_DB", "--env", env, "--timestamp", when], true);
   }
+  // The copy may be from before a table was added. Does nothing if it's up to date.
+  wrangler(["migrations", "apply", "CLASS_DB", "--env", env, "--remote"], true);
   writeFileSync(sql, `${afterRestore(JSON.parse(readFileSync(copy, "utf8"))).join(";\n")};\n`);
   wrangler(["execute", ...where, "--file", sql, "--yes"], true);
   for (const file of [copy, sql]) rmSync(file);

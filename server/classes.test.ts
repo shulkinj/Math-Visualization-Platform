@@ -7,7 +7,7 @@ import { deleteExpired } from "./db/deleting";
 import { DAY, deed, homework, START, testSite } from "./testing/site";
 
 const TABLES =
-  "classes class_teachers enrollments assignments assignment_targets overrides practice_sets attempts nicknames";
+  "students classes class_teachers enrollments assignments assignment_targets overrides practice_sets attempts nicknames";
 const roleOf = async (site: ReturnType<typeof testSite>, cookie: string) =>
   (await site.ok<{ role: string | null }>("/api/session", cookie)).role;
 
