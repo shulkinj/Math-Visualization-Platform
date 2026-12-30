@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import type { SectionName } from "./TopBar";
 
@@ -7,32 +7,71 @@ export interface View {
   filter: string | null;
   search: string;
 }
-/** Learn and Practice share theirs, so choosing Algebra in one is choosing it in both. Play has its own. */
-const last: Record<"math" | "games", View> = {
-  math: { filter: null, search: "" },
-  games: { filter: null, search: "" },
-};
-const shelf = (section: SectionName) => (section === "play" ? "games" : "math");
-export const lastView = (section: SectionName) => last[shelf(section)];
-export const rememberView = (section: SectionName, view: View) => (last[shelf(section)] = view);
+const EVERYTHING: View = { filter: null, search: "" };
 
-/** How far down each section's list was. All of this lasts only while the page is open. */
-const spots: Partial<Record<SectionName, number>> = {};
+/** Play's choice, which stays while the page is open. */
+let games = EVERYTHING;
+export const lastGames = () => games;
+export const rememberGames = (view: View) => (games = view);
 
 /** Put this on a link that goes back to a list, so that it opens where it was left. */
 export const BACK = { back: true };
 
-/** Opens a list where it was left after going back to it, and at the top otherwise. */
-export function useSpot(section: SectionName) {
-  const { state } = useLocation() as { state: { back?: boolean } | null };
+/**
+ * How each list was left: what was searched for, and how far down it was. Lists are told apart by their addresses,
+ * because each subject has its own. All of this lasts only while the page is open, and none of it is sent anywhere.
+ */
+const places = new Map<string, { view: View; spot: number }>();
+const last: Partial<Record<SectionName, string>> = {};
+
+const HOME: Record<SectionName, string> = { learn: "/", practice: "/practice", play: "/play" };
+/** Where "← Learn" and "← Practice" go: the subject you were in, if there was one. */
+export const lastAddress = (section: SectionName) => last[section] ?? HOME[section];
+
+/** This list's address, and how it was left if you've gone back to it. */
+export function useReturn() {
+  const { pathname, search, state } = useLocation() as ReturnType<typeof useLocation> & {
+    state: { back?: boolean } | null;
+  };
+  const address = pathname + search;
   const back = useNavigationType() === "POP" || !!state?.back;
+  // Only what was true on arriving counts.
+  const [left] = useState(() => (back ? places.get(address) : undefined));
+  return { address, left };
+}
+
+/** Learn's and Practice's search. It starts empty, except after going back. */
+export function useView(address: string, left: { view: View } | undefined) {
+  const [view, setView] = useState(left?.view ?? EVERYTHING);
   useLayoutEffect(() => {
-    window.scrollTo(0, back ? (spots[section] ?? 0) : 0);
+    places.set(address, { spot: 0, ...places.get(address), view });
+  }, [address, view]);
+  return [view, (next: Partial<View>) => setView((v) => ({ ...v, ...next }))] as const;
+}
+
+/** Opens a list where it was left after going back to it. Otherwise `arrive` decides, or it opens at the top. */
+export function useSpot(section: SectionName, address: string, spot: number | undefined, arrive?: () => void) {
+  useLayoutEffect(() => {
+    last[section] = address;
+    if (spot !== undefined) scrollToExactly(spot);
+    else {
+      window.scrollTo(0, 0);
+      arrive?.();
+    }
     // Not measured on the way out: by then the next page may already have changed the scroll bar.
-    const note = () => (spots[section] = window.scrollY);
+    const note = () => places.set(address, { view: EVERYTHING, ...places.get(address), spot: window.scrollY });
+    note();
     window.addEventListener("scroll", note, { passive: true });
     return () => window.removeEventListener("scroll", note);
     // Only on arriving.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
+
+/** Scrolls to a spot even if it's nearer the end than the page allows, by adding room under the last band. */
+export function scrollToExactly(y: number) {
+  const missing = y + window.innerHeight - document.documentElement.scrollHeight;
+  const band = document.querySelector<HTMLElement>("[data-room]");
+  if (missing > 0 && band) band.style.paddingBottom = `${parseFloat(getComputedStyle(band).paddingBottom) + missing}px`;
+  window.scrollTo(0, y);
 }

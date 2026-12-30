@@ -60,7 +60,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
     ├── app/                      # pages
     │   ├── App.tsx               # routes
     │   ├── site/                 # the bar and the layout that Learn, Practice and Play share
-    │   ├── Gallery.tsx           # Learn and Practice: activities by topic and subtopic
+    │   ├── Gallery.tsx           # Learn and Practice: subjects, then units that fold (site/MathPage.tsx)
     │   ├── practice/             # one practice set, for guests
     │   ├── PrivacyPage.tsx       # docs/PRIVACY.md in short
     │   └── Viewer.tsx            # renders one viz + controls + share
@@ -68,7 +68,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   ├── types.ts              # VisualizationModule, param schema types
     │   ├── defineVisualization.ts
     │   ├── registry.ts           # auto-discovers src/visualizations/*/{meta.ts,index.tsx,thumbnail.tsx}
-    │   ├── topics.ts             # topics and subtopics, in order
+    │   ├── topics.ts             # topics, subtopics and activities in teaching order, and opening questions
     │   ├── params.ts             # defaults, validation, coercion
     │   ├── share.ts              # encode/decode share links (+ unlock code)
     │   ├── expression.ts         # mathjs wrapper for teacher-typed functions
@@ -154,8 +154,9 @@ Rules:
 
 | Route | Purpose |
 |---|---|
-| `#/` | Learn: every registered visualization, grouped by topic and subtopic, with search |
-| `#/practice` | Practice: the same list, only of activities with a `practice.ts` |
+| `#/` | Learn: a card for each subject (topic), with a button for each of its units (subtopics), and search |
+| `#/?subject=algebra&unit=inequalities` | Inside a subject, with that unit open. `unit` can be left out. The same works on `#/practice` |
+| `#/practice` | Practice: the same pages, only of activities with a `practice.ts` |
 | `#/practice/:id` | One activity's practice sets, for guests. `?mode=…&level=…` starts from those choices |
 | `#/play` | Play: the code box, then every game, with kinds of games for filters. [More below](#11-multiplayer-games) |
 | `#/privacy` | What is and isn't kept, for families |
@@ -164,7 +165,7 @@ Rules:
 
 **The bar** (site name, Learn, Practice, Play, and sign-in where class mode is on) is in the same place on every section, activity and practice set. On a phone the three sections move to the bottom, and activities leave the bar out for room: "← Learn" leads back, and sign-in is under Options. Pages opened from a share link have no bar.
 
-**The three sections share one choice of topic and search**, kept while the page is open. "← Learn" and "← Practice" go back to the same place in the list.
+**Learn and Practice share which units are open**, kept while the page is open. Each section opens on its first page, with an empty search. "← Learn", "← Practice" and the Back button return to the same place, with the same search. What a student opens or searches for is never put in the address, saved or sent. How these pages work: `docs/SUBJECT_PAGES.md`.
 
 **Share state** `s` = `lz-string.compressToEncodedURIComponent(JSON.stringify(payload))`, where:
 
@@ -221,7 +222,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## 10. What must always hold
 - `npm run build` succeeds with no type errors.
-- Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file, unless it needs a new subtopic.
+- Adding a folder in `src/visualizations/` makes it appear in the Gallery without editing any other file but `core/topics.ts`, which gives its place in the teaching order.
 - A share link reproduces the exact params, and locked params can't be changed in student mode.
 - An exported `.html` opens from the desktop with no network connection.
 - No network requests to any origin other than the site's own.

@@ -8,7 +8,7 @@ Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
 
 _Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
 
-**Status, 2026-12-28:** Phases 0 to 2 are built and on staging. Phase 2.1 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is built on its branch and not live yet. Phase 2.1 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
@@ -191,7 +191,7 @@ What each activity needs:
 - **Different work for different students:** one assignment can give chosen students another mode or level. Students see only their own, and nothing on their page says it is easier or harder.
 - Each student gets their own seed, so neighbours see different numbers. The teacher can choose one shared set instead.
 - Progress saves after every problem and resumes on another device. Submissions carry an idempotency key, survive a dropped connection, and are never counted twice.
-- **Extra credit:** once the required set is finished, "New practice set" makes a fresh one from a new seed. The teacher sets whether it's on, points per set, the accuracy needed, and a cap. Extra credit is stored and exported separately, and never lowers a grade.
+- **Extra credit:** once the required set is finished, "New practice set" makes a fresh one from a new seed. The teacher sets whether it's on, points per set, the accuracy needed, and a cap. From Phase 2.4, one limit covers all extra credit in a class. Extra credit is stored and exported separately, and never lowers a grade.
 - **Receipts.** Saved work gets a short random number from the server, such as K7M-2QX. It says nothing about the student. Only that student and their teacher can look it up.
 - **Guest work can be added after signing in.** The server checks every answer again. It counts as practice, marked "done before signing in", and the teacher chooses whether it also counts as the homework. The student confirms it's theirs. Until then it stays in that one tab, for at most an hour.
 - The teacher can excuse a student, extend a date, reopen work or override a score. Overrides keep the original and are recorded in the audit log.
@@ -203,7 +203,7 @@ What each activity needs:
 - **Starting rule**, kept in one pure, tested function: look at the last 8 problems for a skill. First try with no hint counts 1; correct later or with a hint counts 0.5; otherwise 0. "Mastered" needs an average of at least 0.85 over at least 6 problems on at least 2 different days. "Getting there" is 0.6 or more, and anything lower is "Still learning". Fewer than 4 problems shows "Not enough yet", never a low score. Two-choice questions need twice as many problems, because of guessing.
 - **Right, the long way**, asked for by the teacher. Solving a problem correctly but inefficiently is never wrong: it scores the same as any right answer, and never lowers a grade. But a skill isn't Mastered while 3 or more of its last 8 problems were solved the long way. It shows "Getting there", with the reason: "Gets these right. Still working on shorter ways." Finding a shorter way on the same problem clears its mark. On a recheck, a long way isn't a miss, and this same rule decides. The teacher sees which problems, with the student's steps; the student sees it as what to try next. The numbers are starting values, kept with the others.
 - **Rechecking**, asked for by the teacher, also one pure, tested function. Once a skill is Mastered, it comes due again 3 weeks after its last recheck (or after it was mastered), and should be done by 5 weeks.
-  - 2 or 3 fresh problems on the skill are mixed into the student's next assignment, at most 3 skills at a time, longest wait first. A holiday only delays a recheck; it never counts against anyone.
+  - 2 or 3 fresh problems on the skill are mixed into the student's next assignment, at most 3 skills at a time, longest wait first. When no homework can carry a recheck, it's a [next step](#one-next-step) of its own. A holiday only delays a recheck; it never counts against anyone.
   - All right first time with no hint: still Mastered, and due again in 3 weeks. Any miss: 2 more problems on another day. If those go well it stays Mastered; otherwise it becomes "Getting there" and a practice set is suggested.
   - A recheck is shown as review, not as a test. The teacher can turn it off for a class, or ask for one now.
   - The dates and problem counts are starting values, in one place, to adjust after real use.
@@ -244,7 +244,7 @@ Signing in adds one page to the site and small marks to the pages already there.
 **How it looks**
 
 - Working pages are plain: night purple, flat cards, no moving picture. Students see arched cards, because they are choosing something to do. Teachers see tables.
-- Colors keep their jobs. Peach is the one thing to press next, so only the soonest homework has a solid button. Green means right or done, with a tick. Red means "not yet" on an answer, and is never used for a student, a level or a late date. Buttercream marks something worth noticing.
+- Colors keep their jobs. Peach is the one thing to press next, so for students only the [next step](#one-next-step) has a solid button. Green means right or done, with a tick. Red means "not yet" on an answer, and is never used for a student, a level or a late date. Buttercream marks something worth noticing.
 - **A skill level is a moon phase with its name beside it:** a thin outline for Not enough yet, a crescent for Still learning, a half for Getting there, a full moon for Mastered. All are buttercream, so nothing depends on telling colors apart, and a low level doesn't look like a wrong answer. A due recheck is a full moon with a dotted ring.
 - No red-to-green grids, no percentages as levels, no countdowns.
 
@@ -252,18 +252,49 @@ Signing in adds one page to the site and small marks to the pages already there.
 
 | Part | What it shows | Phase |
 |---|---|---|
-| **To do** | An arched card for each, soonest first: the activity's picture, title, due date, "2 of 6 done", and Start or Carry on | 2.1 |
+| **One next step** | One suggestion, its reason and a button, at the top. [How it's chosen](#one-next-step) | 2.1, more rules in 3 |
+| **To do** | An arched card for each, soonest first: the activity's picture, title, due date, "2 of 6 done", and Start or Carry on, neither of them solid | 2.1 |
 | **Done** | A short list: title, when, the result in the form the teacher's gradebook uses, and the receipt. Opens the work itself | 2.1, receipts 2.3 |
-| **Try next** | Up to three skills, each with the reason and a button: "You get these right. Now look for shorter ways." Prerequisites come first | 3 |
 | **My skills** | Every skill practiced so far, by topic: moon, level, and evidence in words, such as "6 of your last 8 right first time". Opens the problems behind it | 3 |
 | **My avatar** | The student's avatar and its hill, with their lunes and the shop behind it. Gone if the teacher turns rewards off | 4 |
 
 - After signing in, students go back to what they were doing. From the sign-in button they land on My work.
-- **Cards in Learn and Practice show the student's own progress:** "Due Friday", "4 of 6 done", or "Done" with a tick. At most one mark a card, homework first.
+- **Cards in Learn and Practice show the student's own progress.** See [Marks](#marks).
 - **A practice set says where the work goes.** A visitor sees "Practicing as a guest: not saved". A signed-in student sees "Saved". The words on the Practice page change to match.
-- If a set matches homework that's due, say so and offer to do that instead.
+- If a set matches homework that's due, say so and offer to do that instead, wherever they started from (2.3).
 - A recheck appears inside homework as "A look back", not as a test.
-- An empty To do says "Nothing due" and offers something to explore.
+- An empty To do says "Nothing due". The next step above it offers something else.
+
+##### One next step
+
+A signed-in student sees one suggestion, with its reason, at the top of Learn, Practice, each subject page and My work. It uses the box from [Phase 2.0](SUBJECT_PAGES.md) that asks visitors a question.
+
+Its button is the only solid peach one on the page, and opens the exact problem. "Show another" goes through up to two more.
+
+The first rule that fits wins:
+
+| | Suggest | Example, or detail | Phase |
+|---|---|---|---|
+| 1 | Homework, soonest due first | "Due Friday. You've done 4 of 6." | 2.1 |
+| 2 | A practice set that was started | "You've done 3 of 8, and they're saved." | 2.1 |
+| 3 | A skill being worked on | If a skill it needs is weaker, that one comes first | 3 |
+| 4 | A recheck that's due, when no homework can carry it | "A look back." | 3 |
+| 5 | A new skill, once the skills it needs are at least Getting there | It may be one the class hasn't been taught | 3 |
+| 6 | The next unfinished activity in teaching order that has a practice set | "New for you." | 2.1 |
+
+- Inside a subject, choose only from that subject. Elsewhere, rules 3 to 6 start with the subject last worked in.
+- One pure, tested function, `nextSteps`, takes saved work, homework, skill levels when there are any, and the date. It returns up to three steps, each with a reason. Write it so Phase 3 can add its rules without changing the pages.
+- It runs in the browser, on the homework and progress that Learn and Practice already fetch. No request says which page a student is on, and nothing new is stored.
+- Rule 6 skips activities with no practice set. Nothing is saved to show they're finished, so it would keep suggesting the same one. They're still on Learn, and can be homework from Phase 2.2, which rule 1 suggests.
+- Where a student left off is their last saved problem. Never record an activity that was only opened.
+- If the fetch fails, or there's nothing to suggest, the box shows what a visitor sees.
+- Nothing is locked, and a suggestion never changes a grade. No reason mentions being behind, other students or time.
+
+##### Marks
+
+- An activity has at most one mark, homework first: "Due Friday", then "4 of 6 done", then "Done" with a tick.
+- It shows on the activity's card and on its small link in a closed unit. A subject's card counts what's due: "1 due Friday".
+- Late homework says its date in the same color. Never red.
 
 #### Teachers: My classes (`#/teach`)
 
@@ -279,7 +310,7 @@ Signing in adds one page to the site and small marks to the pages already there.
 | **Settings** | Gradebook form, last day, rechecks on or off, rewards on or off | Built. Switches 3 and 4 |
 
 - **Grades** stay in the form the teacher chose: done or not done, points, percent, or, from Phase 3, standards. The grid, the student's Done list and the spreadsheet use one function, so they can't disagree. Mastery never changes a homework grade.
-- **Assign** is a button on every Learn and Practice card and beside every activity. It opens one page with three short parts: _what_ (explore, practice set, or both), _who_ (classes, or some students), and _when and how it counts_. "Try it yourself" and "Assign" stay in view.
+- **Assign** is a button on open Learn and Practice cards and inside every activity, but not in closed rows (2.2). It opens one page with three short parts: _what_ (explore, practice set, or both), _who_ (classes, or some students), and _when and how it counts_. "Try it yourself" and "Assign" stay in view.
 - **"Give to a student who missed it"** is on each assignment, and asks only for the student and a new due date.
 - **For projecting:** student names never appear on Learn, Practice or Play. A **Hide names** switch on class pages shows seats instead, and stays on until it's turned off.
 - **View as a student** shows My work with made-up homework.
@@ -304,6 +335,8 @@ Found by comparing the plan with the tables from Phase 2. Change these with new 
 | `practice_sets` must belong to an assignment | Signed-in practice, and guest work added later (2.1, 2.3) | Allow a set with no assignment. Record its activity, and where it came from: homework, practice or guest |
 | `assignment_targets` only changes the level for some students. Everyone in the class still gets the assignment | Assigning to some students (2.2) | Record on the assignment whether it's for the class or only those listed, and allow a due date for each student |
 | `assignments` must have a level and a number of problems | Assigning something to explore (2.2) | Record what is assigned: explore, practice or both. Save "I'm done" and its time |
+| A student's `users` row is their seat. `enrollments` allows one class for each user, `nicknames` belongs to the user, and deleting a class deletes its students | The student record (2.1) | Add `students`, and point each seat to one. Move nicknames to it. `server/db/deleting.ts` and `scripts/class-restore.mjs` both delete students, so both must also delete records with no seat left |
+| Extra credit's limit is on each assignment | Scored practice (2.4) | Record each class's choices, whether a set is scored, and one limit for the class |
 | No receipts | Receipts (2.3) | A random number on each finished set and exploration, unique in the school |
 | Attempts store the skill, mode, first try, hints, long way and time | Mastery (3) | Nothing. Levels are worked out from attempts. Store only the dates of rechecks |
 
@@ -333,12 +366,14 @@ Every table except the shared catalogues has a `tenant_id` (the school or, for n
 
 | Group | Tables |
 |---|---|
-| Who | `tenants`, `users` (random id, role), `identities` (provider + subject → user), `profiles` (display name; encrypted online), `sessions` (hashed token) |
-| Classes | `classes`, `enrollments`, `class_teachers`, `nicknames` |
-| Work | _Phases 2.1 to 2.3 change three things here: see [What the database needs](#what-the-database-needs)._ `assignments`, `assignment_targets`, `practice_sets` (seed and stored problems), `attempts`, `overrides` |
+| Who | `tenants`, `users` (random id, role; for a student, one seat in one class), `students` (the student record: random id, tenant, when it was made; _from Phase 2.1_), `identities` (provider + subject → user), `profiles` (display name; encrypted online), `sessions` (hashed token) |
+| Classes | `classes`, `enrollments` (a seat: one class, and _from Phase 2.1_ its student record), `class_teachers`, `nicknames` (one for each student record _from Phase 2.1_, each seat until then) |
+| Work | _Phases 2.1 to 2.4 change some of these: see [What the database needs](#what-the-database-needs)._ `assignments`, `assignment_targets`, `practice_sets` (seed and stored problems), `attempts`, `overrides` |
 | Rewards | `coin_ledger`, `owned_items`, `equipped_items` |
 | Google | `connections` (encrypted tokens), `export_jobs`, `external_links` (our id → Google's id) |
 | Safety | `audit_log`, `deletions` |
+
+**A student record is separate from a class seat, from Phase 2.1.** Homework, practice sets, answers and overrides belong to the seat, and are deleted with its class. The nickname belongs to the record, as skill levels (Phase 3) and lunes (Phase 4) will. A record could later have seats in more than one class, but nothing joins two seats yet. It's deleted, with everything on it, in the same step as its last seat.
 
 Use random ids everywhere; never put a name, email or seat number in a URL. Class-card seats have no name on the server at all. `profiles` is created only in Phase 6, for students who sign in with Google, and is joined just before showing a name to someone allowed to see it. Don't store students' email addresses, photos, birthdays, ID numbers, IP addresses or disability information.
 
@@ -414,17 +449,67 @@ _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of th
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built and published to staging 2026-12-26._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
-**Phase 2.1: Signed in everywhere.** The shared top bar on every signed-in page, My work (To do and Done), My classes, progress on cards, practice that saves when signed in, the sign-in-ends cookie, and the new privacy wording.
-_Done when:_ a signed-in student can use all three sections and return to what they were doing; tests show that visitors, games and shared links still contact nobody, and that no request says what a student is looking at; and `docs/PRIVACY.md` matches.
+**Phase 2.0: Subject pages.** _Built 2026-12-30, not live yet._ Build [Subject pages](SUBJECT_PAGES.md), all of it. It involves no accounts, contacts no server and can go live without the launch list.
+_Done when:_ every test in that document passes, the speed limits in it are met, and every link shared before still opens.
 
-**Phase 2.2: Assign anything, to anyone.** Exploring as an assignment, "I'm done", some students or one, "Give to a student who missed it", and Assign on every card.
-_Done when:_ an absent student can get one lesson; nobody else sees it or is marked missing; and spreadsheets show "Not assigned".
+**Phase 2.1: Signed in everywhere.** It starts with the student record, committed by itself before anything else:
 
-**Phase 2.3: Nothing gets lost.** Receipts, matching a set to homework that's due, adding guest work, and clearing old unsent answers.
-_Done when:_ each of these has a passing test: a dropped connection, a sign-in that ran out, a page closed too soon, a student who wasn't signed in, the right activity done outside the homework, and a student and teacher who disagree about whether it was done.
+- Today a student's user row is their seat. An enrollment allows one class for each user, and deleting a class deletes its students. Split them: a seat belongs to one class, and points to a student record that could later have seats in more than one.
+- Add it with a new migration. The record holds a random id, the tenant and when it was made. No name, email or seat number. Give every existing seat a record of its own.
+- Homework, practice sets, answers and overrides stay with the seat, and are deleted with the class as now. An approved nickname belongs to the student record. Skill levels (Phase 3) and lunes (Phase 4) will too, but don't build tables for them yet.
+- Nothing is kept longer than today. When a record's last seat is deleted, delete the record and everything on it in the same step. The 60 days, deleting one student, and re-applying deletions after a restore all still hold.
+- Don't build a way to join two seats to one record, for students or the teacher. That waits for the school's approval. A signed-in student still reaches only the class of the card they used.
 
-**Phase 3: Mastery and reports.** Mastery function, rechecking, Try next and My skills, the Skills and Reteach tabs, the one-student report, grading by standards, and the Skills and Common mistakes tabs of the spreadsheet.
-_Done when:_ mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
+Then build the shared top bar on every signed-in page, My work (To do and Done), My classes, [One next step](#one-next-step) with rules 1, 2 and 6, [Marks](#marks), practice that saves when signed in, the sign-in-ends cookie, and the new privacy wording.
+
+_Done when:_
+
+- a signed-in student can use all three sections and return to what they were doing;
+- tests show that visitors, games and shared links still contact nobody, and that no request says what a student is looking at;
+- every seat has exactly one student record after the migration, and no saved work or nickname is lost;
+- deleting a student, a class or everything leaves no student record behind;
+- in a test, a record with seats in two classes keeps its nickname when one class is deleted, and neither class's teacher can read the other's work;
+- a set stopped on one device continues at the next problem on another _(built for homework; new for practice)_;
+- a student with no saved work gets the first activity that has a practice set, and a subject with none shows what a visitor sees;
+- each rule and each tie between them has a test;
+- a test shows that opening an activity without answering sends nothing;
+- and `docs/PRIVACY.md` matches.
+
+**Phase 2.2: Assign anything, to anyone.** Exploring as an assignment, "I'm done", some students or one, and "Give to a student who missed it". Also:
+
+- Exploring homework as a next step, with an Explore button, finished by "I'm done".
+- Each student's own due date in next steps and marks.
+- Assign on open cards and inside activities, but not in closed rows.
+
+_Done when:_ an absent student can get one lesson; nobody else sees it or is marked missing; spreadsheets show "Not assigned"; and a lesson given to one student is that student's next step, and nobody else's page changes.
+
+**Phase 2.3: Nothing gets lost.** Receipts, matching a set to homework that's due, adding guest work, and clearing old unsent answers. Also:
+
+- Next steps and marks update as soon as guest work is added or waiting answers are sent.
+- If a set the student starts matches homework that's due, offer the homework, wherever they started from.
+
+_Done when:_ each of these has a passing test: a dropped connection, a sign-in that ran out, a page closed too soon, a student who wasn't signed in, the right activity done outside the homework, and a student and teacher who disagree about whether it was done. Also, answers waiting in this browser count in its next step, so nobody is offered a problem they've already answered there.
+
+**Phase 2.4: Scored practice.** For each class, the teacher chooses which activities count, whether they're regular points or extra credit, the points for a finished set, the lowest level and the modes that count, and how many sets in a marking period. Settings copy easily from another class.
+
+- Students start scored sets themselves, without an assignment. Before starting, they choose scored or just practice.
+- My work has a "Counts for class" list, and those cards on Practice have a mark. Each shows its points, what's needed, and how much extra credit is left. The mark comes after homework and before "Done", so an activity still has only one.
+- A scored set that was started is a next step, like any other set. Extra credit that hasn't been started is never suggested ahead of homework, or as something a student has to do.
+- Extra credit counts answers that are right the first time _(built for homework's extra credit)_. Modes that give a lot of help, such as Explore, never earn it.
+- Leaving a scored set doesn't give new problems. Coming back continues the same one.
+- One limit covers all extra credit in a class, from homework too. At the limit, practice still works and saves, and adds no points.
+- The server works out every score. The browser never sends one.
+- Points already earned stay when a setting changes.
+- Scored practice and extra credit appear in the results table and the spreadsheets. `docs/PRIVACY.md` says that more work is saved.
+
+_Done when:_ tests cover the limit, two devices at once, unfinished sets and changed settings; the results table and spreadsheets agree; and visitors can still practice everything, with nothing saved.
+
+**Phase 3: Mastery and reports.** Mastery function, rechecking, rules 3 to 5 of [One next step](#one-next-step) and My skills, the Skills and Reteach tabs, the one-student report, grading by standards, and the Skills and Common mistakes tabs of the spreadsheet. Also:
+
+- A small table says which activity, mode and level practices each skill, with a test that every skill has one.
+- After two sets on a skill with no higher level, suggest a skill it needs or another mode, and put the skill on the Reteach tab.
+
+_Done when:_ next-step tests cover everything Mastered, a needed skill that's weak, two sets with no progress, and a new skill the class hasn't been taught; mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
 
 **Phase 4: Collectibles.** Lunes and their ledger, codes from class games, shop, the avatar and its hill, at least 20 items, teacher switch.
 _Done when:_ simultaneous earning and buying can't double-pay or overdraw, and everything works by keyboard and with reduced motion.

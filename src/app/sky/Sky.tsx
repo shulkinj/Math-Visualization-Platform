@@ -13,6 +13,8 @@ const DRIFT = 0.6;
 /** Scrolling this far, in pixels, pushes an animation along by a second. */
 const PUSH = 130;
 const FADE = 700;
+/** How long a still or paused picture keeps drawing. The Mandelbrot set takes a few goes to work out. */
+const SETTLE = 1500;
 const IDS = SCENES.map((s) => s.id);
 
 /** The math animation behind Learn, Practice and Play. Every other page is left alone, so that nothing competes with its math. */
@@ -36,12 +38,13 @@ function HomeSky() {
   }, [scene]);
 
   // Kept outside React, because these change on every frame.
-  const live = useRef({ scene, next: scene, clock: scene.still, fadeFrom: 0, scroll: 0, float: 0 });
+  const live = useRef({ scene, next: scene, clock: scene.still, fadeFrom: 0, scroll: 0, float: 0, wake: () => {} });
   useEffect(() => {
     const now = live.current;
     if (scene === now.next) return;
     now.next = scene;
     now.fadeFrom = performance.now();
+    now.wake();
   }, [scene]);
 
   const stillScene = still ? scene : null; // redraws a still picture when the animation changes
@@ -69,9 +72,8 @@ function HomeSky() {
     if (stillScene) {
       const show = () => paint(stillScene, stillScene.still);
       show();
-      // The Mandelbrot set takes a few goes to work out.
       const goes = setInterval(show, 30);
-      const stop = setTimeout(() => clearInterval(goes), 1500);
+      const stop = setTimeout(() => clearInterval(goes), SETTLE);
       window.addEventListener("resize", show);
       return () => {
         clearInterval(goes);
@@ -83,8 +85,10 @@ function HomeSky() {
     now.scroll = window.scrollY;
     let last = performance.now();
     let gap = 15;
+    /** When paused, it draws until this time, then asks for no more frames until something changes. */
+    let until = last + SETTLE;
     const run = (time: number) => {
-      frame = requestAnimationFrame(run);
+      frame = !sky.paused || now.fadeFrom || time < until ? requestAnimationFrame(run) : 0;
       const passed = Math.min(100, time - last);
       if (time - last < gap) return;
       last = time;
@@ -97,7 +101,10 @@ function HomeSky() {
           now.clock = now.scene.still;
         }
         light = clamp(Math.abs(u - 1));
-        if (u >= 2) now.fadeFrom = 0;
+        if (u >= 2) {
+          now.fadeFrom = 0;
+          until = time + SETTLE;
+        }
       }
       if (!sky.paused) {
         now.clock += (passed / 1000) * DRIFT;
@@ -115,7 +122,17 @@ function HomeSky() {
       el.style.transform = `translate(${(9 * Math.sin(f / 31)).toFixed(2)}px, ${(11 * Math.sin(f / 19)).toFixed(2)}px)`;
     };
     let frame = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(frame);
+    now.wake = () => {
+      until = performance.now() + SETTLE;
+      frame ||= requestAnimationFrame(run);
+    };
+    const { wake } = now;
+    window.addEventListener("resize", wake);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", wake);
+      now.wake = () => {};
+    };
   }, [stillScene, sky.paused]);
 
   return (

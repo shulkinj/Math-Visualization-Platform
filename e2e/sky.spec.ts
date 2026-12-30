@@ -33,15 +33,20 @@ for (const scene of SCENES)
 
 test("each topic takes turns with its own animations, and other pages have none", async ({ page }) => {
   await open(page);
+  const go = (name: string) => page.getByRole("link", { name }).click();
   const seen = new Set<string>();
   for (let i = 0; i < 3; i++) {
-    await page.getByRole("button", { name: /^Calculus/ }).click();
+    await page.locator('a.subject-open[href="#/?subject=calculus"]').click();
+    // The first page's own animation can be one of these three, so wait for the subject to choose.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Calculus");
+    await page.waitForTimeout(200);
     await expect(canvas(page)).toHaveAttribute("data-scene", /^(lorenz|caustic|pendulum)$/);
     seen.add((await canvas(page).getAttribute("data-scene"))!);
-    await page.getByRole("button", { name: /^All/ }).click();
+    await go("← All subjects");
   }
   expect(seen.size).toBe(3);
-  await page.locator('a.activity[href="#/v/how-many-answers"]').click();
+  await page.locator('a.subject-open[href="#/?subject=arithmetic"]').click();
+  await page.locator('a.unit-link[href="#/v/how-many-answers"]').click();
   await expect(page.locator(".viewer h1")).toBeVisible();
   await expect(canvas(page)).toHaveCount(0);
   await page.goBack();
@@ -60,12 +65,14 @@ for (const [size, width, height] of [["computer", 1366, 768], ["phone", 390, 664
       const box = (await secret(page).locator(".reach").boundingBox())!;
       expect(Math.min(box.width, box.height)).toBeGreaterThan(40);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      if (size === "phone") expect((await page.locator("a.activity svg").first().boundingBox())!.y).toBeLessThan(height - 60);
+      if (size === "phone") expect((await page.locator("a.subject-open svg").first().boundingBox())!.y).toBeLessThan(height - 60);
     });
 
 test("topics stay one above the other on a wide screen, with nothing covering the cards", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await open(page, "?scene=klein");
+  await page.getByRole("searchbox").fill("e");
+  await expect(page.locator("a.activity").first()).toBeVisible();
   const [a, b] = await Promise.all(["Arithmetic", "Algebra"].map((name) => page.locator(`section[data-topic="${name}"]`).first().boundingBox()));
   expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
   for (const card of await page.locator("a.activity").all()) await card.hover(); // fails if something covers it

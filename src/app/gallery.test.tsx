@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { importsIn } from "../../scripts/check-boundaries.mjs";
 import { getThumbnail, listVisualizations } from "../core/registry";
-import { groupByTopic, matchesSearch, TOPICS } from "../core/topics";
+import { groupByTopic, matchesSearch, OPENING_QUESTIONS, TEACHING_ORDER, TOPICS } from "../core/topics";
 import { listGames } from "../multiplayer/registry";
 import { getGameThumbnail } from "./play/gameArt";
 
@@ -28,6 +28,35 @@ describe("topics", () => {
   it("has no repeated names", () => {
     for (const names of [TOPICS.map((t) => t.name), ...TOPICS.map((t) => t.subtopics)])
       expect(new Set<string>(names).size).toBe(names.length);
+  });
+});
+
+describe("teaching order", () => {
+  it("has every activity exactly once", () => {
+    for (const { id } of all)
+      expect(
+        TEACHING_ORDER.filter((o) => o === id),
+        `Put "${id}" once in TEACHING_ORDER in src/core/topics.ts, where it should be taught`,
+      ).toHaveLength(1);
+    const ids = all.map((m) => m.id);
+    for (const id of TEACHING_ORDER)
+      expect(ids, `TEACHING_ORDER in src/core/topics.ts has "${id}", which isn't an activity`).toContain(id);
+  });
+
+  it("is the order the lists are in, one subject and unit after another", () => {
+    expect(groupByTopic(all).flatMap((t) => t.subtopics.flatMap((s) => s.items.map((m) => m.id)))).toEqual(
+      TEACHING_ORDER,
+    );
+  });
+
+  it("asks each opening question about the first activity in its subject", () => {
+    const first = groupByTopic(all).map((t) => t.subtopics[0].items[0].id);
+    for (const { activity, ask } of OPENING_QUESTIONS)
+      expect(
+        first,
+        `"${activity}" is no longer first in its subject. In OPENING_QUESTIONS in src/core/topics.ts, replace "${ask}" with one about the activity that is`,
+      ).toContain(activity);
+    expect(new Set(OPENING_QUESTIONS.map((q) => q.activity)).size).toBe(OPENING_QUESTIONS.length);
   });
 });
 

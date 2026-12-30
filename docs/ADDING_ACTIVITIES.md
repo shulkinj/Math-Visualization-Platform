@@ -15,7 +15,7 @@ Exploring has no scores. Checked practice comes after, as a separate mode, and s
 ## Build it
 
 1. Copy `src/visualizations/_template/` to `src/visualizations/my-new-thing/`.
-2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and the title. Choose a `topic` and `subtopic` from [`src/core/topics.ts`](../src/core/topics.ts), or add a line there.
+2. In `meta.ts`, set `id: "my-new-thing"` (it must match the folder name) and the title. Choose a `topic` and `subtopic` from [`src/core/topics.ts`](../src/core/topics.ts), or add a line there. Then put the id in `TEACHING_ORDER` in the same file, where it should be taught. `npm test` fails until it's there. If it becomes the first in its subject, the subject's opening question needs rewriting too.
 3. In `index.tsx`, declare `params` and draw with Mafs components inside `<Stage><Scene2D>…</Scene2D></Stage>`.
 4. In `thumbnail.tsx`, draw its [moving picture](#thumbnails). `npm test` fails without one.
 
@@ -25,16 +25,17 @@ It then appears on Learn, open to everyone. With [practice](PRACTICE.md#make-an-
 
 ## Thumbnails
 
-Every activity and every game has one, on its card. It plays once when it scrolls into view, and again under the mouse. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
+Every activity and every game has one, on its card. It plays when it scrolls into view, and again each time it's hovered or reached with the keyboard. On a touch screen it plays every time it comes back into view. A closed unit shows it small, and there it plays only when its own link is hovered or reached. The first activity's picture is also its subject's, on the first page. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
 
 - Show what students do, in the activity's own colors. **Don't give away an answer.**
-- Keep to one idea and 5 seconds or less. It must be readable about 130 pixels wide, on a phone.
+- Keep to one idea and 5 seconds or less. It must be readable about 130 pixels wide, on a phone, and recognizable at 64.
 - Make `t = 1` a good picture by itself. It rests there, and people with reduced motion see only that. Don't start blank.
 - Import only from `components/thumbnail`, `core/easing`, `core/defineVisualization` and `theme/colors`, because each list loads all of its thumbnails at once.
 
 ## Before it's done
 
 - [ ] Checked at Chromebook size (1366 × 768) and phone size
+- [ ] `npm run perf`, if its picture draws a lot
 - [ ] [Practice modes](PRACTICE.md#adding-an-activity) suggested to the teacher, if it has right and wrong answers
 - [ ] Standards proposed, and confirmed by the teacher
 - [ ] The teacher's private standards document updated

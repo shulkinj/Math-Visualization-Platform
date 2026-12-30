@@ -50,6 +50,7 @@ Open `http://localhost:5173`.
 | `npm run sim -- slope-snipers --players 30` | Play a whole game with bots |
 | `npm test` and `npm run lint` | Quick checks |
 | `npm run test:e2e` and `npm run test:worker` | Slower checks, in Chrome and on the Cloudflare version |
+| `npm run perf` | Whether Learn scrolls smoothly on a slow computer. About a minute |
 | `npm run deploy` | Publish to numinamath.org |
 | `npm run deploy:staging` | Publish to the private test site |
 

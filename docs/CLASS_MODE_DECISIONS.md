@@ -186,7 +186,7 @@ Made while building:
 
 ## The site plan (2026-12-28)
 
-Decided by the teacher. The three sections and open practice are built. The rest is Phases 2.1 to 2.3 of [the plan](CLASSROOM_PLATFORM_PROMPT.md#phases), which now includes all of this.
+Decided by the teacher. The three sections and open practice are built. The rest is Phases 2.0 to 2.4 of [the plan](CLASSROOM_PLATFORM_PROMPT.md#phases), which now includes all of this.
 
 | Choice | Notes |
 |---|---|
@@ -214,6 +214,22 @@ Made while building nicknames:
 | A refused nickname is deleted, and isn't written in the log | It may be somebody's real name, or rude |
 | No two approved nicknames in a class are the same, whatever the capitals | They'd be mixed up in a game |
 | A random pass proves a nickname in a game | Games still never use the sign-in, and nobody can borrow someone else's |
+
+## Subject pages and next steps (2026-12-30)
+
+Decided by the teacher. [Subject pages](SUBJECT_PAGES.md) is Phase 2.0. The rest is in [the plan](CLASSROOM_PLATFORM_PROMPT.md#one-next-step).
+
+| Choice | Why |
+|---|---|
+| Subjects first, then units that fold | A busier single page would keep growing |
+| Number puzzles are the last unit in Arithmetic | They're more challenging |
+| Each subject opens with one thing to do, not with its first unit open | It asks for one action, and keeps every unit in sight |
+| Due dates and progress show on closed units and subject cards too | Closed units hide the cards |
+| One next step for each student, in the plan's order: homework, a set that was started, a skill being worked on, a recheck, a new skill, then the next activity | One clear thing to do. Students can always choose something else |
+| A next step may suggest a skill the class hasn't been taught | Homework comes first, and nothing is locked |
+| "New for you" skips activities with no practice set | Nothing is saved to show they're finished, so the same one would keep coming up. They can still be homework |
+| Where a student left off comes only from saved work | The privacy page promises not to report what they look at |
+| The student record is separate from the class seat, from Phase 2.1 | It's hard to change once real students sign in. For now it's deleted with its last seat, so nothing is kept longer. Keeping it after a class ends needs the school's approval |
 
 ## To settle later
 

@@ -139,9 +139,9 @@
 :root a.activity:is(:hover, :focus-visible)::before { opacity: 1; }
 :root .activity-picture { border: 0; background: none; padding: 26px 30px 14px; }
 :root .activity-words { position: relative; display: flex; flex-direction: column; flex: 1; padding: 0 1.15rem 1.1rem; }
-:root .activity h4 { position: relative; margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
-:root .activity h4::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
-:root .activity:is(:hover, :focus-visible) h4::after { translate: 4px 0; }
+:root .activity .activity-title { position: relative; font-family: var(--font-title); margin: 0 -1.15rem 0.7rem; padding: 0.5rem 3rem 0.55rem 1.15rem; font-size: 1.24rem; line-height: 1.25; background: var(--hue); color: var(--bg); }
+:root .activity .activity-title::after { content: ""; position: absolute; right: 1.15rem; top: 0.65em; width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
+:root .activity:is(:hover, :focus-visible) .activity-title::after { translate: 4px 0; }
 :root .activity p { font-size: 1rem; line-height: 1.5; }
 @media (min-width: 601px) {
   :root [data-topic][data-span="1"] a.activity { max-width: 560px; }
@@ -171,10 +171,82 @@
   :root a.activity { display: grid; grid-template-columns: 118px minmax(0, 1fr); border-radius: 16px; }
   :root .activity-picture { width: 118px; padding: 8px 0 8px 8px; background: none; }
   :root .activity-words { display: contents; }
-  :root .activity h4 { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
-  :root .activity h4::after { right: 0.9rem; top: calc(50% - 9px); }
+  :root .activity .activity-title { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
+  :root .activity .activity-title::after { right: 0.9rem; top: calc(50% - 9px); }
   :root .activity-foot { grid-column: 1 / -1; margin: 0; padding: 0 0.9rem 0.8rem; }
   :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
+}
+
+/* ---- The subjects on Learn's and Practice's first pages ---- */
+:root .subject-card { position: relative; border: 1.5px solid transparent; border-radius: 120px 120px 16px 16px; background: var(--bg); box-shadow: 0 6px 0 #0a081466; transition: border-color 0.3s, box-shadow 0.3s; }
+:root .subject-card:is(:hover, :focus-within) { border-color: var(--hue); box-shadow: 0 0 30px color-mix(in srgb, var(--hue) 30%, transparent); }
+:root .subject-open { border-radius: 120px 120px 0 0; color: var(--fg); }
+:root .subject-open:hover { text-decoration: none; }
+:root .home .subject-open h2 { position: relative; padding: 0.4rem 3rem 0.45rem 1.15rem; background: var(--hue); color: var(--bg); font-size: 1.5rem; }
+:root .subject-open h2::after { content: ""; position: absolute; right: 1.15rem; top: calc(50% - 9px); width: 18px; height: 18px; background: var(--bg); mask: var(--i-go) center / contain no-repeat; transition: translate 0.25s; }
+:root .subject-open:is(:hover, :focus-visible) h2::after { translate: 4px 0; }
+:root .subject-count { display: block; padding: 0.7rem 1.15rem 0.6rem; color: var(--fg-dim); }
+:root .subject-units { padding: 0 1.15rem 1.15rem; }
+:root .subject-units a { border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent); color: var(--fg); transition: box-shadow 0.25s; }
+:root .subject-units a:hover { text-decoration: none; background: color-mix(in srgb, var(--hue) 14%, transparent); }
+@media (max-width: 600px) {
+  :root .subject-card { border-radius: 16px; }
+  :root .subject-open { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; border-radius: 16px 16px 0 0; }
+  :root .home .subject-open h2 { grid-column: 1 / -1; grid-row: 1; border-radius: 14px 14px 0 0; font-size: 1.3rem; }
+}
+
+:root .filters-button { border-color: color-mix(in srgb, var(--lilac) 30%, transparent); border-radius: 99px; padding-inline: 1.1em; background: color-mix(in srgb, var(--bg) 90%, transparent); }
+:root .filters-button[data-on] { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }
+:root .filters-list { padding: 0.4rem; border: 1px solid var(--border); border-radius: 16px; background: var(--glass); box-shadow: 0 14px 40px #0a0814cc; }
+:root .filters-list button { border-color: transparent; border-radius: 11px; background: none; }
+:root .filters-list button span { color: var(--fg-dim); }
+:root .filters-list button[aria-pressed="true"] { color: var(--cyan); }
+/* What's chosen has a tick as well as a color. */
+:root .filters-list button::before { content: ""; flex: none; width: 0.95em; height: 0.95em; }
+:root .filters-list button[aria-pressed="true"]::before { background: currentColor; mask: var(--i-tick) center / contain no-repeat; }
+:root .filters-list button span { margin-left: auto; }
+
+/* ---- Inside a subject ---- */
+:root .subject-line { padding-inline: max(20px, calc((100vw - 1240px) / 2)); background: var(--bg); border-bottom: 1px solid color-mix(in srgb, var(--lilac) 18%, transparent); }
+:root .subject-line a { color: var(--fg-dim); }
+:root .subject-line a:hover { color: var(--cyan); text-decoration: none; }
+:root .subject-line a:focus-visible { outline: 2px solid var(--butter); outline-offset: -2px; border-radius: 6px; }
+:root .subject-line span { font-family: var(--font-title); font-size: 1.1rem; }
+:root .site-page:has(.subject-line) .home { padding-top: 2rem; }
+:root .site-page:has(.subject-line) .home-bar { margin-top: 1.2rem; }
+
+:root .first-thing { margin-top: 1.1rem; padding: 1rem 1.3rem 1.1rem; border: 1.5px solid color-mix(in srgb, var(--lilac) 34%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--glass) 95%, transparent); }
+:root .first-thing p { font-family: var(--font-title); font-size: 1.3rem; line-height: 1.35; }
+:root .first-thing p span { display: block; font-family: var(--font-ui); font-size: 0.95rem; color: var(--fg-dim); }
+:root .first-thing :is(button, .first-go) { padding-inline: 1.15em; border-radius: 99px; }
+/* The guess has a filled dot as well as a color. */
+:root .first-answers button::before { content: ""; width: 0.72em; height: 0.72em; margin-right: 0.55em; border: 1.5px solid currentColor; border-radius: 50%; }
+:root .first-answers button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+:root .first-answers button[aria-pressed="true"]::before { background: currentColor; }
+:root .first-go { border: 1px solid var(--lead); background: var(--lead); color: var(--bg); font-weight: 650; transition: box-shadow 0.25s; }
+:root .first-go:hover { text-decoration: none; box-shadow: 0 0 26px color-mix(in srgb, var(--peach) 50%, transparent); }
+
+:root .units-all { border-radius: 99px; background: none; }
+:root .unit { border-top: 1px solid color-mix(in srgb, var(--hue) 28%, transparent); padding-block: 0.55rem; }
+:root .home .unit-row h2 { font-size: 1.45rem; }
+:root .unit-row h2 button { padding: 0.2rem 0.7rem 0.2rem 0.3rem; border-color: transparent; border-radius: 12px; background: none; color: inherit; font-weight: 400; }
+:root .unit-row h2 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+:root .unit-row [aria-expanded="true"] svg { rotate: 90deg; }
+:root .unit-count { font-family: var(--font-ui); font-size: 0.95rem; color: var(--fg-dim); }
+:root .unit-link { padding: 0.25rem 0.9rem 0.25rem 0.35rem; border: 1px solid transparent; border-radius: 12px; color: var(--fg); }
+:root .unit-link:is(:hover, :focus-visible) { border-color: color-mix(in srgb, var(--hue) 60%, transparent); background: color-mix(in srgb, var(--hue) 10%, transparent); text-decoration: none; }
+:root .unit-picture { border-radius: 8px; background: var(--bg); overflow: hidden; }
+:root .unit-panel { padding: 0.7rem 0 1.3rem; }
+@media (prefers-reduced-motion: no-preference) { :root .unit-row h2 svg { transition: rotate 0.2s; } }
+/* The box with the first thing to do has the only solid button, so a practice card's is an outline. */
+:root [data-section="practice"] .activity-go { background: none; color: var(--hue); }
+@media (max-width: 600px) {
+  :root .site-page:has(.subject-line) .home { padding-top: 0.9rem; }
+  :root .site-page:has(.subject-line) .home-bar { margin-top: 0.6rem; }
+  :root .site-page:has(.subject-line) .hillside { margin-top: -34px; }
+  :root .first-thing { width: auto; margin-top: 0.7rem; padding: 0.8rem 1rem 0.9rem; }
+  :root .first-thing p { font-size: 1.15rem; }
+  :root .unit-link { padding-left: 2rem; }
 }
 
 /* ---- The bar at the top, and what Practice and Play add ---- */

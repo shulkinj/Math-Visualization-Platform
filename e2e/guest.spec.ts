@@ -40,8 +40,17 @@ for (const { name, site, signedIn } of [
     test("can browse the gallery", async ({ page }) => {
       const seen = watch(page);
       await page.goto(`${site}/#/`);
+      // Everything is in one of the subjects.
+      const subjects = await page.locator("a.subject-open").evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+      const found = new Set<string>();
+      for (const href of subjects) {
+        await page.goto(`${site}/${href}`);
+        await expect(page.locator(".unit").first()).toBeVisible();
+        const inside = page.locator(".unit a");
+        for (const to of await inside.evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) found.add(to);
+      }
       for (const id of [...links.map((l) => l.id), ...newer])
-        await expect(page.locator(`a[href="#/v/${id}"]`).first()).toBeVisible();
+        expect([...found]).toContain(`#/v/${id}`);
       await page.waitForLoadState("networkidle");
       await seen.expectGuest(site);
     });
