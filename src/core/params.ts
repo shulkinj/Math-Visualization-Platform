@@ -31,9 +31,7 @@ export function coerceParam(def: ParamDef, raw: unknown): unknown {
     case "color":
       return typeof raw === "string" && raw in C ? raw : undefined;
     case "point":
-      return Array.isArray(raw) &&
-        raw.length === 2 &&
-        raw.every((v) => typeof v === "number" && Number.isFinite(v))
+      return Array.isArray(raw) && raw.length === 2 && raw.every((v) => typeof v === "number" && Number.isFinite(v))
         ? [raw[0], raw[1]]
         : undefined;
     case "expression":
@@ -60,10 +58,7 @@ export function resolveParams<S extends ParamSchema>(
 }
 
 /** Only the values that differ from the defaults, which keeps share links short. */
-export function diffFromDefaults<S extends ParamSchema>(
-  schema: S,
-  values: ParamValues<S>,
-): Record<string, unknown> {
+export function diffFromDefaults<S extends ParamSchema>(schema: S, values: ParamValues<S>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, def] of Object.entries(schema)) {
     const v = (values as Record<string, unknown>)[k];

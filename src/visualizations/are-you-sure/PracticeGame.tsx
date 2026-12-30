@@ -1,33 +1,26 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { DotFigure, FIGURE_PAD } from "../../components/dots";
-import { SpotSteps } from "../../components/practice";
 import { ProofBuilder } from "../../components/proofs";
-import { HintButton } from "../../components/puzzles";
 import { useStageSize } from "../../components/Stage";
 import { boundsOf } from "../../core/patterns";
-import type { PracticeProps } from "../../core/practice";
 import { emptyPlacing, firstLoose, isFull, type Placing } from "../../core/proofs";
 import { isTry, lineSays } from "./argue";
 import { claimOf, show, VERDICTS, verdictFrom, type Verdict } from "./claims";
 import { dotProofOf, type Picture } from "./dotProofs";
-import { FLAWS } from "./flaws";
 import {
-  flawIn,
   looseCard,
   type ArgueProblem,
   type Backing,
   type CritiqueProblem,
   type JudgeProblem,
   type OrderProblem,
-  type ProofProblem,
   type ProofResponse,
+  type ProveProblem,
+  type ReviewProblem,
 } from "./practice";
+import { Prove, Review } from "./GeoGame";
+import { Send, Spot, type Practice } from "./Shared";
 import { S } from "./strings";
-
-type Practice<P extends ProofProblem = ProofProblem> = PracticeProps<P, ProofResponse>;
-
-/** Long steps need longer to read than the usual ones. */
-const READ_MS = 4200;
 
 /** One problem, from a practice set or the Learn page. */
 export function PracticeGame({ practice }: { practice: Practice }) {
@@ -35,6 +28,8 @@ export function PracticeGame({ practice }: { practice: Practice }) {
   if (problem.kind === "judge") return <Judge practice={practice as Practice<JudgeProblem>} />;
   if (problem.kind === "order") return <Order practice={practice as Practice<OrderProblem>} />;
   if (problem.kind === "argue") return <Argue practice={practice as Practice<ArgueProblem>} />;
+  if (problem.kind === "prove") return <Prove practice={practice as Practice<ProveProblem>} />;
+  if (problem.kind === "review") return <Review practice={practice as Practice<ReviewProblem>} />;
   return <Critique practice={practice as Practice<CritiqueProblem>} />;
 }
 
@@ -53,39 +48,6 @@ function Dots({
   const { cols, rows } = boundsOf(picture.figure);
   const spacing = Math.min(26, width / (cols + 2 * FIGURE_PAD), height / (rows + 2 * FIGURE_PAD));
   return <DotFigure figure={picture.figure} bubbles={picture.bubbles} spacing={spacing} label={label} />;
-}
-
-/** Keeps the button from sending the same answer twice, and offers hints one at a time. */
-function Send({
-  practice,
-  ready,
-  label,
-  hints,
-  onSend,
-}: {
-  practice: Practice;
-  ready: boolean;
-  label: string;
-  hints: readonly string[];
-  onSend: () => void;
-}) {
-  const [taken, setTaken] = useState<readonly string[]>([]);
-  const hint = hints.find((h) => !taken.includes(h)) ?? null;
-  if (practice.over) return null;
-  return (
-    <div className="ays-row">
-      <button type="button" className="primary" disabled={!ready} onClick={onSend}>
-        {label}
-      </button>
-      <HintButton
-        hint={hint}
-        onTake={() => {
-          setTaken([...taken, hint!]);
-          practice.useHint();
-        }}
-      />
-    </div>
-  );
 }
 
 function Judge({ practice }: { practice: Practice<JudgeProblem> }) {
@@ -255,48 +217,6 @@ function Order({ practice }: { practice: Practice<OrderProblem> }) {
           {W.done}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Spot the mistake, with what the classmate is arguing about above it. */
-function Spot<P extends ArgueProblem | CritiqueProblem>({
-  practice,
-  heading,
-  says,
-  scene,
-  start,
-}: {
-  practice: Practice<P>;
-  heading: string;
-  says: readonly string[];
-  scene: (shown: number, picked: number | null) => ReactNode;
-  start: string;
-}) {
-  const { problem, over } = practice;
-  const { step, reason } = useMemo(() => flawIn(problem), [problem]);
-  return (
-    <div className="pz-spot ays-spot">
-      <SpotSteps
-        over={over}
-        start={start}
-        steps={says.map((said) => ({ said, result: null }))}
-        wrongStep={step}
-        reason={reason}
-        reasons={problem.reasons.map((key) => ({ key, name: FLAWS[key] }))}
-        keepScene
-        stepMs={READ_MS}
-        onAnswer={(at, why, right) =>
-          practice.submit({ spotted: { step: at, reason: why as keyof typeof FLAWS } }, { hold: right })
-        }
-        onCheered={practice.showResult}
-        scene={(shown, picked) => (
-          <>
-            <p className="dim">{heading}</p>
-            {scene(shown, picked)}
-          </>
-        )}
-      />
     </div>
   );
 }

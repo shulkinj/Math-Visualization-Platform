@@ -18,7 +18,7 @@ import { PARTS, S, type Part } from "./strings";
 import { TrianglePart } from "./Triangle";
 import "./styles.css";
 
-const LEVELS = ["1", "2"] as const;
+const LEVELS = ["1", "2", "3", "4", "5"] as const;
 const WAYS = ["build", "spot"] as const;
 
 const params = {

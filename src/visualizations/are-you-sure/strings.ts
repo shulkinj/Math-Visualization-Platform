@@ -35,7 +35,13 @@ export const S = {
     problem: "Problem",
     problemHint: "Made by “New problem”. Leave it empty to start with the questions.",
   },
-  levels: { "1": "1. Always, sometimes, never", "2": "2. Dot proofs" },
+  levels: {
+    "1": "1. Always, sometimes, never",
+    "2": "2. Dot proofs",
+    "3": "3. Lines and angles",
+    "4": "4. Triangles",
+    "5": "5. Four sides",
+  },
   ways: { build: "Build the proof", spot: "Spot the mistake" },
 
   part: (i: number) => `Part ${i + 1} of ${PARTS.length}`,
@@ -260,6 +266,22 @@ export const S = {
     hintFirst: "Some steps don't need any other step first. Start with one of those.",
     hintNext: (says: string) => `This step can come next: “${says}”`,
     hintLoose: (n: number) => `Step ${n} comes too early. Which step does it need first?`,
+  },
+
+  prove: {
+    told: "You're told:",
+    how: "Put the steps in order, so each one follows from the steps above it.",
+    extra: "One step doesn't belong, so leave it out.",
+    reasons: "Choose a reason under each step that asks why.",
+    dashed: "A step in the proof draws the dashed line.",
+    known: "What you can use",
+    figure: "The figure for this proof",
+    done: "Every step follows, and it works for any figure like this one. That's a proof.",
+    left: (says: string, why: string) => `You left out “${says}”. ${why}.`,
+    extraSays: "This step doesn't belong.",
+    reasonSays: "This reason doesn't fit.",
+    hintExtra: (why: string) => `One step doesn't belong. ${why}.`,
+    hintReason: (n: number, says: string) => `The reason for step ${n} is: “${says}”`,
   },
 
   spot: {

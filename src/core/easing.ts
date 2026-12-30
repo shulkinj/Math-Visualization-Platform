@@ -9,7 +9,8 @@ export function smooth(t: number, inflection = 10): number {
 }
 
 /** Progress from 0 to 1 while `t` goes from `from` to `to`, eased. For playing steps one after another. */
-export const during = (t: number, from: number, to: number) => smooth(Math.min(1, Math.max(0, (t - from) / (to - from))));
+export const during = (t: number, from: number, to: number) =>
+  smooth(Math.min(1, Math.max(0, (t - from) / (to - from))));
 
 /** Manim's `there_and_back`: goes 0 → 1 → 0. */
 export const thereAndBack = (t: number) => smooth(t < 0.5 ? 2 * t : 2 * (1 - t));

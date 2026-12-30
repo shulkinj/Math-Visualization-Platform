@@ -135,7 +135,7 @@ export const SKILLS = {
   "factors.common": { name: "Find common factors", needs: ["factors.primes"], standards: ["6.NS.4"] },
   "measure.length": { name: "Measure lengths", needs: [], standards: ["2.MD.1"] },
   "grid.distance": { name: "Find distances on a grid", needs: [], standards: ["8.G.8"] },
-  // Proof. The standards for levels about geometry are proposed, not confirmed yet.
+  // Proof. The three geometry standards are proposed, not confirmed yet, and practice shows only part of each.
   "proof.judge-claims": {
     name: "Decide if a claim is always, sometimes or never true, and back it up",
     needs: [],
@@ -156,6 +156,17 @@ export const SKILLS = {
     standards: [],
     noStandard:
       "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "proof.lines": {
+    name: "Prove facts about lines and angles",
+    needs: ["proof.order-steps"],
+    standards: ["G-CO.9"],
+  },
+  "proof.triangles": { name: "Prove facts about triangles", needs: ["proof.lines"], standards: ["G-CO.10"] },
+  "proof.four-sides": {
+    name: "Prove facts about parallelograms",
+    needs: ["proof.triangles"],
+    standards: ["G-CO.11"],
   },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",

@@ -433,3 +433,115 @@
   font-family: var(--font-math);
   font-size: 1.2em;
 }
+/* ---- geometry proofs: the figure stays in view beside the steps, or above them on a phone ---- */
+.ays-prove {
+  max-width: 92em;
+}
+.ays-prove-body {
+  display: grid;
+  grid-template: "figure builder" max-content "notes builder" 1fr / max-content minmax(0, 1fr);
+  gap: 0.4em 1.2em;
+  width: 100%;
+}
+.ays-prove-body > .pf-builder {
+  grid-area: builder;
+}
+.ays-prove-figure {
+  grid-area: figure;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  text-align: center;
+}
+.ays-prove-notes {
+  grid-area: notes;
+  /* As wide as the figure, and no wider. */
+  width: 0;
+  min-width: 100%;
+  font-size: 0.95em;
+}
+.ays-prove-notes p {
+  margin-bottom: 0.5em;
+}
+.stage.tall .ays-prove-body {
+  grid-template: "notes" max-content "figure" max-content "builder" max-content / minmax(0, 1fr);
+}
+.stage.tall .ays-prove-figure {
+  border-bottom: 1px solid var(--border);
+}
+.ays-target {
+  margin: 0 0 0.4em;
+  font-weight: 600;
+}
+.ays-known summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cyan);
+  cursor: pointer;
+}
+.ays-known summary::before {
+  content: "+";
+  width: 1.2em;
+  font-weight: 700;
+}
+.ays-known[open] summary::before {
+  content: "−";
+}
+.ays-known ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ays-geo {
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+.ays-geo-line path {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+.ays-geo path.ays-geo-lit {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+}
+.ays-geo-angle path {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 1.6;
+}
+.ays-geo-angle.on path {
+  stroke: var(--cyan);
+  stroke-width: 3;
+}
+.ays-geo-angle path.ays-geo-fill {
+  stroke: none;
+}
+.ays-geo-angle.on path.ays-geo-fill {
+  fill: color-mix(in srgb, var(--cyan) 35%, transparent);
+}
+.ays-geo text {
+  fill: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  /* Keeps a letter readable where a line passes close by. */
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+.ays-geo-angle.on text {
+  fill: var(--cyan);
+  font-weight: 700;
+}
+.ays-geo-point text {
+  font-weight: 700;
+}
+.ays-geo-point circle {
+  fill: var(--fg);
+}

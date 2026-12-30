@@ -3,11 +3,13 @@ import { lineSays } from "./argue";
 import { claimOf, type Verdict } from "./claims";
 import { dotProofOf } from "./dotProofs";
 import type { FlawKind } from "./flaws";
+import { findGeoFlaw, geoMisfit, solveProof, wrongProofs } from "./geoExamples";
 import practice, {
   type ArgueProblem,
   type CritiqueProblem,
   type JudgeProblem,
   type OrderProblem,
+  type ReviewProblem,
   type ProofResponse,
 } from "./practice";
 
@@ -89,7 +91,8 @@ function flawInWords(says: string): FlawKind | null {
 }
 
 /** The bad line and why, without practice.ts. */
-export function findFlaw(p: ArgueProblem | CritiqueProblem): { step: number; reason: FlawKind }[] {
+export function findFlaw(p: ArgueProblem | CritiqueProblem | ReviewProblem): { step: number; reason: FlawKind }[] {
+  if (p.kind === "review") return findGeoFlaw(p);
   if (p.kind === "critique") {
     const { steps, flaws } = dotProofOf(p.proof)!;
     return p.lines.flatMap((id, step) => {
@@ -129,6 +132,7 @@ function judged(p: JudgeProblem) {
 export default definePracticeExamples(practice, {
   solve(p): ProofResponse {
     if (p.kind === "order") return orderFor(p, ORDERS[p.proof].at(-1)!);
+    if (p.kind === "prove") return solveProof(p);
     if (p.kind !== "judge") return { spotted: findFlaw(p)[0] };
     const { yes, no, verdict } = judged(p);
     return verdict === "sometimes" ? { verdict, works: yes[0], fails: no[0] } : { verdict, backing: "proof" };
@@ -170,6 +174,7 @@ export default definePracticeExamples(practice, {
         { response: { order: [11, 10, 9, 8].slice(0, right.length) }, mistake: null },
       ];
     }
+    if (p.kind === "prove") return wrongProofs(p);
     const { step, reason } = findFlaw(p)[0];
     return [
       ...p.lines.flatMap((_, i) =>
@@ -183,7 +188,11 @@ export default definePracticeExamples(practice, {
   },
 
   misfit(p, level) {
-    if (level !== (p.kind === "judge" || p.kind === "argue" ? 1 : 2)) return "the wrong level";
+    if (p.kind === "prove") return geoMisfit(p, level);
+    if (p.kind === "review") {
+      const misfit = geoMisfit(p, level);
+      if (misfit) return misfit;
+    } else if (level !== (p.kind === "judge" || p.kind === "argue" ? 1 : 2)) return "the wrong level";
     if (p.kind === "judge") {
       const { yes, no, verdict } = judged(p);
       if (p.numbers.length !== 8 || new Set(p.numbers).size !== 8) return "not eight different numbers";

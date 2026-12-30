@@ -101,6 +101,6 @@ describe("placing cards", () => {
     expect(dropCard([2, null, null], 1, 0)).toEqual([1, 2, null]);
     expect(dropCard([null, 2, 0, null], 1, 2)).toEqual([null, 2, 1, 0]);
     expect(dropCard([null, 2, 0, 3], 1, 2)).toEqual([2, 0, 1, 3]);
-    expect(dropCard([2, 0], 1, 0)).toEqual([2, 0]); // full
+    expect(dropCard([2, 0], 1, 0)).toEqual([1, 0]); // full, so it takes that place
   });
 });

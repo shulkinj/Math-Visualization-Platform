@@ -53,14 +53,14 @@ What each page shows, and how it looks, is in [the plan](CLASSROOM_PLATFORM_PROM
 
 Algebra 1 first, in this order. Standards are proposals until the teacher confirms them.
 
-| Topic | Activities, first one first | Standards |
-|---|---|---|
-| Order of operations | How Many Answers? _(live)_, The Best Agreement | A-SSE.1, A-SSE.2 |
-| Quadratics | The Missing Corner, Two Numbers That Add to 10 | A-REI.4, A-SSE.3, F-IF.8 |
-| Lines and slope | Which Is Steeper?, Which Points Obey?, How Deep Was It at First? | A-REI.10, A-CED.2, F-LE.5 |
-| Systems | Two Clues, When Are They Equal? | A-REI.5, 6, 10, 11 |
-| Functions | Mystery Machine, Move the Picture | F-IF.1, 2, 5, F-BF.3 |
-| Growth | Can You Stay Ahead?, What Comes Between? | F-IF.3, F-LE.1, 3, F-BF.2 |
+| Topic               | Activities, first one first                                      | Standards                 |
+| ------------------- | ---------------------------------------------------------------- | ------------------------- |
+| Order of operations | How Many Answers? _(live)_, The Best Agreement                   | A-SSE.1, A-SSE.2          |
+| Quadratics          | The Missing Corner, Two Numbers That Add to 10                   | A-REI.4, A-SSE.3, F-IF.8  |
+| Lines and slope     | Which Is Steeper?, Which Points Obey?, How Deep Was It at First? | A-REI.10, A-CED.2, F-LE.5 |
+| Systems             | Two Clues, When Are They Equal?                                  | A-REI.5, 6, 10, 11        |
+| Functions           | Mystery Machine, Move the Picture                                | F-IF.1, 2, 5, F-BF.3      |
+| Growth              | Can You Stay Ahead?, What Comes Between?                         | F-IF.3, F-LE.1, 3, F-BF.2 |
 
 **Number puzzles,** alongside these. They share [their rules](PUZZLES.md) and some code, which are ready. Four of the seven are built.
 
@@ -74,7 +74,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 **Proof,** three activities that share `src/core/proofs/`:
 
-- [ ] Are You Sure? _(the Learn page and levels 1 and 2 are built; lines, triangles and four sides come next)_
+- [ ] Are You Sure? _(built, with all five levels; not live yet)_
 - [ ] The second one
 - [ ] Can It Be Done?
 
@@ -87,14 +87,14 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 ## Games
 
-| Order | Game | Notes |
-|---|---|---|
-| 1 | Block Party | The first 3D game, on the new engine |
-| 2 | [Life Wars](games/life-wars.md) _(built)_, The Hidden Rule | The cheapest to build |
-| 3 | Fake Equivalents, round two | After students have played the first |
-| 4 | Sealed Programs, Mirror Maze | Reuse Block Party's moves and the 3D engine |
-| 5 | Branch Cutters, Sudoku Steal, Minesweeper Standoff, Cops and Robber | Logic games |
-| 6 | Half-Plane Land Grab, version 2 | After students have played the first. [Where to start](games/half-plane-land-grab.md#left-for-later) |
+| Order | Game                                                                | Notes                                                                                                |
+| ----- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | Block Party                                                         | The first 3D game, on the new engine                                                                 |
+| 2     | [Life Wars](games/life-wars.md) _(built)_, The Hidden Rule          | The cheapest to build                                                                                |
+| 3     | Fake Equivalents, round two                                         | After students have played the first                                                                 |
+| 4     | Sealed Programs, Mirror Maze                                        | Reuse Block Party's moves and the 3D engine                                                          |
+| 5     | Branch Cutters, Sudoku Steal, Minesweeper Standoff, Cops and Robber | Logic games                                                                                          |
+| 6     | Half-Plane Land Grab, version 2                                     | After students have played the first. [Where to start](games/half-plane-land-grab.md#left-for-later) |
 
 ## Later
 

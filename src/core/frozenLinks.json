@@ -208,10 +208,7 @@
       "c": 0,
       "d": 1,
       "showVector": true,
-      "v": [
-        -1,
-        2
-      ],
+      "v": [-1, 2],
       "showDeterminant": false
     },
     "changed": "N4IgbiBcCMA0IAcqgIZQMzwEYfgY1xABNCBnACwHsB3ANQFM8AXSgJygDMUAbU++CJADaAJlgBaaAF14FGgBF6TeqwC2ASwB2KTUyhNWAV3oBfeN0p4A1lCEg0MkHsggAKqwCeAAnV6TQA",
@@ -222,10 +219,7 @@
       "c": 3,
       "d": 3,
       "showVector": false,
-      "v": [
-        2,
-        -1
-      ],
+      "v": [2, -1],
       "showDeterminant": true
     }
   }

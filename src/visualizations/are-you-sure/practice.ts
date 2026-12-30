@@ -1,6 +1,6 @@
 import { pick, shuffle, streamFor } from "../../core/math/random";
 import { definePractice, drawDistinct, evenMix, type Checked, type SkillId } from "../../core/practice";
-import { firstLoose, isWhole, someOrder, wrongPlaces } from "../../core/proofs";
+import { firstLoose, isWhole, someOrder, wrongPlaces, type Proof } from "../../core/proofs";
 import {
   checkSpotted,
   parseSpotted,
@@ -12,7 +12,10 @@ import {
 import { faults, readLines, truthOf, type ArgueLine } from "./argue";
 import { claimOf, CLAIMS, show, VERDICTS, verdictFrom, type Claim } from "./claims";
 import { DOT_PROOFS, dotProofOf } from "./dotProofs";
-import { ARGUABLE, CLAIM_FLAWS, DOT_FLAWS, FLAWS, type FlawKind } from "./flaws";
+import { factSays, isFact, type FactId } from "./facts";
+import { ARGUABLE, CLAIM_FLAWS, DOT_FLAWS, FLAWS, GEO_FLAW_KINDS, GEO_FLAWS, type FlawKind } from "./flaws";
+import { SHAPES, TURNS, type Pose } from "./drawings";
+import { asksWhy, extraCards, GEO_PROOFS, geoProofOf, inLetters, NAMES } from "./geoProofs";
 
 export type Mode = "build" | "spot";
 
@@ -53,7 +56,24 @@ export interface CritiqueProblem {
   lines: string[];
   reasons: FlawKind[];
 }
-export type ProofProblem = JudgeProblem | OrderProblem | ArgueProblem | CritiqueProblem;
+/** A geometry proof, and how its figure is lettered, shaped and turned. */
+interface Figured extends Pose {
+  proof: string;
+  /** The letters of its points: one of `NAMES`. */
+  names: string;
+}
+/** Put a geometry proof's steps in order. From level 4 one card doesn't belong, and at level 5 students give reasons. */
+export interface ProveProblem extends Figured {
+  kind: "prove";
+  cards: string[];
+}
+/** Find the bad step in a classmate's geometry proof. */
+export interface ReviewProblem extends Figured {
+  kind: "review";
+  lines: string[];
+  reasons: FlawKind[];
+}
+export type ProofProblem = JudgeProblem | OrderProblem | ArgueProblem | CritiqueProblem | ProveProblem | ReviewProblem;
 
 /** One of these for each kind of problem, so nothing unfilled is ever sent. */
 export type ProofResponse =
@@ -61,19 +81,21 @@ export type ProofResponse =
   | { verdict: "always" | "never"; backing: Backing }
   /** The cards' places in `cards`, in the order the student put them. */
   | { order: number[] }
+  /** At level 5, with the reason for each step, or null for a step that shows its own. */
+  | { order: number[]; because: (FactId | null)[] }
   | { spotted: Spotted<FlawKind> };
 
 const TRAY = 8;
 const MOST_CARDS = 12;
 
 /** The wrong line and why, worked out from the lines. */
-export function flawIn(problem: ArgueProblem | CritiqueProblem): Spotted<FlawKind> {
+export function flawIn(problem: ArgueProblem | CritiqueProblem | ReviewProblem): Spotted<FlawKind> {
   if (problem.kind === "argue") {
     const all = faults(claimOf(problem.claim)!, problem.lines);
     const step = all.findIndex((f) => f !== null);
     return { step, reason: all[step]! };
   }
-  const proof = dotProofOf(problem.proof)!;
+  const proof = problem.kind === "review" ? geoProofOf(problem.proof)! : dotProofOf(problem.proof)!;
   const [step] = wrongPlaces(proof, problem.lines);
   return { step, reason: proof.flaws.find((f) => f.id === problem.lines[step])!.kind };
 }
@@ -191,9 +213,50 @@ function makeCritique(rand: () => number, count: number): ProofProblem[] {
   });
 }
 
+const poseFor = (rand: () => number): Omit<Figured, "proof"> => ({
+  names: pick(rand, NAMES),
+  shape: pick(rand, SHAPES),
+  turn: pick(rand, TURNS),
+  flip: rand() < 0.5,
+});
+
+const makeProve = (level: number) => (rand: () => number, count: number) => {
+  const proofs = evenMix(
+    rand,
+    GEO_PROOFS.filter((p) => p.level === level),
+    count,
+  );
+  return drawDistinct<ProofProblem>(count, (i) => {
+    const proof = proofs[i];
+    const extra = extraCards(proof);
+    const cards = shuffle(rand, [...proof.steps.map((s) => s.id), ...(extra.length ? [pick(rand, extra).id] : [])]);
+    if ((firstLoose(proof.steps, cards) ?? cards.length) > 1) return null;
+    return { kind: "prove", proof: proof.id, ...poseFor(rand), cards };
+  });
+};
+
+const makeReview = (level: number) => (rand: () => number, count: number) => {
+  const proofs = evenMix(
+    rand,
+    GEO_PROOFS.filter((p) => p.level === level),
+    count,
+  );
+  return drawDistinct<ProofProblem>(count, (i) => {
+    const { id, steps, flaws } = proofs[i];
+    const place = pick(rand, [...new Set(flaws.map((f) => f.insteadOf))]);
+    const flaw = pick(
+      rand,
+      flaws.filter((f) => f.insteadOf === place),
+    );
+    const lines = someOrder(rand, steps).map((s) => (s === place ? flaw.id : s));
+    const reasons = reasonsFor(rand, flaw.kind, GEO_FLAW_KINDS);
+    return reasons && { kind: "review", proof: id, ...poseFor(rand), lines, reasons };
+  });
+};
+
 const MAKERS: Record<Mode, Record<number, (rand: () => number, count: number) => ProofProblem[]>> = {
-  build: { 1: makeJudge, 2: makeOrder },
-  spot: { 1: makeArgue, 2: makeCritique },
+  build: { 1: makeJudge, 2: makeOrder, 3: makeProve(3), 4: makeProve(4), 5: makeProve(5) },
+  spot: { 1: makeArgue, 2: makeCritique, 3: makeReview(3), 4: makeReview(4), 5: makeReview(5) },
 };
 
 /** Why each backing isn't a proof. */
@@ -249,7 +312,68 @@ function checkOrder(problem: OrderProblem, response: ProofResponse): Omit<Checke
   };
 }
 
-const SKILLS: Record<ProofProblem["kind"], SkillId[]> = {
+/** What's wrong with a card that doesn't belong. */
+const EXTRA_MISTAKES: Partial<Record<FlawKind, string>> = {
+  examples: "measured-examples",
+  circular: "used-the-goal",
+  untrue: "false-step",
+};
+
+export interface Trouble {
+  /** The first space that's wrong. */
+  at: number;
+  what: "early" | "extra" | "reason";
+  mistake: string;
+}
+/** The first thing wrong with a geometry proof, or null if it's all right. */
+export function troubleIn(
+  problem: ProveProblem,
+  order: readonly number[],
+  because: readonly (FactId | null)[] = [],
+): Trouble | null {
+  const proof = geoProofOf(problem.proof)!;
+  const ids = order.map((i) => problem.cards[i] ?? "");
+  const loose = firstLoose(proof.steps, ids);
+  for (const [at, id] of ids.entries()) {
+    if (at === loose) {
+      const flaw = proof.flaws.find((f) => f.id === id);
+      return flaw
+        ? { at, what: "extra", mistake: EXTRA_MISTAKES[flaw.kind]! }
+        : { at, what: "early", mistake: "step-too-early" };
+    }
+    const reason = because[at] ?? null;
+    if (asksWhy(proof, id) && !proof.steps.find((s) => s.id === id)!.uses!.some((u) => u === reason))
+      return { at, what: "reason", mistake: reason === proof.proves ? "used-the-goal" : "wrong-reason" };
+  }
+  return null;
+}
+
+function checkProve(problem: ProveProblem, response: ProofResponse): Omit<Checked, "skills"> {
+  if (!("order" in response)) return { correct: false };
+  const { order } = response;
+  const because = "because" in response ? response.because : undefined;
+  const { steps, flaws, level } = geoProofOf(problem.proof)!;
+  const whole =
+    order.length === steps.length && new Set(order).size === order.length && order.every((i) => i in problem.cards);
+  if (!whole || (level === 5) !== (because !== undefined) || (because && because.length !== order.length))
+    return { correct: false };
+  const trouble = troubleIn(problem, order, because);
+  if (!trouble)
+    return { correct: true, detail: `Every step in a logical order${level === 5 ? ", with its reason" : ""}` };
+  const { at, what, mistake } = trouble;
+  const says = inLetters([...steps, ...flaws].find((s) => s.id === problem.cards[order[at]])!.says, problem.names);
+  const reason = because?.[at];
+  const detail = {
+    early: `Step ${at + 1} came too early: “${says}”`,
+    extra: `Used the step that doesn't belong: “${says}”`,
+    reason: `Step ${at + 1}, “${says}”, because “${reason ? factSays(reason) : "?"}”`,
+  }[what];
+  return { correct: false, detail, mistake };
+}
+
+const GEO_SKILLS: Record<number, SkillId> = { 3: "proof.lines", 4: "proof.triangles", 5: "proof.four-sides" };
+
+const SKILLS: Record<Exclude<ProofProblem["kind"], "prove" | "review">, SkillId[]> = {
   judge: ["proof.judge-claims"],
   argue: ["proof.judge-claims", "proof.find-flaw"],
   order: ["proof.order-steps"],
@@ -258,18 +382,34 @@ const SKILLS: Record<ProofProblem["kind"], SkillId[]> = {
 
 const isBacking = (x: unknown): x is Backing => BACKINGS.includes(x as Backing);
 
+function skillsFor(problem: ProofProblem): SkillId[] {
+  if (problem.kind !== "prove" && problem.kind !== "review") return SKILLS[problem.kind];
+  const about = GEO_SKILLS[geoProofOf(problem.proof)!.level];
+  return [about, problem.kind === "prove" ? "proof.order-steps" : "proof.find-flaw"];
+}
+
 export default definePractice<ProofProblem, ProofResponse>({
-  skills: ["proof.judge-claims", "proof.order-steps", "proof.find-flaw"],
+  skills: [
+    "proof.judge-claims",
+    "proof.order-steps",
+    "proof.find-flaw",
+    "proof.lines",
+    "proof.triangles",
+    "proof.four-sides",
+  ],
   levels: [
     { id: 1, label: "Always, sometimes, never" },
     { id: 2, label: "Dot proofs" },
+    { id: 3, label: "Lines and angles" },
+    { id: 4, label: "Triangles" },
+    { id: 5, label: "Four sides" },
   ],
   modes: [
     {
       id: "build",
       label: "Build the proof",
       about:
-        "Click the steps into order. At level 1, decide if a claim is always, sometimes or never true, and back it up.",
+        "Click the steps into order. At level 1, decide if a claim is always, sometimes or never true, and back it up. At levels 4 and 5 one step doesn't belong, and at level 5 students also choose the reasons.",
     },
     {
       id: "spot",
@@ -303,6 +443,22 @@ export default definePractice<ProofProblem, ProofResponse>({
       teacher: "Used a step before the steps it needs",
       student: "The marked step uses something you haven't shown yet. What should come before it?",
     },
+    "measured-examples": {
+      teacher: "Used measuring as a proof",
+      student: "Measuring a few drawings can't show it for every drawing. Leave out the marked step, and use another.",
+    },
+    "used-the-goal": {
+      teacher: "Used the goal of a proof as a reason in it",
+      student: "The marked step uses the very thing you're proving. What else could you use?",
+    },
+    "false-step": {
+      teacher: "Used a step that isn't true",
+      student: "The marked step says something that isn't always true. Leave it out, and use another.",
+    },
+    "wrong-reason": {
+      teacher: "Chose a reason that doesn't fit the step",
+      student: "The marked step is right, but that isn't the reason. What tells you it's true?",
+    },
     ...SPOT_MISTAKES,
   },
 
@@ -313,7 +469,7 @@ export default definePractice<ProofProblem, ProofResponse>({
   },
 
   parseResponse(raw) {
-    const { verdict, works, fails, backing, order, spotted } = (raw ?? {}) as Record<string, unknown>;
+    const { verdict, works, fails, backing, order, because, spotted } = (raw ?? {}) as Record<string, unknown>;
     // Exactly one kind of answer.
     if ([verdict, order, spotted].filter((x) => x !== undefined).length !== 1) return null;
     if (spotted !== undefined) {
@@ -322,7 +478,9 @@ export default definePractice<ProofProblem, ProofResponse>({
     }
     if (order !== undefined) {
       const read = wholeNumbers(order, { most: MOST_CARDS, from: 0, to: MOST_CARDS - 1 });
-      return read && { order: read };
+      if (!read || because === undefined) return read && { order: read };
+      const fine = Array.isArray(because) && because.length <= MOST_CARDS;
+      return fine && because.every((b) => b === null || isFact(b)) ? { order: read, because } : null;
     }
     if (verdict === "sometimes") {
       const fine = (n: unknown): n is number => typeof n === "number" && Math.abs(n) <= 1000;
@@ -332,15 +490,26 @@ export default definePractice<ProofProblem, ProofResponse>({
   },
 
   check(problem, response) {
-    const skills = SKILLS[problem.kind];
+    const skills = skillsFor(problem);
     if (problem.kind === "judge") return { ...checkJudge(problem, response), skills };
     if (problem.kind === "order") return { ...checkOrder(problem, response), skills };
+    if (problem.kind === "prove") return { ...checkProve(problem, response), skills };
     if (!("spotted" in response) || response.spotted.step >= problem.lines.length) return { correct: false, skills };
-    return { ...checkSpotted(response.spotted, flawIn(problem), FLAWS), skills };
+    return {
+      ...checkSpotted(
+        response.spotted,
+        flawIn(problem),
+        problem.kind === "review" ? { ...FLAWS, ...GEO_FLAWS } : FLAWS,
+      ),
+      skills,
+    };
   },
 
   // Reading takes longest. A dot proof has four or five sentences to read, and as many clicks.
-  quick: ({ kind }, correct) => {
+  quick: (problem, correct) => {
+    const { kind } = problem;
+    if (kind === "prove") return !correct ? 6 : geoProofOf(problem.proof)!.level === 5 ? 20 : 12;
+    if (kind === "review") return correct ? 9 : 4;
     if (kind === "judge") return correct ? 6 : 3;
     if (kind === "order") return correct ? 12 : 6;
     return kind === "argue" ? (correct ? 6 : 3) : correct ? 9 : 4;
@@ -349,6 +518,10 @@ export default definePractice<ProofProblem, ProofResponse>({
   describe(problem) {
     if (problem.kind === "judge") return `Always, sometimes or never: ${claimOf(problem.claim)!.says}`;
     if (problem.kind === "argue") return `A classmate on: ${claimOf(problem.claim)!.says}`;
+    if (problem.kind === "prove" || problem.kind === "review") {
+      const { goal, target } = geoProofOf(problem.proof)!;
+      return `${problem.kind === "prove" ? "Prove" : "A classmate's proof"}: ${goal} (${inLetters(target, problem.names)})`;
+    }
     const { goal, shows } = dotProofOf(problem.proof)!;
     return `${problem.kind === "order" ? "Prove" : "A classmate's proof"}: ${goal} (shown with ${shows(problem.numbers)})`;
   },
@@ -362,6 +535,15 @@ function readReasons(raw: unknown, truth: FlawKind, all: readonly FlawKind[]): F
   if (!Array.isArray(raw) || raw.length !== 3 || new Set(raw).size !== 3) return null;
   const fine = raw.every((r) => r === truth || (all.includes(r) && !ARGUABLE[truth].includes(r)));
   return fine && raw.includes(truth) ? (raw as FlawKind[]) : null;
+}
+
+/** A classmate's proof with exactly one bad step, and what's wrong with it. */
+function readLinesOf(proof: Proof<FlawKind>, lines: unknown): { lines: string[]; kind: FlawKind } | null {
+  if (!Array.isArray(lines) || lines.length !== proof.steps.length) return null;
+  const known = lines.every((l) => [...proof.steps, ...proof.flaws].some((s) => s.id === l));
+  const places = known ? wrongPlaces(proof, lines) : [];
+  const flaw = places.length === 1 && proof.flaws.find((f) => f.id === lines[places[0]]);
+  return flaw ? { lines, kind: flaw.kind } : null;
 }
 
 export const writeProblem = (problem: ProofProblem): string => JSON.stringify(problem);
@@ -395,6 +577,24 @@ export function readProblem(text: string): ProofProblem | null {
     const reasons = readReasons(raw.reasons, wrong[0]!, CLAIM_FLAWS);
     return reasons && { kind, claim: claim.id, lines, reasons };
   }
+  if (kind === "prove" || kind === "review") {
+    const { names, shape, turn, flip } = raw;
+    const proof = geoProofOf(String(raw.proof));
+    if (!proof || typeof names !== "string" || !NAMES.includes(names) || typeof flip !== "boolean") return null;
+    if (!SHAPES.some((s) => s === shape) || !TURNS.some((t) => t === turn)) return null;
+    const figure = { proof: proof.id, names, shape: shape as number, turn: turn as number, flip };
+    if (kind === "prove") {
+      const { cards } = raw;
+      if (!Array.isArray(cards)) return null;
+      const extra = extraCards(proof);
+      const own = proof.steps.map((s) => s.id);
+      const fine = extra.length ? extra.some((x) => sameList(cards, [...own, x.id])) : sameList(cards, own);
+      return fine ? { kind, ...figure, cards } : null;
+    }
+    const read = readLinesOf(proof, raw.lines);
+    const reasons = read && readReasons(raw.reasons, read.kind, GEO_FLAW_KINDS);
+    return reasons ? { kind, ...figure, lines: read.lines, reasons } : null;
+  }
   if (kind !== "order" && kind !== "critique") return null;
   const proof = dotProofOf(String(raw.proof));
   const size = proof?.sizes.find((s) => JSON.stringify(s) === JSON.stringify(numbers));
@@ -404,11 +604,7 @@ export function readProblem(text: string): ProofProblem | null {
     const all = proof.steps.map((s) => s.id);
     return Array.isArray(cards) && sameList(cards, all) ? { kind, proof: proof.id, numbers: [...size], cards } : null;
   }
-  const { lines } = raw;
-  if (!Array.isArray(lines) || lines.length !== proof.steps.length) return null;
-  const known = lines.every((l) => [...proof.steps, ...proof.flaws].some((s) => s.id === l));
-  const places = known ? wrongPlaces(proof, lines) : [];
-  const flaw = places.length === 1 && proof.flaws.find((f) => f.id === lines[places[0]]);
-  const reasons = flaw && readReasons(raw.reasons, flaw.kind, DOT_FLAWS);
-  return reasons ? { kind, proof: proof.id, numbers: [...size], lines, reasons } : null;
+  const read = readLinesOf(proof, raw.lines);
+  const reasons = read && readReasons(raw.reasons, read.kind, DOT_FLAWS);
+  return reasons ? { kind, proof: proof.id, numbers: [...size], lines: read.lines, reasons } : null;
 }

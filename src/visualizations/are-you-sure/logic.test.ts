@@ -78,7 +78,8 @@ describe("dot proofs", () => {
   });
 });
 
-const everyKind = [1, 2].flatMap((level) =>
+const LEVELS = [1, 2, 3, 4, 5];
+const everyKind = LEVELS.flatMap((level) =>
   ["build", "spot"].flatMap((mode) =>
     [1, 2, 3, 4, 5].flatMap((seed) => practice.generate({ seed, level, mode, count: 6 })),
   ),
@@ -87,14 +88,14 @@ const everyKind = [1, 2].flatMap((level) =>
 describe("sets", () => {
   it("never use a proof or a claim twice", () => {
     for (let seed = 0; seed < 300; seed++)
-      for (const level of [1, 2])
+      for (const level of LEVELS)
         for (const mode of ["build", "spot"]) {
           const ids = practice.generate({ seed, level, mode, count: 6 }).map((p) => ("claim" in p ? p.claim : p.proof));
           expect(new Set(ids).size, `${mode} ${level}, seed ${seed}`).toBe(6);
         }
   });
   it("put the bad step in different places", () => {
-    for (const level of [1, 2]) {
+    for (const level of LEVELS) {
       const places = new Map<number, number>();
       let all = 0;
       for (let seed = 0; seed < 300; seed++)

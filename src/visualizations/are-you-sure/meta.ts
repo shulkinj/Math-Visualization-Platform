@@ -23,5 +23,5 @@ export default defineMeta({
     "vertical angles",
   ],
   renderer: "2d",
-  practice: { levels: 2, ways: 2 },
+  practice: { levels: 5, ways: 2 },
 });

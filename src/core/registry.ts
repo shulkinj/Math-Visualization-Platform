@@ -11,10 +11,10 @@ import type { AnyVisualization, ThumbnailDef, VisualizationMeta } from "./types"
  * The standalone export build rewrites the "*" in these globs to a single id
  * (see vite.standalone.config.ts), so an exported file contains one module.
  */
-const metaFiles = import.meta.glob<VisualizationMeta>(
-  ["../visualizations/*/meta.ts", "!../visualizations/_*/**"],
-  { eager: true, import: "default" },
-);
+const metaFiles = import.meta.glob<VisualizationMeta>(["../visualizations/*/meta.ts", "!../visualizations/_*/**"], {
+  eager: true,
+  import: "default",
+});
 const thumbnailFiles = import.meta.glob<ThumbnailDef>(
   ["../visualizations/*/thumbnail.tsx", "!../visualizations/_*/**"],
   { eager: true, import: "default" },

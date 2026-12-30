@@ -8,14 +8,27 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { dropCard, removeCard, toggleCard, type Placing } from "../../core/proofs";
+import { dropCard, isFull, removeCard, toggleCard, type Placing } from "../../core/proofs";
 import { TexText } from "../Tex";
 import "./proofs.css";
 
 export interface ProofCard {
   /** What the step says. TexText. */
   says: string;
+  /** The step's reason, shown under it. TexText. */
+  because?: string;
   picture?: ReactNode;
+}
+
+/** Reasons for the student to choose, for proofs where the cards don't all show theirs. */
+export interface ReasonChoices {
+  /** Every reason to choose from, the same for every step. */
+  bank: readonly { id: string; says: string }[];
+  /** The cards that ask for one. */
+  asks: readonly boolean[];
+  /** Each card's chosen reason, or null. It stays with the card when the card moves. */
+  chosen: readonly (string | null)[];
+  onChoose: (card: number, reason: string) => void;
 }
 
 export interface ProofBuilderProps {
@@ -25,6 +38,11 @@ export interface ProofBuilderProps {
   onChange: (placing: Placing) => void;
   /** After the proof is sent: the first space that doesn't follow, or null if they all do. Leave out before that. */
   looseAt?: number | null;
+  /** What's wrong there, if it isn't that the step comes too early. */
+  looseSays?: string;
+  reasons?: ReasonChoices;
+  /** The student is looking at this card, by pointing at it, moving to it or choosing it. */
+  onLook?: (card: number) => void;
   disabled?: boolean;
 }
 
@@ -46,6 +64,9 @@ interface Drag {
   /** How tall the dragged card is. */
   tall: number;
 }
+
+/** A list that opens near the edge of the screen comes into view. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 function scrollerOf(el: HTMLElement): HTMLElement | null {
   for (let e = el.parentElement; e; e = e.parentElement)
@@ -72,10 +93,21 @@ function spacesFor({ card, tall, spaces }: Drag, placing: Placing, order: Placin
  * another swaps them, and clicking the same one twice takes it out. Cards can also be dragged, by a finger on the grip
  * or a mouse anywhere, and the others move aside as they pass. The up and down arrow keys move a card a space.
  */
-export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = false }: ProofBuilderProps) {
+export function ProofBuilder({
+  cards,
+  placing,
+  onChange,
+  looseAt,
+  looseSays = "This step comes too early.",
+  reasons,
+  onLook,
+  disabled = false,
+}: ProofBuilderProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
   /** The card in the proof that was clicked, and is waiting to be swapped. */
   const [chosen, setChosen] = useState<number | null>(null);
+  /** The card whose reasons are open. */
+  const [asking, setAsking] = useState<number | null>(null);
   const [said, setSaid] = useState("");
   const still = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -97,6 +129,7 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
     before.current = cards.map((_, c) => (placed.current[c] ?? choices.current[c])?.getBoundingClientRect());
     if (focus) focusNext.current = card;
     setChosen(null);
+    setAsking(null);
     onChange(next);
     const at = next.indexOf(card);
     setSaid(at < 0 ? "Card taken out." : `Card is now step ${at + 1} of ${placing.length}.`);
@@ -107,8 +140,10 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
     before.current = null;
     if (from && !still)
       cards.forEach((_, c) => {
-        const el = placed.current[c] ?? choices.current[c];
-        const [a, b] = [from[c], el?.getBoundingClientRect()];
+        const card = placed.current[c] ?? choices.current[c];
+        // A card in the proof slides with its reason.
+        const el = card?.closest<HTMLElement>(".pf-piece") ?? card;
+        const [a, b] = [from[c], card?.getBoundingClientRect()];
         if (!el || !a || !b || Math.hypot(a.x - b.x, a.y - b.y) < 2) return;
         el.animate(
           [
@@ -132,7 +167,16 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
     return was || disabled;
   };
   const clickChoice = (card: number) => {
-    if (!wasDragged()) change(toggleCard(placing, card), card);
+    if (wasDragged()) return;
+    const instead = chosen !== null && !placing.includes(card) ? placing.indexOf(chosen) : -1;
+    if (instead >= 0)
+      return change(
+        placing.map((c, i) => (i === instead ? card : c)),
+        card,
+      );
+    if (isFull(placing) && !placing.includes(card))
+      return setSaid("Every space is full. Click a step in your proof first, and then this one to use it instead.");
+    change(toggleCard(placing, card), card);
   };
   const clickPlaced = (card: number) => {
     if (wasDragged()) return;
@@ -208,7 +252,12 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
     if (drop && last && last.preview.some((c, i) => c !== placing[i])) change(last.preview, from.card);
     show(null);
   };
+  const look = (card: number) => ({
+    onPointerEnter: () => !press.current?.moved && onLook?.(card),
+    onFocus: () => onLook?.(card),
+  });
   const handlers = (card: number) => ({
+    ...look(card),
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       dragged.current = false;
       if (disabled || e.button !== 0 || !e.isPrimary) return;
@@ -257,11 +306,57 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
     if (looseAt !== undefined && looseAt !== null) spaces.current[looseAt]?.scrollIntoView({ block: "nearest" });
   }, [looseAt]);
 
-  const inside = ({ says, picture }: ProofCard, small: boolean) => (
+  const reasonFor = (card: number) => {
+    if (!reasons?.asks[card]) return null;
+    const { bank, chosen: picked, onChoose } = reasons;
+    const now = bank.find((r) => r.id === picked[card]);
+    const open = asking === card && !disabled;
+    const step = placing.indexOf(card) + 1;
+    return (
+      <div className="pf-why">
+        <button
+          type="button"
+          className={`pf-why-now${now ? "" : " empty"}`}
+          aria-expanded={open}
+          aria-disabled={disabled}
+          aria-label={`Reason for step ${step}: ${now?.says ?? "choose one"}`}
+          onClick={() => !disabled && setAsking(open ? null : card)}
+        >
+          <span>{now ? now.says : "Why? Choose a reason"}</span>
+        </button>
+        {open && (
+          <ul className="pf-bank" ref={intoView} aria-label={`Reasons for step ${step}`}>
+            {bank.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  aria-pressed={r.id === picked[card]}
+                  onClick={(e) => {
+                    onChoose(card, r.id);
+                    setAsking(null);
+                    // The list goes away, so the keyboard goes back to the button that opened it.
+                    e.currentTarget.closest(".pf-why")!.querySelector("button")!.focus({ preventScroll: true });
+                  }}
+                >
+                  {r.says}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
+  const inside = ({ says, because, picture }: ProofCard, small: boolean) => (
     <>
       {picture && <span className={`pf-picture${small ? " small" : ""}`}>{picture}</span>}
       <span className="pf-says">
         <TexText>{says}</TexText>
+        {because && (
+          <small className="pf-because">
+            <TexText>{because}</TexText>
+          </small>
+        )}
       </span>
       {!disabled && <span className="pf-grip" aria-hidden="true" />}
     </>
@@ -283,7 +378,7 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
                   aria-pressed={at >= 0}
                   aria-disabled={disabled}
                   onClick={() => clickChoice(card)}
-                  {...(at < 0 ? { ...handlers(card), ...moved(card) } : {})}
+                  {...(at < 0 ? { ...handlers(card), ...moved(card) } : look(card))}
                 >
                   {at < 0 ? (
                     inside(c, false)
@@ -314,21 +409,22 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
                   {space + 1}
                 </span>
                 {card !== null ? (
-                  <button
-                    key={card}
-                    type="button"
-                    ref={(el) => void (placed.current[card] = el)}
-                    className={`pf-card${chosen === card ? " chosen" : ""}`}
-                    aria-disabled={disabled}
-                    aria-pressed={chosen === card}
-                    aria-label={`Step ${space + 1}: ${cards[card].says}${disabled ? "" : " Click to swap it or take it out."}`}
-                    onClick={() => clickPlaced(card)}
-                    onKeyDown={keyPlaced(card)}
-                    {...handlers(card)}
-                    {...moved(card)}
-                  >
-                    {inside(cards[card], true)}
-                  </button>
+                  <div className="pf-piece" key={card} {...moved(card)}>
+                    <button
+                      type="button"
+                      ref={(el) => void (placed.current[card] = el)}
+                      className={`pf-card${chosen === card ? " chosen" : ""}`}
+                      aria-disabled={disabled}
+                      aria-pressed={chosen === card}
+                      aria-label={`Step ${space + 1}: ${cards[card].says}${cards[card].because ? ` Because: ${cards[card].because}.` : ""}${disabled ? "" : " Click to swap it or take it out."}`}
+                      onClick={() => clickPlaced(card)}
+                      onKeyDown={keyPlaced(card)}
+                      {...handlers(card)}
+                    >
+                      {inside(cards[card], true)}
+                    </button>
+                    {reasonFor(card)}
+                  </div>
                 ) : chosen !== null ? (
                   <button
                     type="button"
@@ -341,7 +437,7 @@ export function ProofBuilder({ cards, placing, onChange, looseAt, disabled = fal
                   <span className="pf-empty">{space === next ? "Click or drag a step here" : ""}</span>
                 )}
                 {right && <span className="pf-mark" role="img" aria-label="This step follows" />}
-                {loose && <p className="pf-loose">This step comes too early.</p>}
+                {loose && <p className="pf-loose">{looseSays}</p>}
               </li>
             );
           })}

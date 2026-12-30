@@ -22,7 +22,8 @@ export function dropCard(placing: Placing, card: number, space: number): Placing
   const from = placing.indexOf(card);
   if (from < 0 && placing[space] !== null) {
     const empty = placing.flatMap((c, i) => (c === null ? [i] : []));
-    if (empty.length === 0) return placing;
+    // With no room, it takes that card's place.
+    if (empty.length === 0) return placing.map((c, i) => (i === space ? card : c));
     const gap = empty.reduce((a, b) => (Math.abs(b - space) < Math.abs(a - space) ? b : a));
     const moved = placing.filter((_, i) => i !== gap);
     return [...moved.slice(0, space), card, ...moved.slice(space)];

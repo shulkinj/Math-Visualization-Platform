@@ -74,12 +74,20 @@ Two options for longer steps: `keepScene` leaves the picture up while students s
 
 Are You Sure? has two modes, Build the proof and Spot the mistake. Any activity can use the same parts:
 
-| Where                    | What                                                                                                                        |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/proofs/`       | Steps that list what they need, the order checker, and tests that no proof goes in circles. It knows nothing about geometry |
-| `src/components/proofs/` | `ProofBuilder`: click or drag cards into order, and swap them. A finger drags by the grip, so the page can still scroll     |
+| Where                    | What                                                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/proofs/`       | Steps that list what they need, the order checker, and tests that no proof goes in circles. It knows nothing about geometry                                           |
+| `src/components/proofs/` | `ProofBuilder`: click or drag cards into order, and swap them. A finger drags by the grip, so the page can still scroll. It can also ask for a reason under each step |
 
 Every logical order is right, not only the one written down. Proof, step and flaw ids are in share links and stored homework, so never rename one.
+
+Its geometry is in its own folder. `facts.ts` lists what proofs may use, in the order it's proved, and `drawings.ts` has the figures. In `geoProofs.ts`, letters go in brackets, such as `[a] = [b]`, so a problem can change them and the figure can light up what a step is about. Tests measure every figure to check that each step is true in it, and that a card that says something false really is false.
+
+| Level               | What changes                                                                  |
+| ------------------- | ----------------------------------------------------------------------------- |
+| 3. Lines and angles | Each step shows its reason                                                    |
+| 4. Triangles        | One card doesn't belong: it's false, it assumes the goal, or it only measures |
+| 5. Four sides       | One card is false, and students choose the reasons                            |
 
 ### Surprisingly fast
 
@@ -153,7 +161,7 @@ These cover every activity with a `practice.ts`, including new ones.
 - In Signs Wanted, four circles leave only two places for the = signs, on one diagonal or the other. With + and − that makes 8 ways to fill them, so a student could try them all. Look at the first answers.
 - In Crossed Facts, the numbers to choose from include the right ones, so a student could try them instead of working out the third number. Look at the first answers. No puzzle uses numbers where one is double another, such as 2, 4 and 6: 4 − 2 = 2 would be true too, without being one of the four facts.
 - In Are You Sure?, level 1 works out "always" and "never" from the numbers it offers, which always include one that breaks the claim if there is one. A student who tries all eight can be sure of the verdict, but still has to choose the reason.
-- Its level 2 has seven proofs. A second set of six has mostly the same ones, with other numbers, card orders or mistakes, so students could start to remember them.
+- Its levels 2 to 5 have seven proofs each. A second set of six has mostly the same ones, with other numbers, letters, figures, card orders or mistakes, so students could start to remember them.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next
