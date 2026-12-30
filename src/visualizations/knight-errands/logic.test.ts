@@ -188,8 +188,7 @@ describe("the questions", () => {
 
 describe("hints", () => {
   const [route] = explore(EIGHT).routes;
-  it("point out a wrong step, then how far back to go, and end with the next circle", () => {
-    expect(hintsFor(EIGHT, [route[0], route[2]])[0].text).toMatch(/step to 2/);
+  it("say how far back to go, and end with the next circle", () => {
     const stuck = EIGHT.circles.find((c) => c !== route[0] && isMove(5, EIGHT.knight, c))!;
     expect(hintsFor(EIGHT, [stuck])[0].text).toMatch(/another first circle/);
     expect(hintsFor(EIGHT, []).at(-1)!.text).toBe("Number 1 is in row 3, column 4, counting from the top left.");

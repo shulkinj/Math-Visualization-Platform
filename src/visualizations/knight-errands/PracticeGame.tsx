@@ -3,26 +3,32 @@ import { HintButton } from "../../components/puzzles";
 import type { PracticeProps } from "../../core/practice";
 import { Board } from "./Board";
 import { hintsFor } from "./hints";
-import { explore, type Errands } from "./logic";
+import { explore, isMove, type Errands } from "./logic";
 import type { ErrandsResponse } from "./practice";
 import { reasonWhy, S } from "./strings";
 
-/** One problem from a practice set. Any circle can come next, and nothing is marked until the whole route is sent. */
+/** One problem from a practice set. Only a knight's move works. Nothing else is marked until the route is sent. */
 export function PracticeGame({ practice }: { practice: PracticeProps<Errands, ErrandsResponse> }) {
   const { problem: puzzle, over } = practice;
   const [path, setPath] = useState<number[]>([]);
   /** The route on the board has been sent, and hasn't changed since. */
   const [sent, setSent] = useState(false);
+  /** The last click, when it wasn't a knight's move. */
+  const [refused, setRefused] = useState<{ square: number; n: number } | null>(null);
   const [lines, setLines] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);
 
   const go = (to: number[]) => {
     setPath(to);
     setSent(false);
+    setRefused(null);
   };
   const onClick = (s: number) => {
     if (s === puzzle.knight) return go([]);
-    go(path.includes(s) ? path.slice(0, path.indexOf(s) + 1) : [...path, s]);
+    if (path.includes(s)) return go(path.slice(0, path.indexOf(s) + 1));
+    if (!isMove(puzzle.size, path.at(-1) ?? puzzle.knight, s))
+      return setRefused({ square: s, n: (refused?.n ?? 0) + 1 });
+    go([...path, s]);
   };
   const hint = hintsFor(puzzle, path).find((h) => !taken.includes(h.text)) ?? null;
   const impossible = over && explore(puzzle).routes.length === 0;
@@ -34,7 +40,8 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
         path={path}
         onClick={onClick}
         lines={lines || impossible}
-        marked={over && !impossible ? "right" : sent ? "wrong" : null}
+        refused={refused}
+        right={over && !impossible}
         disabled={over}
       />
       <div className="kn-side">
@@ -49,9 +56,13 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
           </p>
         ) : (
           <>
-            <p className="kn-dim" role="status">
-              {path.length ? S.going(path.length, puzzle.circles.length) : S.start}
-            </p>
+            <div className="kn-status" role="status">
+              {refused ? (
+                <p className="pz-said wrong-tone">{S.notAMove}</p>
+              ) : (
+                <p className="kn-dim">{path.length ? S.going(path.length, puzzle.circles.length) : S.start}</p>
+              )}
+            </div>
             <div className="kn-row">
               <button type="button" disabled={path.length === 0} onClick={() => go(path.slice(0, -1))}>
                 {S.undo}

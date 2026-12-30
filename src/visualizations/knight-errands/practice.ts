@@ -84,7 +84,7 @@ export default definePractice<Errands, ErrandsResponse>({
   mistakes: {
     "made-a-move-knights-cannot": {
       teacher: "Made a move that isn't a knight's",
-      student: "One of those steps isn't a knight's move. It's marked on the board.",
+      student: "One of those steps isn't a knight's move.",
     },
     "left-a-circle-behind": { teacher: "Left a circle behind", student: NOT_ALL },
     "ended-on-another-circle": {
@@ -133,6 +133,7 @@ export default definePractice<Errands, ErrandsResponse>({
     if (new Set(path).size !== path.length || path.some((s) => !circles.includes(s))) return { skills, correct: false };
     const detail = `Numbered ${path.length} of ${circles.length} circles`;
     const wrong = (mistake: string, more = "") => ({ skills, correct: false, mistake, detail: detail + more });
+    // The page doesn't let a student make one, but anything can be sent.
     const bad = badStep(puzzle, path);
     if (bad >= 0) return wrong("made-a-move-knights-cannot", `. Step ${bad + 1} isn't a knight's move`);
     if (!works) return wrong("missed-that-it-cannot-be-done");

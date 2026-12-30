@@ -29,7 +29,7 @@ After the walk-through, **New puzzle** makes another at a level the student choo
 
 **Every puzzle has five levels, and most have one way to practice.** Harder levels are enough. In `practice.ts`: `tries: null`, and no `modes`. In `meta.ts`: `practice: { levels: 5 }`.
 
-- **Nothing is marked until the whole puzzle is sent.** A wrong one counts as a try, and the student keeps their work and goes on. Marking each part as it's finished would let students fix everything before sending, and every set would score 100% the first time.
+- **Nothing is marked until the whole puzzle is sent.** A wrong one counts as a try, and the student keeps their work and goes on. Marking each part as it's finished would let students fix everything before sending, and every set would score 100% the first time. A click the rules never allow is refused straight away, such as a step in Knight Errands that isn't a knight's move. That says nothing about whether the route is right.
 - **Hints are there for anyone who wants one,** and each is reported.
 
 ### Spot the mistake
