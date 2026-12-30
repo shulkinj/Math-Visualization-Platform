@@ -38,3 +38,6 @@ export const openAtFirst = ({ count, subtopics }: Subject): readonly string[] =>
 const open = new Map<TopicName, readonly string[]>();
 export const openUnits = (subject: Subject) => open.get(subject.name) ?? openAtFirst(subject);
 export const rememberOpen = (subject: Subject, units: readonly string[]) => void open.set(subject.name, units);
+
+/** The id of a unit's button, for scrolling to it. */
+export const unitButton = (unit: Unit) => `unit-${slug(unit.name)}`;
