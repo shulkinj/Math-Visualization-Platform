@@ -1,13 +1,13 @@
 import type { Card, ClassSession, DeedsSaved, SignedOut } from "../src/core/classApi";
 import type { CardProvider } from "./auth/cards";
 import type { IdentityProvider } from "./auth/provider";
-import { CLEAR_COOKIE, endsAt, type sessions } from "./auth/sessions";
+import { clearUntil, CLEAR_COOKIES, endsAt, type sessions } from "./auth/sessions";
 import type { signInData } from "./db/signIn";
 import type { StudentData } from "./db/student";
 import type { TeacherData } from "./db/teacher";
 import type { PER_MINUTE } from "./limits";
 import { PRACTICE } from "./practiceList";
-import { json as reply, redirect } from "./replies";
+import { json as reply, redirect, withCookies } from "./replies";
 import { tidyName } from "../src/core/nickname";
 import * as is from "./shape";
 import { homeFor, newSeed, openPractice, openSet, saveDeeds } from "./work";
@@ -144,7 +144,8 @@ export const ROUTES: Route[] = [
     who: "anyone",
     run: async ({ request, now }, { sessions }) => {
       const session = await sessions.current(request);
-      return reply<ClassSession>({ role: session?.role ?? null, endsAt: session && endsAt(session), now });
+      const said = reply<ClassSession>({ role: session?.role ?? null, endsAt: session && endsAt(session), now });
+      return session ? said : withCookies(said, clearUntil(request));
     },
   },
   {
@@ -155,7 +156,7 @@ export const ROUTES: Route[] = [
       const session = await sessions.current(request);
       await sessions.end(request);
       const next = session?.role === "teacher" ? (provider.signOutUrl ?? null) : null;
-      return reply<SignedOut>({ next }, 200, { "Set-Cookie": CLEAR_COOKIE });
+      return withCookies(reply<SignedOut>({ next }), CLEAR_COOKIES);
     },
   },
   {
@@ -167,7 +168,7 @@ export const ROUTES: Route[] = [
       const subject = await provider.identify(request);
       if (!subject) return redirect("/#/teach?problem=not-allowed");
       const teacher = await people.findOrAddTeacher(provider.id, subject, now);
-      return redirect("/#/teach", { "Set-Cookie": await sessions.start(request, teacher, provider.id, subject) });
+      return withCookies(redirect("/#/teach"), await sessions.start(request, teacher, provider.id, subject));
     },
   },
   {
@@ -179,7 +180,7 @@ export const ROUTES: Route[] = [
       const subject = await cards.identify(request);
       const student = subject && (await people.findStudent(cards.id, subject));
       if (!student) throw new is.Refused("wrong-code");
-      return reply(DONE, 200, { "Set-Cookie": await sessions.start(request, student, cards.id, subject) });
+      return withCookies(reply(DONE), await sessions.start(request, student, cards.id, subject));
     },
   },
 

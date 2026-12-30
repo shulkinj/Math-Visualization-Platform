@@ -2,6 +2,7 @@ import { signInData, type Role, type SignedIn, type StoredSession } from "../db/
 import type { SqlDriver } from "../db/driver";
 import type { IdentityProvider } from "./provider";
 import { newToken, sha256Hex } from "./secrets";
+import { UNTIL_COOKIE, untilIn, untilValue } from "../../src/core/signedIn";
 
 const MINUTE = 60_000;
 
@@ -17,7 +18,17 @@ const TOUCH_EVERY = MINUTE;
 /** The browser accepts a `__Host-` cookie only if it's Secure and for this exact site. It ends with the browser. */
 export const COOKIE = "__Host-class";
 const ATTRIBUTES = "Path=/; Secure; HttpOnly; SameSite=Lax";
-export const CLEAR_COOKIE = `${COOKIE}=; ${ATTRIBUTES}; Max-Age=0`;
+
+/**
+ * A second cookie, which the pages can read, so they know whether to ask the server anything: see core/signedIn.ts.
+ * It isn't a key. Changing it only changes what the page tries to ask.
+ */
+const READABLE = "Path=/; Secure; SameSite=Lax";
+export const untilCookie = (s: StoredSession) => `${UNTIL_COOKIE}=${untilValue(s.role, endsAt(s))}; ${READABLE}`;
+const CLEAR_UNTIL = `${UNTIL_COOKIE}=; ${READABLE}; Max-Age=0`;
+export const CLEAR_COOKIES = [`${COOKIE}=; ${ATTRIBUTES}; Max-Age=0`, CLEAR_UNTIL];
+/** For a browser that still thinks someone is signed in. */
+export const clearUntil = (request: Request) => (untilIn(request.headers.get("cookie") ?? "") ? [CLEAR_UNTIL] : []);
 
 function tokenIn(request: Request): string | null {
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
@@ -52,18 +63,14 @@ export function sessions(db: SqlDriver, providers: readonly IdentityProvider[], 
       return { ...session, lastSeenAt: now() };
     },
 
-    /** Always a new token, replacing any the browser already had. Returns the cookie to set. */
-    async start(request: Request, who: SignedIn, provider: string, subject: string): Promise<string> {
+    /** Always a new token, replacing any the browser already had. Returns the cookies to set. */
+    async start(request: Request, who: SignedIn, provider: string, subject: string): Promise<string[]> {
       const token = newToken();
       const old = tokenIn(request);
       const at = now();
-      await data.startSession(
-        { ...who, provider, subject, createdAt: at, lastSeenAt: at },
-        await sha256Hex(token),
-        old && (await sha256Hex(old)),
-        at - LONGEST_IDLE,
-      );
-      return `${COOKIE}=${token}; ${ATTRIBUTES}`;
+      const session = { ...who, provider, subject, createdAt: at, lastSeenAt: at };
+      await data.startSession(session, await sha256Hex(token), old && (await sha256Hex(old)), at - LONGEST_IDLE);
+      return [`${COOKIE}=${token}; ${ATTRIBUTES}`, untilCookie(session)];
     },
 
     async end(request: Request) {

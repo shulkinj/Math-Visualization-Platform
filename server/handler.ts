@@ -1,13 +1,13 @@
 import { CLASS_HEADER } from "../src/core/classApi";
 import type { CardProvider } from "./auth/cards";
 import type { IdentityProvider } from "./auth/provider";
-import { sessions } from "./auth/sessions";
+import { clearUntil, sessions, untilCookie } from "./auth/sessions";
 import type { SqlDriver } from "./db/driver";
 import { signInData } from "./db/signIn";
 import { studentData } from "./db/student";
 import { teacherData } from "./db/teacher";
 import type { Limits } from "./limits";
-import { fail, redirect } from "./replies";
+import { fail, redirect, withCookies } from "./replies";
 import { ROUTES, type Ask, type Ready } from "./routes";
 import { readBody, Refused } from "./shape";
 
@@ -79,12 +79,16 @@ async function answer(request: Request, path: string, setup: ServerSetup) {
   if (route.who === "anyone") return route.run(ask, ready);
 
   const session = await ready.sessions.current(request);
-  if (!session) return fail("signed-out");
+  if (!session) return withCookies(fail("signed-out"), clearUntil(request));
   if (session.role !== route.who) return fail("not-allowed");
-  await ready.sessions.touch(request, session);
-  if (route.who === "teacher") return route.run(teacherData(db, session, at), ask, ready);
-  if (route.method !== "GET") await ready.limit("work", session.userId);
-  return route.run(studentData(db, session, at), ask, ready);
+  const touched = await ready.sessions.touch(request, session);
+  const answered = async () => {
+    if (route.who === "teacher") return route.run(teacherData(db, session, at), ask, ready);
+    if (route.method !== "GET") await ready.limit("work", session.userId);
+    return route.run(studentData(db, session, at), ask, ready);
+  };
+  // The sign-in now lasts longer, so the page is told.
+  return touched === session ? answered() : withCookies(await answered(), [untilCookie(touched)]);
 }
 
 /** Browsers always send Origin with a request that changes something, and other sites can't add our header. */

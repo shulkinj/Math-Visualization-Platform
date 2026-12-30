@@ -129,9 +129,33 @@ describe("sessions", () => {
     const reply = await send("/auth/teacher", {
       headers: { [ACCESS_HEADER]: await sign({ email: "ada@school.example" }) },
     });
-    expect(reply.headers.get("set-cookie")).toMatch(
+    expect(reply.headers.getSetCookie()[0]).toMatch(
       new RegExp(`^${COOKIE}=[0-9a-f]{64}; Path=/; Secure; HttpOnly; SameSite=Lax$`),
     );
+  });
+
+  it("tells the page only what kind of person is signed in, and until when", async () => {
+    const start = now;
+    const reply = await send("/auth/teacher", {
+      headers: { [ACCESS_HEADER]: await sign({ email: "ada@school.example" }) },
+    });
+    const until = (at: number) => `class-until=teacher.${at + 30 * MINUTE}; Path=/; Secure; SameSite=Lax`;
+    expect(reply.headers.getSetCookie().slice(1)).toEqual([until(start)]);
+
+    // Using the site makes the sign-in last longer, and the page hears about it.
+    const cookie = cookieFrom(reply);
+    now += 10 * MINUTE;
+    const used = await send("/api/teach/workspace", { cookie });
+    expect(used.headers.getSetCookie()).toEqual([until(now)]);
+  });
+
+  it("clears the page's copy as soon as the sign-in turns out to be over", async () => {
+    const stale = "class-until=teacher.99999999999999";
+    for (const path of ["/api/session", "/api/teach/workspace"]) {
+      const cleared = (await send(path, { cookie: stale })).headers.getSetCookie();
+      expect(cleared, path).toEqual([expect.stringMatching(/^class-until=;.*Max-Age=0$/)]);
+      expect((await send(path)).headers.getSetCookie(), path).toEqual([]);
+    }
   });
 
   it("end after 30 minutes of nothing, though checking the session doesn't count as something", async () => {
@@ -164,7 +188,9 @@ describe("sessions", () => {
     const cookie = await signIn();
     const reply = await send("/api/sign-out", { method: "POST", cookie, headers: OURS });
     expect(await reply.json()).toEqual({ next: `${TEAM}/cdn-cgi/access/logout` });
-    expect(reply.headers.get("set-cookie")).toContain("Max-Age=0");
+    const cookies = reply.headers.getSetCookie();
+    expect(cookies).toHaveLength(2);
+    for (const c of cookies) expect(c).toContain("Max-Age=0");
     expect(await roleOf(cookie)).toBeNull();
   });
 
