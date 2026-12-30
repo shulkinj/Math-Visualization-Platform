@@ -1,12 +1,39 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PRACTICE_SITE } from "../playwright.config";
-import { S } from "../src/visualizations/no-numbers-allowed/strings";
+import type { WalkStep } from "../src/core/puzzles";
+import {
+  EYE_WALK,
+  HALF_WALK,
+  PARTS,
+  S,
+  WHY_WALK,
+  WIDTH_WALK,
+  type Part,
+} from "../src/visualizations/no-numbers-allowed/strings";
 import { watch } from "./watch";
 
 type XY = [number, number];
-const open = async (page: Page) => {
+/** Opens a part of the Learn page. The first tests are about the board, in the part with the triangle. */
+const open = async (page: Page, part: Exclude<Part, "names"> = "circles") => {
   await page.goto(`${PRACTICE_SITE}/#/v/no-numbers-allowed`);
-  await expect(page.getByText(S.ask)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(S.eye.ask)).toBeVisible({ timeout: 20_000 });
+  for (let i = 0; i < PARTS.indexOf(part); i++) await page.getByRole("button", { name: S.skip, exact: true }).click();
+  await expect(page.getByRole("heading", { name: S[part].ask })).toBeVisible();
+};
+/** The next part is offered plainly once this one is done. */
+const finished = (page: Page) => expect(page.getByRole("button", { name: S.next, exact: true })).toBeVisible();
+/** Answers every question, trying a wrong answer first. */
+const answer = async (page: Page, walk: readonly WalkStep[], each?: (i: number) => Promise<unknown>) => {
+  for (const [i, { prompt, options, why }] of walk.entries()) {
+    await expect(page.getByText(prompt)).toBeVisible();
+    for (const o of [options.find((o) => !o.correct)!, options.find((o) => o.correct)!]) {
+      await page.locator(".pz-options").getByRole("button", { name: o.label }).click();
+      await expect(page.getByText(o.feedback)).toBeVisible();
+    }
+    await expect(page.getByText(why)).toBeVisible();
+    await each?.(i);
+    await page.getByRole("button", { name: i + 1 < walk.length ? "Next question" : "Finish" }).click();
+  }
 };
 const press = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true }).click();
 const spot = (page: Page, name: string | RegExp) =>
@@ -95,31 +122,31 @@ test("the triangle by mouse: by eye it falls apart, and with two circles it does
   await press(page, "Point");
   await page.mouse.click(...corner);
   await expect(steps(page)).toHaveText(["Point C, placed by eye"]);
-  await press(page, S.done);
+  await press(page, S.circles.done);
   await clickAt(page, spot(page, "Point C, placed by eye"));
-  await expect(page.getByText(S.wrong["by-eye"])).toBeVisible();
+  await expect(page.getByText(S.circles.wrong["by-eye"])).toBeVisible();
   await drag(page, spot(page, "Point B"), [-70, 50]);
   await expectEqual(page, false);
   await snap(page, "d3");
 
   await press(page, "Start over");
   await circles();
-  await press(page, S.done);
+  await press(page, S.circles.done);
   await clickAt(page, spot(page, /^Upper: |^Left: /));
-  await expect(page.getByText(S.right)).toBeVisible();
+  await expect(page.getByText(S.circles.right)).toBeVisible();
   await snap(page, "d4");
   for (const by of [
     [-70, 50],
     [40, 30],
   ] as XY[]) {
     await drag(page, spot(page, "Point B"), by);
-    await expect(page.getByText(S.right)).toBeVisible();
+    await expect(page.getByText(S.circles.right)).toBeVisible();
     await expectEqual(page, true);
   }
   await snap(page, "d5");
   await press(page, "Undo");
-  await expect(page.getByText(S.right)).toBeVisible();
-  await press(page, S.again);
+  await expect(page.getByText(S.circles.right)).toBeVisible();
+  await press(page, S.circles.again);
   await expect(steps(page)).toHaveCount(0);
   expect(seen.errors).toEqual([]);
 });
@@ -144,9 +171,9 @@ test("two small arcs are enough, and their crossing shows as the pencil gets the
   // The second stroke joined the first.
   await expect(steps(page)).toHaveCount(2);
   await expect(crossings(page)).toHaveCount(1);
-  await press(page, S.done);
+  await press(page, S.circles.done);
   await clickAt(page, spot(page, /cross$/));
-  await expect(page.getByText(S.right)).toBeVisible();
+  await expect(page.getByText(S.circles.right)).toBeVisible();
   await drag(page, b, [-60, 40]);
   await expectEqual(page, true);
   await snap(page, "s3");
@@ -201,9 +228,9 @@ test("a changed width is named", async ({ page }) => {
   await press(page, WHOLE);
   for (const p of ["Point B", "Point C, placed by eye"]) await clickAt(page, spot(page, p));
   await press(page, WHOLE);
-  await press(page, S.done);
+  await press(page, S.circles.done);
   await clickAt(page, spot(page, /around A and .* around B cross/).first());
-  await expect(page.getByText(S.wrong["changed-width"])).toBeVisible();
+  await expect(page.getByText(S.circles.wrong["changed-width"])).toBeVisible();
 });
 
 test("the triangle with the keyboard alone", async ({ page }) => {
@@ -242,19 +269,19 @@ test("the triangle with the keyboard alone", async ({ page }) => {
     await page.locator('.ruler-spot[tabindex="0"]').focus();
   }
   await expect(steps(page)).toHaveCount(2);
-  await reach(page.getByRole("button", { name: S.done }));
+  await reach(page.getByRole("button", { name: S.circles.done }));
   await page.keyboard.press("Enter");
   // Back to the top of the page, as Tab only goes forward here.
-  await page.getByRole("button", { name: S.back }).focus();
+  await page.getByRole("button", { name: S.keep }).focus();
   await page.keyboard.press("Shift+Tab");
   await goTo(spot(page, /cross$/).last());
   await page.keyboard.press("Space");
-  await expect(page.getByText(S.right)).toBeVisible();
+  await expect(page.getByText(S.circles.right)).toBeVisible();
   await page.keyboard.press("Shift+Tab");
   await goTo(spot(page, "Point B"));
   await page.keyboard.press("Enter");
   for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
-  await expect(page.getByText(S.right)).toBeVisible();
+  await expect(page.getByText(S.circles.right)).toBeVisible();
   await expectEqual(page, true);
 });
 
@@ -268,6 +295,147 @@ test("a point can be placed and moved without a pointer", async ({ page }) => {
   await c.focus();
   await page.keyboard.press("ArrowRight");
   expect((await middleOf(c))[0] - before[0]).toBeCloseTo(10, 0);
+});
+
+test("Learn: a corner placed by eye stops matching when the page moves B", async ({ page }) => {
+  const seen = watch(page);
+  await open(page, "eye");
+  // Somewhere that's plainly wrong first.
+  const [a, b] = [await middleOf(spot(page, "Point A")), await middleOf(spot(page, "Point B"))];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const third: XY = [a[0] + dx / 2 + dy * 0.866, a[1] + dy / 2 - dx * 0.866];
+  await page.mouse.click(third[0] + 50, third[1] + 30);
+  await expect(page.getByText(/still sticks out/)).toBeVisible();
+  await expect(page.getByRole("button", { name: S.eye.done })).toBeDisabled();
+  await dragTo(page, spot(page, /by eye/), [third[0] + 2, third[1] + 1]);
+  await snap(page, "L1a");
+  await press(page, S.eye.done);
+  await expect(page.getByText(S.eye.broke)).toBeVisible();
+  await expectEqual(page, false);
+  await snap(page, "L1b");
+  await answer(page, EYE_WALK);
+  await finished(page);
+  await press(page, S.eye.again);
+  await expect(page.getByText(S.eye.place)).toBeVisible();
+  expect(seen.errors).toEqual([]);
+});
+
+test("Learn: hints come one at a time, and the lesson after the triangle", async ({ page }) => {
+  await open(page, "circles");
+  for (const [i, hint] of S.circles.hints.entries()) {
+    await expect(page.getByText(hint)).toHaveCount(0);
+    await press(page, i ? S.moreHint : S.hint);
+    await expect(page.getByText(hint)).toBeVisible();
+  }
+  for (const [p, q] of ["AB", "BA"]) {
+    await clickAt(page, spot(page, `Point ${p}`));
+    await clickAt(page, spot(page, `Point ${q}`));
+    await press(page, WHOLE);
+  }
+  await press(page, S.circles.done);
+  await clickAt(page, spot(page, /cross$/).first());
+  await expect(page.getByText(S.circles.lesson)).toBeVisible();
+  await snap(page, "L2");
+  await finished(page);
+});
+
+test("Learn: why it works, and how narrow is too narrow", async ({ page }) => {
+  await open(page, "why");
+  await answer(page, WHY_WALK, async (i) => {
+    await expect(page.locator(".ruler-same")).toHaveCount([2, 2, 3, 0][i]);
+    await snap(page, `L3${"abcd"[i]}`);
+  });
+  await expect(page.getByText(S.why.lesson)).toBeVisible();
+  await press(page, S.next);
+
+  const both = page.getByRole("slider", { name: S.width.both });
+  await expect(page.locator(".nna-how")).toHaveText(S.width.twice);
+  await both.fill("40");
+  await expect(page.locator(".nna-how")).toHaveText(S.width.touch);
+  await snap(page, "L4a");
+  await both.press("ArrowLeft");
+  await expect(page.locator(".nna-how")).toHaveText(S.width.apart);
+  await answer(page, WIDTH_WALK, async (i) => {
+    if (i !== 2) return;
+    await page.getByRole("slider", { name: S.width.a }).fill("90");
+    await page.getByRole("slider", { name: S.width.b }).fill("8");
+    await expect(page.locator(".nna-how")).toHaveText(S.width.within);
+    await page.getByRole("slider", { name: S.width.b }).fill("50");
+    await expect(page.locator(".nna-how")).toHaveText(S.width.twice);
+    await snap(page, "L4b");
+  });
+  await expect(page.getByText(S.width.lesson)).toBeVisible();
+  await finished(page);
+});
+
+test("Learn: the middle of a segment, and why", async ({ page }) => {
+  await open(page, "half");
+  await press(page, "Line");
+  await dragTo(page, spot(page, /cross$/).first(), spot(page, /cross$/).last());
+  await press(page, S.half.done);
+  await clickAt(page, spot(page, /segment AB and line|line .* and segment AB|segment AB.*cross/).first());
+  await expect(page.getByText(S.half.right)).toBeVisible();
+  await press(page, S.reasonWords.why);
+  await snap(page, "L5a");
+  for (let i = 1; i < S.half.steps.length; i++) await press(page, S.reasonWords.more);
+  await expect(page.locator(".ruler-square")).toBeVisible();
+  await drag(page, spot(page, "Point B"), [-40, -50]);
+  await expect(page.getByText(S.half.right)).toBeVisible();
+  await snap(page, "L5b");
+  await answer(page, HALF_WALK);
+  await finished(page);
+});
+
+test("Learn: six steps around a circle", async ({ page }) => {
+  await open(page, "walk");
+  await press(page, "7");
+  for (let i = 0; i < 6; i++) {
+    await press(page, S.walk.step);
+    if (i === 2) {
+      await snap(page, "L6a");
+      await drag(page, spot(page, "Point B"), [-30, -60]);
+    }
+  }
+  await expect(page.getByText(S.walk.there)).toBeVisible();
+  await expect(page.getByRole("button", { name: S.walk.step })).toHaveCount(0);
+  await press(page, S.walk.all);
+  await snap(page, "L6b");
+  await press(page, S.walk.other);
+  await expect(page.getByText(S.walk.otherSays)).toBeVisible();
+  await press(page, S.reasonWords.why);
+  await press(page, S.reasonWords.more);
+  await press(page, S.reasonWords.more);
+  await expect(page.locator(".ruler-outline")).toHaveCount(6);
+  await snap(page, "L6c");
+  await finished(page);
+  await press(page, S.walk.again);
+  await expect(page.getByText(S.walk.kept)).toBeVisible();
+});
+
+test("Learn: half an angle, then the names", async ({ page }) => {
+  await open(page, "angle");
+  await clickAt(page, spot(page, "Point A"));
+  await clickAt(page, spot(page, "Point B"));
+  await press(page, WHOLE);
+  const other = spot(page, /line AC and the circle around A cross/);
+  // Carry the same width to each side.
+  await dragTo(page, spot(page, "Point A"), spot(page, "Point B"));
+  await press(page, WHOLE);
+  await dragTo(page, spot(page, "Point B"), other);
+  await press(page, WHOLE);
+  await expect(steps(page).last()).toHaveText("Circle around D, as wide as A to B");
+  await press(page, "Line");
+  await dragTo(page, spot(page, "Point A"), spot(page, /around B and the circle around D cross/).last());
+  await press(page, S.angle.done);
+  await clickAt(page, spot(page, "Point E"));
+  await expect(page.getByText(S.angle.right)).toBeVisible();
+  await drag(page, spot(page, "Point C"), [30, -30]);
+  await expect(page.getByText(S.angle.right)).toBeVisible();
+  for (const say of [S.reasonWords.why, S.reasonWords.more, S.reasonWords.more]) await press(page, say);
+  await snap(page, "L7");
+  await press(page, S.next);
+  await expect(page.getByText("Perpendicular bisector", { exact: true })).toBeVisible();
+  await snap(page, "L8");
 });
 
 test.describe("on a phone", () => {
@@ -311,9 +479,9 @@ test.describe("on a phone", () => {
     );
     expect(small).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-    await page.getByRole("button", { name: S.done }).tap();
+    await page.getByRole("button", { name: S.circles.done }).tap();
     await tapAt(page, spot(page, /cross$/).first(), [5, -6]);
-    await expect(page.getByText(S.right)).toBeVisible();
+    await expect(page.getByText(S.circles.right)).toBeVisible();
     await snap(page, "m3");
     expect(seen.errors).toEqual([]);
   });
@@ -341,5 +509,33 @@ test.describe("on a phone", () => {
     await expect(ask).toBeHidden();
     await tapAt(page, spot(page, "Point A"));
     await expect(steps(page).last()).toHaveText("Line through C and A");
+  });
+
+  test("Learn: every part fits, with nothing too small to tap", async ({ page }) => {
+    const seen = watch(page);
+    await open(page, "eye");
+    for (const [i, part] of PARTS.entries()) {
+      if (part === "eye") {
+        const [a, b] = [await middleOf(spot(page, "Point A")), await middleOf(spot(page, "Point B"))];
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        await page.touchscreen.tap(a[0] + dx / 2 + dy * 0.866, a[1] + dy / 2 - dx * 0.866);
+      }
+      if (part === "walk") {
+        await page.getByRole("button", { name: "6", exact: true }).tap();
+        for (let n = 0; n < 6; n++) await page.getByRole("button", { name: S.walk.step }).tap();
+      }
+      await snap(page, `P${i + 1}`);
+      const small = await page.locator(".nna-root :is(button, input):not(.ruler-place)").evaluateAll((all) =>
+        all
+          .map((el) => ({ name: el.textContent || el.ariaLabel, box: el.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 43.9 || box.height < 43.9)
+          .map(({ name }) => name),
+      );
+      expect(small, part).toEqual([]);
+      const wide = await page.locator(".nna-root").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(wide, part).toBeLessThanOrEqual(0);
+      if (part !== "names") await page.getByRole("button", { name: /^(Next|Skip)$/ }).tap();
+    }
+    expect(seen.errors).toEqual([]);
   });
 });

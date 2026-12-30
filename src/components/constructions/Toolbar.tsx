@@ -18,12 +18,18 @@ const TOOLS: { id: Tool; name: string; icon: ReactNode }[] = [
   { id: "move", name: "Move", icon: <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /> },
 ];
 
+interface ToolbarProps {
+  construction: Construction;
+  disabled?: boolean;
+  /** Only these, or all of them. */
+  tools?: readonly Tool[];
+}
 /** The tools, and undo, redo and start over. */
-export function Toolbar({ construction: c, disabled = false }: { construction: Construction; disabled?: boolean }) {
+export function Toolbar({ construction: c, disabled = false, tools }: ToolbarProps) {
   return (
     <div className="ruler-bar">
       <div className="ruler-tools" role="group" aria-label="Tools">
-        {TOOLS.map(({ id, name, icon }) => (
+        {TOOLS.filter(({ id }) => !tools || tools.includes(id)).map(({ id, name, icon }) => (
           <button key={id} type="button" disabled={disabled} aria-pressed={c.tool === id} onClick={() => c.setTool(id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {icon}

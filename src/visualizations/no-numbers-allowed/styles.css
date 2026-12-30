@@ -2,7 +2,24 @@
 .nna-root {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden auto;
+}
+.nna-part {
+  flex: 1 0 auto;
+}
+.nna-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-root .dim {
+  color: var(--fg-dim);
+}
+.nna-root button[aria-pressed="true"]:not(.right, .wrong, .ruler-spot) {
+  border-color: var(--cyan);
+  background: var(--blue-fill);
+  box-shadow: inset 0 0 0 1px var(--cyan);
 }
 .nna-root button {
   min-width: 44px;
@@ -25,10 +42,16 @@
   flex-direction: column;
   gap: 8px;
 }
+/* The board stays in view beside a long reason. */
+.stage:not(.tall) .nna-board {
+  position: sticky;
+  top: 10px;
+}
 .nna-side {
   display: flex;
   flex: 0 1 27em;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.75em;
   min-width: 0;
   padding-top: 0.4em;
@@ -48,6 +71,7 @@
 }
 .nna-sides {
   display: grid;
+  width: 100%;
   gap: 6px;
   margin: 0;
 }
@@ -82,7 +106,101 @@
   order: 1;
 }
 
-.nna-tick {
-  color: var(--green);
-  font-weight: 700;
+.nna-lesson {
+  color: var(--yellow);
+  font-size: 1.1em;
+  font-weight: 550;
+}
+.nna-hints {
+  display: grid;
+  gap: 0.5em;
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.45;
+}
+.nna-hints:empty {
+  display: none;
+}
+.nna-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+
+/* ---- how narrow ---- */
+.nna-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 0.6em;
+  width: 100%;
+}
+.nna-slider span {
+  grid-column: 1 / -1;
+}
+.nna-slider input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+}
+.nna-ends {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 0.8em;
+  width: 100%;
+  margin: 0;
+}
+.nna-ends div {
+  display: flex;
+}
+.nna-ends i {
+  height: 10px;
+  border: 1px solid var(--bg);
+  border-radius: 5px;
+  background: var(--cyan);
+}
+.nna-ends .whole {
+  background: var(--fg);
+}
+.nna-how {
+  color: var(--butter);
+}
+
+.nna-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  max-width: 48em;
+  margin: 0 auto;
+  padding: 14px;
+}
+.nna-names h2 {
+  margin: 0;
+}
+.nna-names dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  gap: 0.9em 2em;
+  margin: 0;
+}
+.nna-names dt {
+  color: var(--cyan);
+  font-weight: 650;
+}
+.nna-names dd {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-names ul {
+  margin: 0.2em 0 0;
+  padding-left: 1.2em;
+  color: var(--fg-dim);
 }

@@ -55,6 +55,17 @@
   stroke-width: 3.5;
   stroke-linejoin: round;
 }
+.ruler-same line {
+  stroke: var(--butter);
+  stroke-width: 5;
+}
+.ruler-same line + line {
+  stroke-width: 3;
+}
+.ruler-square {
+  stroke: var(--butter);
+  stroke-width: 2.5;
+}
 .ruler-point text,
 .ruler-number text {
   fill: var(--fg);

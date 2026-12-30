@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import {
   covers,
   gap,
@@ -29,6 +29,8 @@ interface Props {
   /** The student is pointing to a finished point, instead of using a tool. */
   onPick?: (id: number) => void;
   outline?: readonly number[];
+  /** Anything else to draw, over the figure. */
+  extra?: (lens: Lens) => ReactNode;
 }
 
 /** How near a tap must be, in pixels, and how much nearer than the next one to be sure which was meant. */
@@ -68,7 +70,15 @@ const distance = (a: XY, b: XY) => gap(a, b);
  * as the pencil reaches them. Lines are dragged from one point to another. Every tool also works by choosing points in
  * turn: a tap takes the nearest point or crossing, and asks when two are close. With a keyboard, Tab reaches the board, the arrow keys go from point to point, and Enter chooses.
  */
-export function ConstructionBoard({ construction: c, size: [width, height], reach, label, onPick, outline }: Props) {
+export function ConstructionBoard({
+  construction: c,
+  size: [width, height],
+  reach,
+  label,
+  onPick,
+  outline,
+  extra,
+}: Props) {
   const { start, steps, figure, tool } = c;
   const lens: Lens = { width, height, unit: Math.min(width, height) / (2 * reach), middle: [0, 0] };
   const surface = useRef<HTMLDivElement>(null);
@@ -406,6 +416,7 @@ export function ConstructionBoard({ construction: c, size: [width, height], reac
             byHand={byHand}
             outline={outline}
           />
+          {extra?.(lens)}
           {drawn &&
             set &&
             (drawn[1] - drawn[0] >= 1 ? (

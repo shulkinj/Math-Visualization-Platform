@@ -19,13 +19,22 @@ interface Moment {
   steps: readonly Step[];
 }
 
+interface Already {
+  /** Steps done before the student begins. */
+  steps?: readonly Step[];
+  /** The tool in hand at first. */
+  tool?: Tool;
+}
+
 /** A construction being made: its steps, with undo and redo, the tool in hand, and how the compass is set. */
-export function useConstruction(first: Start) {
+export function useConstruction(first: Start, already: Already = {}) {
+  /** What's there to begin with, which starting over goes back to. */
+  const [begun] = useState(() => already.steps ?? []);
   const [history, setHistory] = useState<{ list: Moment[]; at: number }>({
-    list: [{ start: first, steps: [] }],
+    list: [{ start: first, steps: begun }],
     at: 0,
   });
-  const [tool, setToolOnly] = useState<Tool>("compass");
+  const [tool, setToolOnly] = useState<Tool>(already.tool ?? "compass");
   const [compass, setCompass] = useState(CLOSED);
   /** The first of two points, while the second is being chosen. */
   const [chosen, setChosen] = useState<number | null>(null);
@@ -111,9 +120,9 @@ export function useConstruction(first: Start) {
     redo: history.at < history.list.length - 1 ? () => go(history.at + 1) : null,
     /** Back to the figure given. It can be undone. */
     clear:
-      steps.length > 0 || start !== first
+      steps !== begun || start !== first
         ? () => {
-            put({ start: first, steps: [] });
+            put({ start: first, steps: begun });
             setChosen(null);
             setCompass(CLOSED);
           }
