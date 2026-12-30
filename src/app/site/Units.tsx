@@ -107,7 +107,7 @@ function SmallLink({ to, m }: { to: string; m: VisualizationMeta }) {
   const picture = getThumbnail(m.id);
   return (
     <Link className="unit-link" to={to} onMouseEnter={replay} onFocus={replay}>
-      <span className="unit-picture">{picture && <Thumbnail thumbnail={picture} replay={plays} />}</span>
+      <span className="unit-picture">{picture && <Thumbnail thumbnail={picture} replay={plays} small />}</span>
       {m.title}
     </Link>
   );
