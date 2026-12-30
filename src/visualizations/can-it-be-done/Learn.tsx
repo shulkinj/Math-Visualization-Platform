@@ -134,7 +134,7 @@ export function ColorPart({ onDone }: PartProps) {
   return (
     <>
       <div className="cbd-stack">
-        <DominoBoard board={board} dominoes={dominoes} onChange={setDominoes} colors room={0.42} />
+        <DominoBoard board={board} dominoes={dominoes} onChange={setDominoes} colors room={0.36} />
         <table className="cbd-table">
           <thead>
             <tr>
@@ -315,7 +315,7 @@ export function HandsPart({ onDone }: PartProps) {
   return (
     <>
       <div className="cbd-stack">
-        <Links names={five} wants={wants} pairs={pairs} onPair={join} many={many} label={W.ask} />
+        <Links names={five} wants={wants} pairs={pairs} onPair={join} many={many} label={W.ask} room={0.66} />
         <p role="status" className="cbd-under">
           {done ? W.did : `${said} ${W.total(total(has))}`}
         </p>

@@ -338,6 +338,7 @@
 }
 .stage.tall .cbd-color output {
   min-width: 0;
+  width: 3.6em;
   font-size: 0.85em;
 }
 
@@ -353,11 +354,9 @@
   font-size: 1.2em;
   font-weight: 600;
 }
-.cbd-step {
-  display: grid;
-  gap: 0.1em;
-}
 .cbd-step small {
+  display: block;
+  margin-top: 0.1em;
   color: var(--fg-dim);
   font-size: 0.88em;
 }

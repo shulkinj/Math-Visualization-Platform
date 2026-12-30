@@ -14,10 +14,22 @@ interface Props {
   disabled?: boolean;
   /** Smaller, to go beside an argument. */
   small?: boolean;
+  /** How tall it may be beside the words, as a share of the stage. */
+  room?: number;
 }
 
 /** People in a circle, each with the number they need. Click two to join them, or drag from one to the other. */
-export function Links({ names, wants, pairs, onPair, label, many, disabled = false, small = false }: Props) {
+export function Links({
+  names,
+  wants,
+  pairs,
+  onPair,
+  label,
+  many,
+  disabled = false,
+  small = false,
+  room = 0.84,
+}: Props) {
   const stage = useStageSize();
   const box = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -30,7 +42,7 @@ export function Links({ names, wants, pairs, onPair, label, many, disabled = fal
     ? Math.min(300, stage.tall ? stage.height * 0.34 : stage.height * 0.46, stage.width - 40)
     : Math.max(
         290,
-        Math.min(stage.tall ? stage.width - 24 : stage.width * 0.48, stage.height * (stage.tall ? 0.48 : 0.84), 560),
+        Math.min(stage.tall ? stage.width - 24 : stage.width * 0.48, stage.height * (stage.tall ? 0.48 : room), 560),
       );
   const bubble = small ? 60 : 78;
   const r = (size - bubble) / 2;

@@ -200,7 +200,7 @@ function pairsArgument({ story, wants }: PairsPuzzle, { arg, said }: Telling): A
         "no",
         "tried",
         "I tried ten ways, and none of them worked.",
-        "There are more than ten ways. Maybe one of the others works.",
+        "There are more than ten ways, and ten tries don't rule out the rest.",
       ),
       ...(n % 2
         ? [
@@ -292,7 +292,7 @@ function grabArgument({ story, counts, goal }: GrabPuzzle, { arg, said }: Tellin
       "next",
       "tried",
       `I took ${most + 1} ten times, and it worked every time.`,
-      "Ten grabs can't show it for every grab. The next one could be unluckier.",
+      "Ten grabs can't show it for every grab. An unluckier one might not have come up.",
     ),
     swap(
       "next",
@@ -305,7 +305,7 @@ function grabArgument({ story, counts, goal }: GrabPuzzle, { arg, said }: Tellin
     swap(
       "next",
       "unfit",
-      `There are ${total(counts)} ${w.many} in ${w.place}, which is enough.`,
+      `There are ${total(counts)} ${w.many} in ${w.place}, so you can take ${most + 1}.`,
       `There are, but that doesn't say what color the ${most + 1} you take will be.`,
     ),
   ];
@@ -372,7 +372,7 @@ function grabArgument({ story, counts, goal }: GrabPuzzle, { arg, said }: Tellin
       {
         id: "most",
         says: `Without ${want}, the most you can have is ${listColors(grab)}.`,
-        because: `One more of any color would make ${k}${short >= 0 ? ", or there isn't one more" : ""}.`,
+        because: `${short >= 0 ? `For every color, one more would make ${k}, or there are none left.` : `One more of any color would make ${k}.`}`,
         needs: [],
       },
       { id: "add", says: `That's ${most} ${w.many}.`, because: `${grab.join(" + ")} = ${most}.`, needs: ["most"] },
@@ -536,7 +536,7 @@ function boardArgument(board: BoardPuzzle, { arg, said }: Telling): Argument {
         "no",
         "tried",
         "I tried ten ways, and squares were left over every time.",
-        "There are more than ten ways. Maybe one of the others works.",
+        "There are more than ten ways, and ten tries don't rule out the rest.",
       ),
       swap(
         "no",

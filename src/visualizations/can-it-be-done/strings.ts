@@ -242,7 +242,7 @@ export const S = {
       "Equal colors only mean that this reason doesn't rule it out. To show it can be done, you need a way to do it.",
     steps: [
       "This loop goes through every square of the board, and its colors take turns.",
-      "Your cuts break the loop into pieces. Each piece has one light and one dark square at its two ends, so it has an even number of squares.",
+      "Your cuts leave the loop in one or two pieces. Each piece has one light and one dark square at its two ends, so it has an even number of squares.",
       "So you can put dominoes along each piece, with nothing left over.",
     ],
     lesson: "That works for any two squares of different colors. One reason covers every choice.",
@@ -302,8 +302,8 @@ export const S = {
     make: "New problem",
     level: "Level",
     backToTour: "Back to the tour",
-    broken: "This link's problem can't be read. Part of the link may be missing.",
-    locked: "This link's problem can't be read. Ask your teacher for a new link.",
+    broken: "This link's problem can't be used. Make a new one, or go back to the tour.",
+    locked: "This link's problem can't be used.",
     right: "Correct!",
     wrong: "Not yet.",
   },
@@ -338,6 +338,10 @@ export const S = {
     grabWhy: (grab: string, n: number, want: string) =>
       `The unluckiest grab is ${grab}: ${n} in all. The next one must give you ${want}.`,
     classmate: "A classmate says:",
+    givenPairs: (n: number, all: string) => `${n} ${all}, each with a number.`,
+    givenGrab: (place: string, list: string) => `${place[0].toUpperCase()}${place.slice(1)} has ${list}.`,
+    givenBoard: (rows: number, cols: number, cut: number) =>
+      `A ${rows} by ${cols} board with ${cut} ${cut === 1 ? "square" : "squares"} cut away.`,
     hints: {
       pairs: [
         "What does each one you draw add to the total?",

@@ -76,7 +76,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 - [x] Are You Sure? _(live)_
 - [ ] The second one
-- [ ] Can It Be Done?
+- [x] Can It Be Done?, levels 1 to 3. Still to come: cups to flip, and a mix that ends with taking stones
 
 **The rest:**
 

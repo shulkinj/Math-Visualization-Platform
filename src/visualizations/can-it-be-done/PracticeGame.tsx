@@ -300,6 +300,13 @@ function Unlucky({ practice }: { practice: Practice<GrabPuzzle> }) {
   );
 }
 
+/** What the classmate starts from. */
+function givenIn(about: Puzzle): string {
+  if (about.kind === "board") return W.givenBoard(about.rows, about.cols, about.cut.length);
+  if (about.kind === "grab") return W.givenGrab(GRAB_STORIES[about.story].place, listColors(about.counts));
+  return W.givenPairs(about.wants.length, PAIR_STORIES[about.story].all);
+}
+
 /** What a classmate's argument is about, with everything needed to judge it. */
 function Picture({ about }: { about: Puzzle }) {
   if (about.kind === "board") return <DominoBoard board={about} dominoes={[]} colors room={0.24} />;
@@ -332,7 +339,7 @@ function Review({ practice }: { practice: Practice<ReviewProblem> }) {
     <div className="pz-spot spot-beside cbd-spot">
       <SpotSteps
         over={over}
-        start={claim}
+        start={givenIn(problem.about)}
         steps={problem.lines.map((id) => {
           const line = lines.find((l) => id === l.id || id.startsWith(`${l.id}.`))!;
           const flaw = flaws.find((f) => f.id === id);

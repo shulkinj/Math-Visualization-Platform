@@ -132,7 +132,8 @@ function makeGrab(rand: () => number, goal: Goal): GrabPuzzle | null {
 }
 
 function grabFits({ counts, goal }: GrabPuzzle): boolean {
-  if (counts.length < 3 || counts.length > COLORS.length || total(counts) > MOST_LEFT || total(counts) < 8) return false;
+  if (counts.length < 3 || counts.length > COLORS.length || total(counts) > MOST_LEFT || total(counts) < 8)
+    return false;
   if (!meets(goal, counts)) return false;
   const top = Math.max(...counts);
   // Two colors tied for the most would make two unluckiest grabs.
@@ -188,9 +189,10 @@ function waysWrong(puzzle: Puzzle): Telltale[] {
     const most = total(unluckiest(counts, goal));
     if ("alike" in goal) {
       usual("few");
-      for (const by of [-1, 1]) add("sure", [most + by]);
+      // Nobody can take more than there are.
+      for (const by of [-1, 1]) if (most + by < total(counts)) add("sure", [most + by]);
       const full = counts.length * (goal.alike - 1);
-      if (full !== most) add("sure", [full], "most.limit");
+      if (full !== most && full < total(counts)) add("sure", [full], "most.limit");
     } else {
       const second = [...counts].sort((a, b) => b - a)[1];
       add("sure", [second], "add.low");
@@ -440,9 +442,7 @@ export default definePractice<DoneProblem, DoneResponse>({
       return drawDistinct(count, (i) => {
         // Some mistakes only fit puzzles that work, or ones that don't, so any puzzle can come up.
         const puzzle =
-          level === 2
-            ? makeGrab(rand, pick(rand, GOALS))
-            : (level === 1 ? makePairs : makeBoard)(rand, rand() < 0.5);
+          level === 2 ? makeGrab(rand, pick(rand, GOALS)) : (level === 1 ? makePairs : makeBoard)(rand, rand() < 0.5);
         return puzzle && makeReview(rand, puzzle, kinds[i]);
       });
     }

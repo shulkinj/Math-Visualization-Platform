@@ -166,6 +166,8 @@ These cover every activity with a `practice.ts`, including new ones.
 - In Crossed Facts, the numbers to choose from include the right ones, so a student could try them instead of working out the third number. Look at the first answers. No puzzle uses numbers where one is double another, such as 2, 4 and 6: 4 − 2 = 2 would be true too, without being one of the four facts.
 - In Are You Sure?, level 1 works out "always" and "never" from the numbers it offers, which always include one that breaks the claim if there is one. A student who tries all eight can be sure of the verdict, but still has to choose the reason.
 - Its levels 2 to 5 have seven proofs each. A second set of six has mostly the same ones, with other numbers, letters, figures, card orders or mistakes, so students could start to remember them.
+- In Can It Be Done?, half the puzzles at levels 1 and 3 can't be done, so "it can't be done" can be a lucky guess. Choosing the reason shows more. The color or the total is always what stops it: a puzzle that fails for another reason is never used, because students couldn't be expected to find it.
+- Its level 2 offers six numbers. The unluckiest grab, sent with the number, shows whether it was a guess.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next
