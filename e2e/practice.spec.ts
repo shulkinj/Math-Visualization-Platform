@@ -16,7 +16,7 @@ import { claimOf, show, verdictFrom } from "../src/visualizations/are-you-sure/c
 import facts from "../src/visualizations/crossed-facts/practice";
 import { WALK as FACTS_WALK } from "../src/visualizations/crossed-facts/strings";
 import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
-import { explore, writePuzzle } from "../src/visualizations/knight-errands/logic";
+import { explore, isMove, writePuzzle } from "../src/visualizations/knight-errands/logic";
 import errands from "../src/visualizations/knight-errands/practice";
 import { WALK } from "../src/visualizations/knight-errands/strings";
 import { lastGroup, solve, writePuzzle as writeSums } from "../src/visualizations/odd-sum-out/logic";
@@ -422,7 +422,7 @@ const land = async (page: Page, size: number, squares: readonly number[]) => {
     await page.getByRole("button", { name: `row ${Math.floor(s / size) + 1}, column ${(s % size) + 1},` }).click();
 };
 
-test("Knight Errands marks nothing until the route is sent, then shows the step that isn't a knight's move", async ({
+test("Knight Errands refuses a step that isn't a knight's move, and marks nothing until the route is sent", async ({
   page,
 }) => {
   const [puzzle] = errands.generate({ seed: 1, level: 3, count: 1 });
@@ -430,15 +430,23 @@ test("Knight Errands marks nothing until the route is sent, then shows the step 
   await open(page, "knight-errands", 3, 1);
   const send = page.getByRole("button", { name: "Check my route" });
   await expect(send).toBeDisabled();
-  await land(page, puzzle.size, [route[1]]); // the color of the start, so never a knight's move from it
+  const refusal = page.getByText("The knight can't get there in one move.");
+  // Every circle that isn't a knight's move away, from the start and then from the first circle.
+  for (const from of [puzzle.knight, route[0]]) {
+    const far = puzzle.circles.filter((c) => c !== from && !isMove(puzzle.size, from, c));
+    for (const c of far) {
+      await land(page, puzzle.size, [c]);
+      await expect(refusal).toBeVisible();
+      await expect(page.locator(".kn-spot.on")).toHaveCount(from === puzzle.knight ? 0 : 1);
+    }
+    if (from === puzzle.knight) {
+      await expect(send).toBeDisabled();
+      await land(page, puzzle.size, [route[0]]);
+      await expect(refusal).toHaveCount(0);
+    }
+  }
+  await land(page, puzzle.size, route.slice(1, 5));
   await expect(verdict(page)).toBeEmpty();
-  await expect(page.locator(".kn-spot.wrong")).toHaveCount(0);
-  await send.click();
-  await expect(verdict(page)).toHaveText(/^Not yet\. One of those steps isn't a knight's move/);
-  await expect(page.locator(".kn-spot.wrong")).toHaveAccessibleName(/Number 1.*not a knight's move/);
-  await page.getByRole("button", { name: "Undo" }).click();
-  await land(page, puzzle.size, route.slice(0, 5));
-  await expect(page.locator(".kn-spot.wrong")).toHaveCount(0);
   await land(page, puzzle.size, [route[2]]); // back to number 3
   await expect(page.getByText("3 of 8 circles.")).toBeVisible();
   await send.click();
@@ -446,7 +454,7 @@ test("Knight Errands marks nothing until the route is sent, then shows the step 
   await land(page, puzzle.size, route.slice(3));
   await send.click();
   await expect(verdict(page)).toHaveText("Correct!");
-  await teacherSees(page, /Step 1 isn't a knight's move/, /Numbered 3 of 8 circles/, /Right.*8 of 8 circles/);
+  await teacherSees(page, /Numbered 3 of 8 circles/, /Right.*8 of 8 circles/);
 });
 
 test("Knight Errands takes “It can't be done” when that's true, and says why", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { badStep, colOf, explore, rowOf, type Errands } from "./logic";
+import { colOf, explore, rowOf, type Errands } from "./logic";
 
 export interface Hint {
   text: string;
@@ -12,11 +12,8 @@ export interface Hint {
 export function hintsFor(puzzle: Errands, path: readonly number[]): Hint[] {
   const { size, circles, last, maybe } = puzzle;
   const hints: Hint[] = [];
-  const bad = badStep(puzzle, path);
-  if (bad >= 0)
-    hints.push({ text: `Look at the step to ${bad + 1}. Is it two squares one way, then one to the side?` });
-  const route = bad < 0 && !maybe ? explore(puzzle, path).routes[0] : undefined;
-  if (bad < 0 && !maybe && !route) {
+  const route = !maybe ? explore(puzzle, path).routes[0] : undefined;
+  if (!maybe && !route) {
     let back = path.length - 1;
     while (back > 0 && explore(puzzle, path.slice(0, back)).routes.length === 0) back--;
     hints.push({

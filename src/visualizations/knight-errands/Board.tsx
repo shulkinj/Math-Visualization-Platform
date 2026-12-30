@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { useSquares } from "../../components/puzzles";
 import { useStageSize } from "../../components/Stage";
 import { smooth } from "../../core/animation";
-import { badStep, colOf, colorOf, DARK, linesIn, rowOf, type Errands } from "./logic";
+import { colOf, colorOf, DARK, linesIn, rowOf, type Errands } from "./logic";
 import { S } from "./strings";
 
 const KNIGHT =
@@ -16,7 +16,7 @@ export function Board({
   lines = false,
   lit = [],
   refused,
-  marked = null,
+  right = false,
   disabled = false,
 }: {
   puzzle: Errands;
@@ -28,8 +28,8 @@ export function Board({
   lit?: readonly number[];
   /** Shakes a square that can't be used. Change `n` to shake it again. */
   refused?: { square: number; n: number } | null;
-  /** Whether the route has been marked, and how. A step that isn't a knight's move then shows. */
-  marked?: "right" | "wrong" | null;
+  /** The route has been marked right. */
+  right?: boolean;
   disabled?: boolean;
 }) {
   const { size, knight, circles, last } = puzzle;
@@ -42,27 +42,19 @@ export function Board({
   const { squareProps } = useSquares({ cols: size, count: size * size, skip: (s) => !usable(s) });
 
   const at = path.at(-1) ?? knight;
-  const bad = marked === "wrong" ? badStep(puzzle, path) : -1;
   const [x, y] = [(s: number) => colOf(size, s) + 0.5, (s: number) => rowOf(size, s) + 0.5];
   const share = (n: number) => `${(n / size) * 100}%`;
 
   const step = (i: number) => {
     const from = i === 0 ? knight : path[i - 1];
     return (
-      <line
-        key={`${from}-${path[i]}`}
-        className={`kn-step${i === bad ? " wrong" : ""}`}
-        x1={x(from)}
-        y1={y(from)}
-        x2={x(path[i])}
-        y2={y(path[i])}
-      />
+      <line key={`${from}-${path[i]}`} className="kn-step" x1={x(from)} y1={y(from)} x2={x(path[i])} y2={y(path[i])} />
     );
   };
 
   return (
     <div
-      className={`kn-board${marked === "right" ? " right" : ""}`}
+      className={`kn-board${right ? " right" : ""}`}
       role="group"
       aria-label={S.board(size)}
       style={{ width: side, height: side, fontSize: side / size, gridTemplateColumns: `repeat(${size}, 1fr)` }}
@@ -71,15 +63,14 @@ export function Board({
         const color = colorOf(size, s) === DARK ? "dark" : "light";
         if (!usable(s)) return <div key={s} className={`kn-square ${color}`} />;
         const number = path.indexOf(s) + 1;
-        const wrong = bad >= 0 && number === bad + 1;
         const shaking = refused?.square === s;
         return (
           <div key={s} className={`kn-square ${color}`}>
             <button
               type="button"
               {...squareProps(s)}
-              className={`kn-spot${s === knight ? " start" : ""}${number ? " on" : ""}${wrong ? " wrong" : ""}${lit.includes(s) ? " lit" : ""}${s === last ? " last" : ""}`}
-              aria-label={S.square(puzzle, s, number, s === at) + (wrong ? ", not a knight's move" : "")}
+              className={`kn-spot${s === knight ? " start" : ""}${number ? " on" : ""}${lit.includes(s) ? " lit" : ""}${s === last ? " last" : ""}`}
+              aria-label={S.square(puzzle, s, number, s === at)}
               aria-disabled={disabled}
               onClick={() => !disabled && onClick(s)}
             >
@@ -108,9 +99,7 @@ export function Board({
           linesIn(puzzle).map(([a, b]) => (
             <line key={`${a}-${b}`} className="kn-line" x1={x(a)} y1={y(a)} x2={x(b)} y2={y(b)} />
           ))}
-        {path.map((_, i) => i !== bad && step(i))}
-        {/* On top, in case another step runs along it. */}
-        {bad >= 0 && step(bad)}
+        {path.map((_, i) => step(i))}
       </svg>
 
       {/* On a circle it moves into the corner, so the number shows. */}

@@ -141,13 +141,7 @@
   outline: 2px solid var(--fg);
   outline-offset: 3px;
 }
-.kn-spot.wrong .kn-ring {
-  border-color: var(--red);
-  background: var(--bg);
-  color: var(--red);
-}
-/* A cross as well as a color. */
-.kn-spot.wrong::after,
+/* A tick as well as a color. */
 .kn-board.right .kn-spot.on::after {
   content: "";
   position: absolute;
@@ -155,12 +149,8 @@
   bottom: 0.05em;
   width: 0.26em;
   height: 0.26em;
-  background: var(--red);
-  mask: var(--i-cross) center / contain no-repeat;
-}
-.kn-board.right .kn-spot.on::after {
   background: var(--green);
-  mask-image: var(--i-tick);
+  mask: var(--i-tick) center / contain no-repeat;
 }
 .kn-board.right .kn-spot.on .kn-ring {
   border-color: var(--green);
@@ -199,10 +189,6 @@
 }
 .kn-board.right .kn-step {
   stroke: var(--green);
-}
-.kn-step.wrong {
-  stroke: var(--red);
-  stroke-dasharray: 0.12 0.14;
 }
 .kn-knight {
   position: absolute;
