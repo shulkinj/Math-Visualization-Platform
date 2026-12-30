@@ -1,0 +1,414 @@
+import { pick, shuffle, streamFor } from "../../core/math/random";
+import { definePractice, drawDistinct, evenMix, type Checked, type SkillId } from "../../core/practice";
+import { firstLoose, isWhole, someOrder, wrongPlaces } from "../../core/proofs";
+import {
+  checkSpotted,
+  parseSpotted,
+  SPOT_MISTAKES,
+  threeReasons,
+  wholeNumbers,
+  type Spotted,
+} from "../../core/puzzles";
+import { faults, readLines, truthOf, type ArgueLine } from "./argue";
+import { claimOf, CLAIMS, show, VERDICTS, verdictFrom, type Claim } from "./claims";
+import { DOT_PROOFS, dotProofOf } from "./dotProofs";
+import { ARGUABLE, CLAIM_FLAWS, DOT_FLAWS, FLAWS, type FlawKind } from "./flaws";
+
+export type Mode = "build" | "spot";
+
+/** Ways to back up "always" or "never". Only "proof" does. */
+export const BACKINGS = ["proof", "examples", "claim", "unfit"] as const;
+export type Backing = (typeof BACKINGS)[number];
+
+/** Decide whether a claim is always, sometimes or never true, and back it up. */
+export interface JudgeProblem {
+  kind: "judge";
+  claim: string;
+  /** Numbers to choose from, smallest first. */
+  numbers: number[];
+  /** The reasons, in the order they're shown. */
+  backings: Backing[];
+}
+/** Put a proof's steps in order. */
+export interface OrderProblem {
+  kind: "order";
+  proof: string;
+  /** The numbers its pictures show. */
+  numbers: number[];
+  /** Its steps, in the order they're shown. */
+  cards: string[];
+}
+/** Find the bad line in a classmate's argument about a claim. */
+export interface ArgueProblem {
+  kind: "argue";
+  claim: string;
+  lines: ArgueLine[];
+  reasons: FlawKind[];
+}
+/** Find the bad step in a classmate's proof. */
+export interface CritiqueProblem {
+  kind: "critique";
+  proof: string;
+  numbers: number[];
+  lines: string[];
+  reasons: FlawKind[];
+}
+export type ProofProblem = JudgeProblem | OrderProblem | ArgueProblem | CritiqueProblem;
+
+/** One of these for each kind of problem, so nothing unfilled is ever sent. */
+export type ProofResponse =
+  | { verdict: "sometimes"; works: number; fails: number }
+  | { verdict: "always" | "never"; backing: Backing }
+  /** The cards' places in `cards`, in the order the student put them. */
+  | { order: number[] }
+  | { spotted: Spotted<FlawKind> };
+
+const TRAY = 8;
+const MOST_CARDS = 12;
+
+/** The wrong line and why, worked out from the lines. */
+export function flawIn(problem: ArgueProblem | CritiqueProblem): Spotted<FlawKind> {
+  if (problem.kind === "argue") {
+    const all = faults(claimOf(problem.claim)!, problem.lines);
+    const step = all.findIndex((f) => f !== null);
+    return { step, reason: all[step]! };
+  }
+  const proof = dotProofOf(problem.proof)!;
+  const [step] = wrongPlaces(proof, problem.lines);
+  return { step, reason: proof.flaws.find((f) => f.id === problem.lines[step])!.kind };
+}
+
+/** Numbers to try, smallest first, with at least two that work and two that don't if the claim allows. */
+function trayFor(rand: () => number, claim: Claim): number[] {
+  const mixed = shuffle(rand, claim.pool);
+  const [yes, no] = [mixed.filter(claim.holds), mixed.filter((n) => !claim.holds(n))];
+  const must = [...yes.slice(0, 2), ...no.slice(0, 2)];
+  const rest = mixed.filter((n) => !must.includes(n));
+  return [...must, ...rest].slice(0, TRAY).sort((a, b) => a - b);
+}
+
+/** A classmate's argument with one bad line of this kind, or null if this claim can't have one. */
+function argueWith(rand: () => number, claim: Claim, flaw: FlawKind): ArgueLine[] | null {
+  const mixed = shuffle(rand, claim.pool);
+  const [yes, no] = [mixed.filter(claim.holds), mixed.filter((n) => !claim.holds(n))];
+  const tries = (from: number[], count: number, ok: boolean) => from.slice(0, count).map((tried) => ({ tried, ok }));
+  const truth = truthOf(claim);
+  /** What the numbers that agree would lead someone to say. */
+  const so = truth === "never" ? "never" : "always";
+  const agree = (count: number) => (so === "always" ? tries(yes, count, true) : tries(no, count, false));
+  switch (flaw) {
+    case "examples":
+      return yes.length + no.length < 3 || agree(2).length < 2 ? null : [...agree(2 + Math.floor(rand() * 2)), { so }];
+    case "one-counter":
+      return truth === "sometimes" ? [...tries(no, 1, false), { so: "never" }] : null;
+    case "circular":
+    case "unfit":
+      if (truth === "sometimes") return null;
+      return [...agree(1 + Math.floor(rand() * 2)), { reason: flaw === "circular" ? "claim" : "unfit", so }, { so }];
+    case "miscalculated": {
+      // One number that really agrees, and one that's misjudged, so that "sometimes" follows from what they found.
+      const good = truth === "sometimes" ? rand() < 0.5 : truth === "always";
+      const from = good ? yes : no;
+      if (from.length < 2) return null;
+      return [
+        ...shuffle(rand, [
+          { tried: from[0], ok: good },
+          { tried: from[1], ok: !good },
+        ]),
+        { so: "sometimes" },
+      ];
+    }
+    default:
+      return null;
+  }
+}
+
+const reasonsFor = (rand: () => number, truth: FlawKind, all: readonly FlawKind[]) =>
+  threeReasons(rand, truth, all, ARGUABLE[truth]);
+
+function makeJudge(rand: () => number, count: number): ProofProblem[] {
+  const verdicts = evenMix(rand, VERDICTS, count);
+  const waiting = shuffle(rand, CLAIMS);
+  return drawDistinct(count, (i) => {
+    // Each claim comes once, until this verdict's have run out.
+    const at = waiting.findIndex((c) => truthOf(c) === verdicts[i]);
+    const claim =
+      at < 0
+        ? pick(
+            rand,
+            CLAIMS.filter((c) => truthOf(c) === verdicts[i]),
+          )
+        : waiting.splice(at, 1)[0];
+    return { kind: "judge", claim: claim.id, numbers: trayFor(rand, claim), backings: shuffle(rand, BACKINGS) };
+  });
+}
+
+function makeArgue(rand: () => number, count: number): ProofProblem[] {
+  // Getting the math wrong comes twice, because it's the only one that can come first.
+  const flaws = evenMix(rand, [...CLAIM_FLAWS, "miscalculated" as const], count);
+  const used = new Set<string>();
+  return drawDistinct(count, (i) => {
+    const fresh = CLAIMS.filter((c) => !used.has(c.id));
+    const claim = pick(rand, fresh.length ? fresh : CLAIMS);
+    const lines = argueWith(rand, claim, flaws[i]);
+    const reasons = lines && reasonsFor(rand, flaws[i], CLAIM_FLAWS);
+    if (!lines || !reasons) {
+      if (!fresh.length) used.clear();
+      return null;
+    }
+    used.add(claim.id);
+    return { kind: "argue", claim: claim.id, lines, reasons };
+  });
+}
+
+function makeOrder(rand: () => number, count: number): ProofProblem[] {
+  const proofs = evenMix(rand, DOT_PROOFS, count);
+  return drawDistinct(count, (i) => {
+    const { id, steps, sizes } = proofs[i];
+    const cards = shuffle(
+      rand,
+      steps.map((s) => s.id),
+    );
+    // Never start with the work already done, or nearly.
+    if ((firstLoose(steps, cards) ?? cards.length) > 1) return null;
+    return { kind: "order", proof: id, numbers: [...pick(rand, sizes)], cards };
+  });
+}
+
+function makeCritique(rand: () => number, count: number): ProofProblem[] {
+  const proofs = evenMix(rand, DOT_PROOFS, count);
+  return drawDistinct(count, (i) => {
+    const { id, steps, sizes, flaws } = proofs[i];
+    // A place first, and then a flaw there, so the few that come early or last aren't lost among the rest.
+    const place = pick(rand, [...new Set(flaws.map((f) => f.insteadOf))]);
+    const flaw = pick(
+      rand,
+      flaws.filter((f) => f.insteadOf === place),
+    );
+    const lines = someOrder(rand, steps).map((s) => (s === place ? flaw.id : s));
+    const reasons = reasonsFor(rand, flaw.kind, DOT_FLAWS);
+    return reasons && { kind: "critique", proof: id, numbers: [...pick(rand, sizes)], lines, reasons };
+  });
+}
+
+const MAKERS: Record<Mode, Record<number, (rand: () => number, count: number) => ProofProblem[]>> = {
+  build: { 1: makeJudge, 2: makeOrder },
+  spot: { 1: makeArgue, 2: makeCritique },
+};
+
+/** Why each backing isn't a proof. */
+const BACKING_MISTAKES: Record<Exclude<Backing, "proof">, string> = {
+  examples: "used-examples",
+  claim: "used-the-claim",
+  unfit: "reason-doesnt-fit",
+};
+
+function checkJudge(problem: JudgeProblem, response: ProofResponse): Omit<Checked, "skills"> {
+  if (!("verdict" in response)) return { correct: false };
+  const claim = claimOf(problem.claim)!;
+  const truth = verdictFrom(claim, problem.numbers);
+  if (response.verdict === "sometimes") {
+    const { works, fails } = response;
+    const detail = `Sometimes: ${show(works)} works, ${show(fails)} doesn't`;
+    // The page can't send any others.
+    if (!problem.numbers.includes(works) || !problem.numbers.includes(fails)) return { correct: false };
+    if (claim.holds(works) && !claim.holds(fails)) return { correct: true, detail };
+    return { correct: false, detail, mistake: "number-doesnt-show-it" };
+  }
+  const { verdict, backing } = response;
+  const detail = `${verdict === "always" ? "Always" : "Never"}, backed up with ${
+    { proof: "a reason", examples: "examples", claim: "the claim itself", unfit: "a reason that doesn't fit" }[backing]
+  }`;
+  if (truth === "sometimes")
+    return { correct: false, detail, mistake: verdict === "always" ? "used-examples" : "said-never-after-one" };
+  if (verdict !== truth) return { correct: false, detail };
+  return backing === "proof"
+    ? { correct: true, detail }
+    : { correct: false, detail, mistake: BACKING_MISTAKES[backing] };
+}
+
+/** The first card that doesn't follow from those before it, or null if the whole proof is right. */
+export function looseCard({ proof, cards }: OrderProblem, order: readonly number[]): number | null {
+  return firstLoose(
+    dotProofOf(proof)!.steps,
+    order.map((i) => cards[i] ?? ""),
+  );
+}
+
+function checkOrder(problem: OrderProblem, response: ProofResponse): Omit<Checked, "skills"> {
+  if (!("order" in response)) return { correct: false };
+  const { steps } = dotProofOf(problem.proof)!;
+  const order = response.order.map((i) => problem.cards[i] ?? "");
+  if (order.length !== steps.length || new Set(order).size !== order.length) return { correct: false };
+  if (isWhole(steps, order)) return { correct: true, detail: "Every step in a logical order" };
+  const at = firstLoose(steps, order)!;
+  return {
+    correct: false,
+    detail: `Step ${at + 1} came too early: “${steps.find((s) => s.id === order[at])?.says ?? "?"}”`,
+    mistake: "step-too-early",
+  };
+}
+
+const SKILLS: Record<ProofProblem["kind"], SkillId[]> = {
+  judge: ["proof.judge-claims"],
+  argue: ["proof.judge-claims", "proof.find-flaw"],
+  order: ["proof.order-steps"],
+  critique: ["proof.order-steps", "proof.find-flaw"],
+};
+
+const isBacking = (x: unknown): x is Backing => BACKINGS.includes(x as Backing);
+
+export default definePractice<ProofProblem, ProofResponse>({
+  skills: ["proof.judge-claims", "proof.order-steps", "proof.find-flaw"],
+  levels: [
+    { id: 1, label: "Always, sometimes, never" },
+    { id: 2, label: "Dot proofs" },
+  ],
+  modes: [
+    {
+      id: "build",
+      label: "Build the proof",
+      about:
+        "Click the steps into order. At level 1, decide if a claim is always, sometimes or never true, and back it up.",
+    },
+    {
+      id: "spot",
+      label: "Spot the mistake",
+      about: "Read a classmate's argument with one bad step. Find that step, and say what's wrong with it.",
+    },
+  ],
+  tries: null,
+  mistakes: {
+    "used-examples": {
+      teacher: "Used examples as a proof",
+      student: "It worked for some numbers. How do you know about the ones nobody tried?",
+    },
+    "used-the-claim": {
+      teacher: "Used the thing being proved as a reason",
+      student: "That says the claim again. What makes it so?",
+    },
+    "reason-doesnt-fit": {
+      teacher: "Gave a true reason that doesn't fit",
+      student: "That's true, but does it explain why the claim has to be so?",
+    },
+    "said-never-after-one": {
+      teacher: "Said “never” when it's only sometimes false",
+      student: "A number that doesn't work rules out “always”. Does it rule out every other number too?",
+    },
+    "number-doesnt-show-it": {
+      teacher: "Said “sometimes”, with a number that doesn't show it",
+      student: "Work out both of your numbers. Does the first one really work, and the second one really not?",
+    },
+    "step-too-early": {
+      teacher: "Used a step before the steps it needs",
+      student: "The marked step uses something that isn't shown yet. What has to come first?",
+    },
+    ...SPOT_MISTAKES,
+  },
+
+  generate({ seed, level, count, mode: asked }) {
+    const mode: Mode = asked === "spot" ? "spot" : "build";
+    const make = MAKERS[mode][level] ?? MAKERS[mode][1];
+    return make(streamFor(`are-you-sure-${mode}-${level}`, seed), count);
+  },
+
+  parseResponse(raw) {
+    const { verdict, works, fails, backing, order, spotted } = (raw ?? {}) as Record<string, unknown>;
+    // Exactly one kind of answer.
+    if ([verdict, order, spotted].filter((x) => x !== undefined).length !== 1) return null;
+    if (spotted !== undefined) {
+      const read = parseSpotted(spotted, FLAWS);
+      return read && { spotted: read };
+    }
+    if (order !== undefined) {
+      const read = wholeNumbers(order, { most: MOST_CARDS, from: 0, to: MOST_CARDS - 1 });
+      return read && { order: read };
+    }
+    if (verdict === "sometimes") {
+      const fine = (n: unknown): n is number => typeof n === "number" && Math.abs(n) <= 1000;
+      return fine(works) && fine(fails) ? { verdict, works, fails } : null;
+    }
+    return (verdict === "always" || verdict === "never") && isBacking(backing) ? { verdict, backing } : null;
+  },
+
+  check(problem, response) {
+    const skills = SKILLS[problem.kind];
+    if (problem.kind === "judge") return { ...checkJudge(problem, response), skills };
+    if (problem.kind === "order") return { ...checkOrder(problem, response), skills };
+    if (!("spotted" in response) || response.spotted.step >= problem.lines.length) return { correct: false, skills };
+    return { ...checkSpotted(response.spotted, flawIn(problem), FLAWS), skills };
+  },
+
+  // Reading takes longest. A dot proof has four or five sentences to read, and as many clicks.
+  quick: ({ kind }, correct) => {
+    if (kind === "judge") return correct ? 6 : 3;
+    if (kind === "order") return correct ? 12 : 6;
+    return kind === "argue" ? (correct ? 6 : 3) : correct ? 9 : 4;
+  },
+
+  describe(problem) {
+    if (problem.kind === "judge") return `Always, sometimes or never: ${claimOf(problem.claim)!.says}`;
+    if (problem.kind === "argue") return `A classmate on: ${claimOf(problem.claim)!.says}`;
+    const { goal, shows } = dotProofOf(problem.proof)!;
+    return `${problem.kind === "order" ? "Prove" : "A classmate's proof"}: ${goal} (shown with ${shows(problem.numbers)})`;
+  },
+});
+
+const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((x) => typeof x === "string") && [...a].sort().join() === [...b].sort().join();
+
+/** Three different reasons, with the right one there and nothing else that's arguably true. */
+function readReasons(raw: unknown, truth: FlawKind, all: readonly FlawKind[]): FlawKind[] | null {
+  if (!Array.isArray(raw) || raw.length !== 3 || new Set(raw).size !== 3) return null;
+  const fine = raw.every((r) => r === truth || (all.includes(r) && !ARGUABLE[truth].includes(r)));
+  return fine && raw.includes(truth) ? (raw as FlawKind[]) : null;
+}
+
+export const writeProblem = (problem: ProofProblem): string => JSON.stringify(problem);
+
+/** Reads the problem in a share link, which anyone can edit. Null unless it's one this activity could have made. */
+export function readProblem(text: string): ProofProblem | null {
+  let raw: Record<string, unknown>;
+  try {
+    raw = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const { kind, numbers } = raw;
+  if (kind === "judge" || kind === "argue") {
+    const claim = claimOf(String(raw.claim));
+    if (!claim) return null;
+    if (kind === "judge") {
+      const { backings } = raw;
+      if (!Array.isArray(numbers) || !Array.isArray(backings) || !sameList(backings, BACKINGS)) return null;
+      const fine =
+        numbers.length <= TRAY &&
+        numbers.every((n, i) => claim.pool.includes(n) && (i === 0 || n > numbers[i - 1])) &&
+        // Too few numbers would change the answer.
+        numbers.length > 0 &&
+        verdictFrom(claim, numbers) === truthOf(claim);
+      return fine ? { kind, claim: claim.id, numbers, backings } : null;
+    }
+    const lines = readLines(raw.lines, claim.id);
+    const wrong = lines && faults(claim, lines).filter((f) => f !== null);
+    if (!lines || !wrong || wrong.length !== 1) return null;
+    const reasons = readReasons(raw.reasons, wrong[0]!, CLAIM_FLAWS);
+    return reasons && { kind, claim: claim.id, lines, reasons };
+  }
+  if (kind !== "order" && kind !== "critique") return null;
+  const proof = dotProofOf(String(raw.proof));
+  const size = proof?.sizes.find((s) => JSON.stringify(s) === JSON.stringify(numbers));
+  if (!proof || !size) return null;
+  if (kind === "order") {
+    const { cards } = raw;
+    const all = proof.steps.map((s) => s.id);
+    return Array.isArray(cards) && sameList(cards, all) ? { kind, proof: proof.id, numbers: [...size], cards } : null;
+  }
+  const { lines } = raw;
+  if (!Array.isArray(lines) || lines.length !== proof.steps.length) return null;
+  const known = lines.every((l) => [...proof.steps, ...proof.flaws].some((s) => s.id === l));
+  const places = known ? wrongPlaces(proof, lines) : [];
+  const flaw = places.length === 1 && proof.flaws.find((f) => f.id === lines[places[0]]);
+  const reasons = flaw && readReasons(raw.reasons, flaw.kind, DOT_FLAWS);
+  return reasons ? { kind, proof: proof.id, numbers: [...size], lines, reasons } : null;
+}

@@ -1,5 +1,6 @@
 // Made by `npm run practice:list`. Don't edit it by hand.
 import type { AnyPractice } from "../src/core/practice";
+import areYouSure from "../src/visualizations/are-you-sure/practice";
 import crossedFacts from "../src/visualizations/crossed-facts/practice";
 import flipQuest from "../src/visualizations/flip-quest/practice";
 import fractionsExplorer from "../src/visualizations/fractions-explorer/practice";
@@ -12,6 +13,7 @@ import solvingInequalities from "../src/visualizations/solving-inequalities/prac
 
 /** Every activity that can be given as a checked set, by id. */
 export const PRACTICE: Readonly<Record<string, AnyPractice>> = {
+  "are-you-sure": areYouSure,
   "crossed-facts": crossedFacts,
   "flip-quest": flipQuest,
   "fractions-explorer": fractionsExplorer,

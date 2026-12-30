@@ -135,6 +135,28 @@ export const SKILLS = {
   "factors.common": { name: "Find common factors", needs: ["factors.primes"], standards: ["6.NS.4"] },
   "measure.length": { name: "Measure lengths", needs: [], standards: ["2.MD.1"] },
   "grid.distance": { name: "Find distances on a grid", needs: [], standards: ["8.G.8"] },
+  // Proof. The standards for levels about geometry are proposed, not confirmed yet.
+  "proof.judge-claims": {
+    name: "Decide if a claim is always, sometimes or never true, and back it up",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "proof.order-steps": {
+    name: "Put the steps of an argument in an order that makes sense",
+    needs: ["proof.judge-claims"],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "proof.find-flaw": {
+    name: "Find the step that breaks someone's argument",
+    needs: ["proof.judge-claims"],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",
     needs: [],

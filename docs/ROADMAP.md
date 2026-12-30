@@ -72,6 +72,12 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 - [x] Knight Errands _(live)_
 - [ ] Go the Distance
 
+**Proof,** three activities that share `src/core/proofs/`:
+
+- [ ] Are You Sure? _(the Learn page and levels 1 and 2 are built; lines, triangles and four sides come next)_
+- [ ] The second one
+- [ ] Can It Be Done?
+
 **The rest:**
 
 - **Inequalities, alongside Algebra 1:** Inequality Shading, Guess My Club, Make a Club, Feasible Region (A-REI.12). They can reuse Half-Plane Land Grab's shading. Slope Fan goes with Which Is Steeper?

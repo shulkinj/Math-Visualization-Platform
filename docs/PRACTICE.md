@@ -64,9 +64,22 @@ How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its g
 
 **Spot the mistake is ready to reuse.** `SpotSteps` in `src/components/practice/` plays the steps, takes the answer and marks it. An activity gives it the steps, the wrong one and the reasons to choose from. `src/visualizations/how-many-answers/SpotGame.tsx` is a short example. When making the problems:
 
-- make exactly one step wrong, and make sure it changes the final answer
+- make exactly one step wrong, and make sure it changes the final answer. **A proof is the exception:** what it proves is true either way, so the wrong step must be one that doesn't follow from the steps before it
 - offer only one reason that's true, even arguably
 - share out where the mistake comes, so "it's always the first step" can't score well
+
+Two options for longer steps: `keepScene` leaves the picture up while students say what went wrong, and `stepMs` gives them longer to read each step.
+
+### Proofs
+
+Are You Sure? has two modes, Build the proof and Spot the mistake. Any activity can use the same parts:
+
+| Where | What |
+| --- | --- |
+| `src/core/proofs/` | Steps that list what they need, the order checker, and tests that no proof goes in circles. It knows nothing about geometry |
+| `src/components/proofs/` | `ProofBuilder`: click cards into order, or drag them with a mouse |
+
+Every logical order is right, not only the one written down. Proof, step and flaw ids are in share links and stored homework, so never rename one.
 
 ### Surprisingly fast
 
@@ -139,6 +152,8 @@ These cover every activity with a `practice.ts`, including new ones.
 - In Odd Sum Out, the answers at levels 1 and 2 are always the largest and the second largest in their groups, which a student may notice. They still have to find the two numbers that make each one. From level 3 on, the size of the answer varies.
 - In Signs Wanted, four circles leave only two places for the = signs, on one diagonal or the other. With + and − that makes 8 ways to fill them, so a student could try them all. Look at the first answers.
 - In Crossed Facts, the numbers to choose from include the right ones, so a student could try them instead of working out the third number. Look at the first answers. No puzzle uses numbers where one is double another, such as 2, 4 and 6: 4 − 2 = 2 would be true too, without being one of the four facts.
+- In Are You Sure?, level 1 works out "always" and "never" from the numbers it offers, which always include one that breaks the claim if there is one. A student who tries all eight can be sure of the verdict, but still has to choose the reason.
+- Its level 2 has seven proofs. A second set of six has mostly the same ones, with other numbers, card orders or mistakes, so students could start to remember them.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next

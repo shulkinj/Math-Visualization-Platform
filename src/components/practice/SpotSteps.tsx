@@ -1,10 +1,12 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useStageFont } from "../Stage";
 import { MarkedButton, RIGHT_MS, WRONG_MS } from "./MarkedButton";
 import "./styles.css";
 
 const FIRST_MS = 1600;
 const STEP_MS = 2600;
+/** Only the first letter, because a reason can name things, such as "angle ABC". */
+const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
 
 export interface SpotStep {
   /** What was done: "Subtract 3 from both sides". */
@@ -25,8 +27,12 @@ export interface SpotStepsProps {
   reason: string;
   /** The choices for what went wrong. Only one may be true. */
   reasons: readonly { key: string; name: string }[];
-  /** The big picture above the list, once this many steps have been shown. */
-  scene: (shown: number) => ReactNode;
+  /** The big picture above the list, once this many steps have been shown. `picked` is the step just chosen, from 0. */
+  scene: (shown: number, picked: number | null) => ReactNode;
+  /** Keep the picture in view while the student says what went wrong, when they need it to decide. */
+  keepScene?: boolean;
+  /** How long each step stays before the next, in ms. Give longer steps longer. */
+  stepMs?: number;
   /** Send this answer. Hold the result back when it's right, until `onCheered`. */
   onAnswer: (step: number, reason: string, right: boolean) => void;
   /** The right answer has been celebrated. */
@@ -35,7 +41,19 @@ export interface SpotStepsProps {
 
 /** Spot the mistake: a solution plays by itself, then the student picks the wrong step and says what went wrong. Goes in a Stage. */
 export function SpotSteps(props: SpotStepsProps) {
-  const { over, start, steps, wrongStep, reason, reasons, scene, onAnswer, onCheered } = props;
+  const {
+    over,
+    start,
+    steps,
+    wrongStep,
+    reason,
+    reasons,
+    scene,
+    onAnswer,
+    onCheered,
+    keepScene = false,
+    stepMs = STEP_MS,
+  } = props;
   const font = useStageFont(34, 12);
   const [shown, setShown] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -62,12 +80,17 @@ export function SpotSteps(props: SpotStepsProps) {
 
   useEffect(() => {
     if (finished) return;
-    const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? FIRST_MS : STEP_MS);
+    const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? FIRST_MS : stepMs);
     return () => window.clearTimeout(t);
-  }, [shown, finished]);
+  }, [shown, finished, stepMs]);
 
   const ended = over && cheered;
   const choosing = picked !== null && finished && !ended;
+  const ask = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // With the picture still there, the question can start below the edge of a small screen.
+    if (keepScene && choosing) ask.current?.scrollIntoView({ block: "nearest" });
+  }, [keepScene, choosing, picked]);
   /** The wrong step has been found, though perhaps not explained yet. */
   const found = ended || solved || triedReasons.length > 0;
 
@@ -81,10 +104,10 @@ export function SpotSteps(props: SpotStepsProps) {
   };
 
   return (
-    <div className={`practice eqv-spot${choosing ? " choosing" : ""}`} style={{ fontSize: font }}>
-      {!choosing && (
+    <div className={`practice eqv-spot${choosing && !keepScene ? " choosing" : ""}`} style={{ fontSize: font }}>
+      {(!choosing || keepScene) && (
         <div className="eqv-spot-scene">
-          {scene(shown)}
+          {scene(shown, picked)}
           <div className={`eqv-spot-caption${shown === 0 ? " first" : ""}`}>
             {shown === 0 ? "Watch each step. One of them has a mistake." : steps[shown - 1].said}
           </div>
@@ -94,7 +117,7 @@ export function SpotSteps(props: SpotStepsProps) {
         <div className="eqv-spot-head">
           <span role="status">
             {ended
-              ? `Step ${wrongStep + 1}: ${reasons.find((r) => r.key === reason)!.name.toLowerCase()}.`
+              ? `Step ${wrongStep + 1}: ${inSentence(reasons.find((r) => r.key === reason)!.name)}.`
               : finished && found
                 ? `You found it: step ${wrongStep + 1}.`
                 : finished
@@ -134,7 +157,7 @@ export function SpotSteps(props: SpotStepsProps) {
         </ol>
       </div>
       {choosing && (
-        <div className="eqv-ask">
+        <div className="eqv-ask" ref={ask}>
           <p className="eqv-ask-text">What went wrong in step {picked + 1}?</p>
           <div className="eqv-choices">
             {reasons.map(({ key, name }) => (

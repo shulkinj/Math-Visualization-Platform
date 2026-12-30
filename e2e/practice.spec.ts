@@ -3,6 +3,13 @@ import lz from "lz-string";
 import { PRACTICE_SITE } from "../playwright.config";
 import { practiceIds } from "../scripts/practice-list.mjs";
 import { solve as solveFacts, writePuzzle as writeFacts } from "../src/visualizations/crossed-facts/logic";
+import areYouSure from "../src/visualizations/are-you-sure/practice";
+import { ORDERS, verdictOf, WORKS } from "../src/visualizations/are-you-sure/practice.examples";
+import { ODDS_WALK } from "../src/visualizations/are-you-sure/strings";
+import { dotProofOf } from "../src/visualizations/are-you-sure/dotProofs";
+import { flawIn, writeProblem, type ProofProblem } from "../src/visualizations/are-you-sure/practice";
+import { FLAWS } from "../src/visualizations/are-you-sure/flaws";
+import { claimOf, show } from "../src/visualizations/are-you-sure/claims";
 import facts from "../src/visualizations/crossed-facts/practice";
 import { WALK as FACTS_WALK } from "../src/visualizations/crossed-facts/strings";
 import order, { mistakeIn, REASONS, stepsOf, type Reason } from "../src/visualizations/how-many-answers/practice";
@@ -758,5 +765,179 @@ test("Odd Sum Out asks its questions, then makes puzzles that a link brings back
     facts[4],
   );
   await expect(page.getByText(/^The final answer is \d+\.$/)).toBeVisible();
+  expect(seen.errors).toEqual([]);
+});
+
+/** Goes to something with the Tab key alone, and presses Enter or another key on it. */
+const pressOn = async (page: Page, target: ReturnType<Page["locator"]>, key = "Enter") => {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 80; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return page.keyboard.press(key);
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("The keyboard can't get there");
+};
+
+test("Are You Sure? counts regions, breaks a formula, and gives reasons, by mouse and keyboard", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto(`${PRACTICE_SITE}/#/v/are-you-sure`);
+  const add = page.getByRole("button", { name: "Add a dot" });
+  await expect(add).toBeVisible({ timeout: 20_000 });
+  for (const regions of [2, 4, 8, 16]) {
+    await add.click();
+    await expect(page.getByRole("cell", { name: String(regions), exact: true }).last()).toBeVisible();
+    await expect(page.getByText("Counting")).toHaveCount(0);
+  }
+  await expect(add).toHaveCount(0); // a guess comes first
+  for (let i = 0; i < 16; i++) await page.getByRole("button", { name: "One more" }).click();
+  await page.getByRole("button", { name: "Lock in my guess" }).click();
+  await add.click();
+  await expect(page.getByText("31 regions. You guessed 32.")).toBeVisible();
+  const figure = (n: number) => page.getByRole("group", { name: new RegExp(`6 dots.* making ${n} regions`) });
+  // However a dot moves, no region is lost.
+  const dot = page.getByRole("slider", { name: "Dot 1" });
+  const before = await dot.getAttribute("aria-valuenow");
+  await dot.focus();
+  for (let i = 0; i < 30; i++) await page.keyboard.press("ArrowLeft");
+  expect(await dot.getAttribute("aria-valuenow")).not.toBe(before);
+  await expect(figure(31)).toBeVisible();
+  const second = (await page.getByRole("slider", { name: "Dot 2" }).boundingBox())!;
+  await page.mouse.move(second.x + 22, second.y + 22);
+  await page.mouse.down();
+  for (let i = 1; i <= 25; i++) await page.mouse.move(second.x + 22 - 12 * i, second.y + 22 - 10 * i);
+  await page.mouse.up();
+  await expect(figure(31)).toBeVisible();
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "n = 11" }).click();
+  await expect(page.getByText("Is there a smaller n that breaks it too?")).toBeVisible();
+  await page.getByRole("button", { name: "n = 10" }).click();
+  await expect(page.getByText("11 × 11, not prime")).toBeVisible();
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Slide them together" }).click();
+  await page.getByRole("button", { name: "2 more" }).first().click();
+  await expect(page.getByRole("img", { name: /^7 dots and 7 dots.*joined to make a pair/ })).toBeVisible();
+  for (const [i, { options }] of ODDS_WALK.entries()) {
+    await page.getByRole("button", { name: options.find((o) => o.correct)!.label, exact: true }).click();
+    await page.getByRole("button", { name: i + 1 < ODDS_WALK.length ? "Next question" : "Finish" }).click();
+  }
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const end = page.getByRole("slider", { name: "First line, end 1" });
+  await end.focus();
+  for (let i = 0; i < 60; i++) await page.keyboard.press("ArrowLeft"); // it stops before the lines meet
+  await expect(
+    page.getByRole("group", { name: "Angles a and c are 26 degrees each. Angles b and d are 154" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Show me why" }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Go on" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Counterexample", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "New problem" }).click();
+  await expect(page.getByText("Is this always, sometimes or never true?")).toBeVisible();
+  expect(seen.errors).toEqual([]);
+});
+
+test("Are You Sure? builds proofs with only the keyboard", async ({ page }) => {
+  const claims = areYouSure.generate({ seed: 1, level: 1, count: 6, mode: "build" });
+  await open(page, "are-you-sure", 1);
+  for (const p of claims) {
+    if (p.kind !== "judge") throw new Error("the wrong kind of problem");
+    const answer = verdictOf(p.claim);
+    const inGroup = (group: string, name: string) =>
+      page.getByRole("group", { name: group, exact: true }).getByRole("button", { name, exact: true });
+    await pressOn(page, page.getByRole("button", { name: answer[0].toUpperCase() + answer.slice(1), exact: true }));
+    if (answer === "sometimes") {
+      const works = WORKS[p.claim][1];
+      await pressOn(page, inGroup("Choose a number that works", show(p.numbers.find(works)!)));
+      await pressOn(page, inGroup("Choose a number that doesn't", show(p.numbers.find((n) => !works(n))!)));
+    } else await pressOn(page, inGroup("Which one proves it?", claimOf(p.claim)!.because));
+    await pressOn(page, page.getByRole("button", { name: "Check my answer" }), "Space");
+    await expect(verdict(page)).toHaveText("Correct!");
+    await page.keyboard.press("Enter"); // the next button has the focus
+  }
+  await expect(page.getByText("6 of 6 right first time.")).toBeVisible();
+
+  const [proof] = areYouSure.generate({ seed: 1, level: 2, count: 1, mode: "build" });
+  if (proof.kind !== "order") throw new Error("the wrong kind of problem");
+  await open(page, "are-you-sure", 2, 1);
+  const choice = (id: string) => page.locator(".pf-cards .pf-card").nth(proof.cards.indexOf(id));
+  const order = ORDERS[proof.proof][0].split(" ");
+  // The last two the wrong way around, then both out and back in with clicks alone.
+  const [y, z] = order.slice(-2);
+  for (const id of [...order.slice(0, -2), z, y]) await pressOn(page, choice(id));
+  await pressOn(page, page.getByRole("button", { name: "Check my proof" }));
+  await expect(verdict(page)).toHaveText(/^Not yet\. The marked step uses something/);
+  await expect(page.locator(".pf-space.loose")).toHaveAttribute("data-space", String(order.length - 2));
+  for (const id of [z, y, y, z]) await pressOn(page, choice(id));
+  await expect(page.locator(".pf-space.loose")).toHaveCount(0);
+  await pressOn(page, page.getByRole("button", { name: "Check my proof" }));
+  await expect(verdict(page)).toHaveText("Correct!");
+});
+
+test("Are You Sure? lets a mouse drag cards, and a click take them out", async ({ page }) => {
+  const [proof] = areYouSure.generate({ seed: 2, level: 2, count: 1, mode: "build" });
+  if (proof.kind !== "order") throw new Error("the wrong kind of problem");
+  await page.goto(`${PRACTICE_SITE}/#/dev/practice/are-you-sure?level=2&count=1&seed=2`);
+  const cards = page.locator(".pf-cards .pf-card");
+  await expect(cards.first()).toBeVisible({ timeout: 20_000 });
+  const drag = async (from: ReturnType<Page["locator"]>, space: number) => {
+    const a = (await from.boundingBox())!;
+    const b = (await page.locator(`[data-space="${space}"]`).boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+    await page.mouse.up();
+  };
+  const order = ORDERS[proof.proof][0].split(" ");
+  for (const [i, id] of [...order.entries()].reverse()) await drag(cards.nth(proof.cards.indexOf(id)), i);
+  await drag(page.locator('[data-space="0"] .pf-card'), 1); // swaps the first two
+  await expect(cards.nth(proof.cards.indexOf(order[0])).locator(".pf-tag")).toHaveText("Step 2");
+  await drag(page.locator('[data-space="0"] .pf-card'), 1);
+  await page.locator('[data-space="1"] .pf-card').click();
+  await expect(page.getByRole("button", { name: "Check my proof" })).toBeDisabled();
+  await cards.nth(proof.cards.indexOf(order[1])).click();
+  await page.getByRole("button", { name: "Check my proof" }).click();
+  await expect(verdict(page)).toHaveText("Correct!");
+});
+
+for (const level of [1, 2])
+  test(`Are You Sure? finds the bad step at level ${level}`, async ({ page }) => {
+    const problems = areYouSure.generate({ seed: 4, level, count: 2, mode: "spot" });
+    await open(page, "are-you-sure", level, 2, "seed=4&mode=spot");
+    for (const p of problems) {
+      if (p.kind !== "argue" && p.kind !== "critique") throw new Error("the wrong kind of problem");
+      const { step, reason } = flawIn(p);
+      const steps = page.locator(".eqv-spot-steps li button");
+      const other = step === 0 ? 1 : 0;
+      await page.getByRole("button", { name: "Skip to the end" }).click();
+      await steps.nth(other).click();
+      if (p.kind === "critique") await expect(page.getByText(`The picture for step ${other + 1}`)).toBeVisible();
+      await page.getByRole("button", { name: FLAWS[reason], exact: true }).click();
+      await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
+      await steps.nth(step).click();
+      await page.getByRole("button", { name: FLAWS[reason], exact: true }).click();
+      await expect(verdict(page)).toHaveText("Correct!");
+      await page.getByRole("button", { name: /Next problem|Finish/ }).click();
+    }
+    await expect(page.getByText("0 of 2 right first time, 2 more with another try or a hint.")).toBeVisible();
+  });
+
+test("Are You Sure? links bring back the same problem, and refuse a broken one", async ({ page }) => {
+  const seen = watch(page);
+  const link = (problem: string) =>
+    `${PRACTICE_SITE}/#/v/are-you-sure?s=${lz.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: { problem }, lock: ["*"] }))}`;
+  const says = (p: ProofProblem) =>
+    p.kind === "judge" || p.kind === "argue" ? claimOf(p.claim)!.says : dotProofOf(p.proof)!.goal;
+  for (const level of [1, 2])
+    for (const mode of ["build", "spot"]) {
+      const [p] = areYouSure.generate({ seed: 9, level, count: 1, mode });
+      await page.goto(link(writeProblem(p)));
+      await expect(page.getByText(says(p)).first()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("button", { name: "New problem" })).toHaveCount(0); // the link is locked
+    }
+  await page.goto(link('{"kind":"judge","claim":"nothing"}'));
+  await expect(page.getByText("This link's problem can't be used.")).toBeVisible();
   expect(seen.errors).toEqual([]);
 });
