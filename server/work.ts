@@ -1,6 +1,6 @@
 /** Students' work: making a set, and checking and saving what they did. The server decides what's right. */
 import type { Deed, DeedsSaved, StudentHome, StudentSet } from "../src/core/classApi";
-import { dueFor, extraFor, isClosed, requiredSet, statusOf } from "../src/core/homework";
+import { dueFor, extraFor, gradebookValue, isClosed, requiredSet, statusOf } from "../src/core/homework";
 import {
   applyAnswer,
   applyHints,
@@ -22,11 +22,12 @@ const MOST_PRACTICE_A_DAY = 30;
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export async function homeFor(data: StudentData, now: number): Promise<StudentHome> {
-  const { seat, classLabel, nickname, assignments, overrides, sets, progress } = await data.home();
+  const { seat, classLabel, gradebook, nickname, assignments, overrides, sets, progress } = await data.home();
   return {
     id: data.id,
     seat,
     classLabel,
+    gradebook,
     nickname,
     now,
     progress,
@@ -45,6 +46,9 @@ export async function homeFor(data: StudentData, now: number): Promise<StudentHo
         closed: isClosed(a, o, now),
         done: set?.done ?? 0,
         count: set?.count ?? a.count,
+        points: a.points,
+        finishedAt: set?.finishedAt ?? null,
+        result: gradebookValue(gradebook, a, o, set, now),
         extra: a.extra && set?.finishedAt != null ? { ...a.extra, finished, counted, underway } : null,
       };
     }),

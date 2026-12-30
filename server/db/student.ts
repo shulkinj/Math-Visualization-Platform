@@ -1,5 +1,6 @@
 import { sameName } from "../../src/core/nickname";
 import type {
+  GradebookForm,
   MyNickname,
   Override,
   SavedAttempt,
@@ -174,8 +175,8 @@ export function studentData(db: SqlDriver, who: SignedIn, now: number) {
 
     async home() {
       const [[seat], work, changes, done, called, soFar] = await Promise.all([
-        db.all<{ seat: number; classLabel: string }>(
-          `SELECT e.seat, c.label AS classLabel FROM enrollments e JOIN classes c ON c.id = e.class_id
+        db.all<{ seat: number; classLabel: string; gradebook: GradebookForm }>(
+          `SELECT e.seat, c.label AS classLabel, c.gradebook FROM enrollments e JOIN classes c ON c.id = e.class_id
             WHERE e.user_id = ? AND e.tenant_id = ?`,
           mine,
         ),

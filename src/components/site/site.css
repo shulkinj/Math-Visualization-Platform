@@ -74,19 +74,53 @@
   stroke-linejoin: round;
 }
 .site-sign-in {
+  position: relative;
+  align-items: center;
   margin-left: auto;
   display: flex;
   gap: 0.5rem;
 }
-.site-sign-in a {
+.site-sign-in :is(a, button) {
   padding: 0.2em 0.8em;
   border: 1px solid var(--border);
   border-radius: var(--r-s, 6px);
   font-size: 0.9rem;
   white-space: nowrap;
 }
-.site-sign-in a:hover {
+.site-sign-in :is(a, button):hover {
   border-color: var(--blue);
+}
+.site-sign-in button {
+  background: none;
+}
+.site-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.site-who i {
+  font-style: normal;
+}
+.site-who b {
+  font-weight: 600;
+}
+.site-ask {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 12;
+  width: min(24rem, calc(100vw - 1.5rem));
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+}
+.site-ask p {
+  margin: 0 0 0.7rem;
+}
+.site-ask button {
+  min-height: 40px;
 }
 
 .site-footer {
@@ -115,13 +149,17 @@
   .site-bar {
     padding: 0 0.75rem;
   }
-  .site-sign-in a {
+  .site-sign-in {
+    min-width: 0;
+  }
+  .site-sign-in > :is(a, button) {
     display: flex;
     align-items: center;
     min-height: 38px;
     padding: 0 0.7em;
   }
-  .site-sign-in span {
+  .site-sign-in :is(a, button) span,
+  .site-who i {
     display: none;
   }
   .site-nav {

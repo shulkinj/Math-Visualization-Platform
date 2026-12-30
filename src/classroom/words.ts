@@ -35,6 +35,8 @@ const dayAndTime = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
+const hour = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+export const showHour = (at: number) => hour.format(at);
 export const showDay = (at: number) => day.format(at);
 export const showTime = (at: number) => dayAndTime.format(at);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

@@ -7,7 +7,7 @@ import { getMeta, loadVisualization } from "../core/registry";
 import { decodeShare, hashUnlockCode, isLocked, type SharePayload } from "../core/share";
 import type { ParamSchema, ParamValues } from "../core/types";
 import { CLASS_MODE, NotFound, STANDALONE_ID } from "./common";
-import { SignInLinks, TopBar } from "./site/TopBar";
+import { Account, TopBar } from "./site/TopBar";
 import { BACK, lastAddress } from "./site/view";
 
 /** The same screens as in theme.css: phones, either way up, and small windows. */
@@ -158,8 +158,8 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
             )}
             {mode === "teacher" && !STANDALONE_ID && (
               <div className="panel-foot">
-                {/* Only on a small screen, where the bar with these isn't shown. */}
-                <SignInLinks />
+                {/* Only on a small screen, where the bar with this isn't shown. */}
+                <Account />
                 <Link to="/privacy">Privacy</Link>
               </div>
             )}

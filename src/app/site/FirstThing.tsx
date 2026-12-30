@@ -12,7 +12,7 @@ interface Props {
 
 /**
  * The first thing to do in a subject. A guess is never marked, saved or sent.
- * Phase 2.1 puts a signed-in student's own next step here instead: see docs/CLASSROOM_PLATFORM_PROMPT.md.
+ * A signed-in student sees their own next step here instead: see components/site/NextStep.tsx.
  */
 export function FirstThing({ title, to, question }: Props) {
   const [guess, setGuess] = useState<string | null>(null);

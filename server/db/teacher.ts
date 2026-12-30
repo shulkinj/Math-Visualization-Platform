@@ -15,6 +15,7 @@ import type {
   WorkPage,
   Workspace,
 } from "../../src/core/classApi";
+import { paceFlag } from "../../src/core/homework";
 import { Refused } from "../shape";
 import { deleting } from "./deleting";
 import type { SqlDriver, SqlValue, Statement } from "./driver";
@@ -42,6 +43,9 @@ const SETS_PER_PAGE = 40;
 /** Classes this teacher teaches, in their own workspace. Every query about a class starts from it. */
 const MINE = "SELECT class_id FROM class_teachers WHERE user_id = ? AND tenant_id = ?";
 
+/** How long homework stays among the things to look at after it was due. */
+const LATELY = 14 * 86_400_000;
+
 const sameWork = (a: Omit<AssignmentWork, "count">, b: Omit<AssignmentWork, "count">) =>
   a.mode === b.mode && a.level === b.level;
 
@@ -55,7 +59,7 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
   });
 
   const classes = (id?: string) =>
-    db.all<ClassInfo>(
+    db.all<Omit<ClassInfo, "fast" | "next">>(
       `SELECT c.id, c.label, c.gradebook, c.year_end AS yearEnd,
               (SELECT count(*) FROM enrollments e WHERE e.class_id = c.id) AS seats,
               (SELECT count(*) FROM nicknames n JOIN enrollments e ON e.student_id = n.student_id
@@ -65,6 +69,41 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
         ORDER BY c.created_at, c.label`,
       id ? [...me, id] : me,
     );
+  /** What each class's card says is due next, and how many sets were done surprisingly fast. */
+  const atAGlance = async (all: Awaited<ReturnType<typeof classes>>): Promise<ClassInfo[]> => {
+    // The set that counts: the newest, if a student was told to start over.
+    const COUNTS = `p.kind = 'required' AND p.number = coalesce(
+      (SELECT o.restarts FROM overrides o WHERE o.assignment_id = p.assignment_id AND o.user_id = p.user_id), 0)`;
+    const EXCUSED = "SELECT o.user_id FROM overrides o WHERE o.assignment_id = a.id AND o.excused = 1";
+    const [due, sets] = await Promise.all([
+      db.all<NonNullable<ClassInfo["next"]> & { classId: string }>(
+        `SELECT a.class_id AS classId, a.title, a.due_at AS dueAt,
+                (SELECT count(*) FROM enrollments e
+                  WHERE e.class_id = a.class_id AND e.user_id NOT IN (${EXCUSED})) AS students,
+                (SELECT count(*) FROM practice_sets p
+                  WHERE p.assignment_id = a.id AND p.finished_at IS NOT NULL AND ${COUNTS}
+                    AND p.user_id NOT IN (${EXCUSED})) AS finished
+           FROM assignments a
+          WHERE a.class_id IN (${MINE}) AND a.opens_at <= ? AND a.due_at >= ?
+          ORDER BY a.due_at, a.created_at, a.id`,
+        [...me, now, now],
+      ),
+      db.all<Parameters<typeof paceFlag>[0] & { classId: string }>(
+        `SELECT a.class_id AS classId, p.fast, p.done, p.count, p.first_try AS firstTry, p.finished_at AS finishedAt
+           FROM practice_sets p JOIN assignments a ON a.id = p.assignment_id
+          WHERE a.class_id IN (${MINE}) AND a.due_at >= ? AND p.fast > 0 AND ${COUNTS}`,
+        [...me, now - LATELY],
+      ),
+    ]);
+    return all.map((c) => {
+      const next = due.find((d) => d.classId === c.id);
+      return {
+        ...c,
+        fast: sets.filter((s) => s.classId === c.id && paceFlag(s)).length,
+        next: next ? { title: next.title, dueAt: next.dueAt, finished: next.finished, students: next.students } : null,
+      };
+    });
+  };
   const classOf = async (id: string) => {
     const [found] = await classes(id);
     if (!found) throw new Refused("not-found");
@@ -131,7 +170,7 @@ export function teacherData(db: SqlDriver, who: SignedIn, now: number) {
           WHERE n.approved IS NOT NULL AND e.class_id IN (${MINE}) ORDER BY n.approved, n.pass`,
         me,
       );
-      return { ...tenant, classes: await classes(), nicknames };
+      return { ...tenant, classes: await atAGlance(await classes()), nicknames };
     },
 
     async addClass(settings: ClassSettings): Promise<string> {

@@ -1,0 +1,146 @@
+/* One activity, as a card. The class pages use these too. */
+.activity {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l, 10px);
+  color: var(--fg);
+}
+.activity:hover {
+  border-color: var(--blue);
+  text-decoration: none;
+}
+.activity-picture {
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.activity-picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.activity-words {
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+.activity .activity-title {
+  margin: 0 0 0.3rem;
+  font-weight: normal;
+  font-size: 1.1rem;
+}
+.activity p {
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* On a phone, the picture goes beside the words, so more activities fit on the screen. */
+@media (max-width: 600px) {
+  .activity {
+    flex-direction: row;
+  }
+  .activity-picture {
+    flex: 0 0 128px;
+    aspect-ratio: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+  }
+  .activity-words {
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+  }
+  .activity p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+.activity-words {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.activity-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+  margin-top: auto;
+  padding-top: 0.7rem;
+  font-size: 0.85rem;
+  color: var(--fg-dim);
+}
+.activity-go {
+  padding: 0.25em 1em;
+  border: 1px solid var(--blue);
+  border-radius: var(--r-s, 6px);
+  color: var(--blue);
+  white-space: nowrap;
+}
+
+/* ---- A unit's cards: never more than three across, and one or two keep the size that three have. ---- */
+.unit-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: 1.3rem 1rem;
+  --across: 3;
+}
+@media (max-width: 860px) {
+  .unit-cards {
+    --across: 2;
+  }
+}
+@media (max-width: 600px) {
+  .unit-cards {
+    --across: 1;
+  }
+}
+
+/* ---- A signed-in student's own marks ---- */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  align-self: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--fg-dim);
+}
+.activity-words > .mark {
+  margin-top: 0.6rem;
+}
+
+/* ---- The first thing to do, or a signed-in student's next step ---- */
+.first-thing {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.4rem;
+  width: fit-content;
+  max-width: min(100%, 38rem);
+}
+.first-thing p {
+  margin: 0;
+}
+.first-thing.asks p {
+  flex-basis: 100%;
+}
+.first-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.first-thing :is(button, .first-go) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}

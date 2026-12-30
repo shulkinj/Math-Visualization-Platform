@@ -3,7 +3,8 @@ import type { TopicName } from "../../core/topics";
 import { Waves } from "../HomeArt";
 import { Hillside } from "../sky/Hillside";
 import { setSkyTopic } from "../sky/settings";
-import { CardLink, Frame, SearchBox, type Card } from "./Frame";
+import { CardLink, type Card } from "../../components/site/CardLink";
+import { Frame, SearchBox } from "./Frame";
 import { lastGames, rememberGames, useReturn, useSpot, type View } from "./view";
 
 /** The most cards across, on a wide screen. gallery.css has fewer on smaller ones. */

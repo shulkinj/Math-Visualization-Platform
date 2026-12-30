@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ClassDetail, DeedsSaved, SetWork, StudentHome, StudentSet } from "../src/core/classApi";
+import type { ClassDetail, DeedsSaved, SetWork, StudentHome, StudentSet, Workspace } from "../src/core/classApi";
 import { PRACTICE } from "./practiceList";
 import { DAY, deed, homework, START, testSite } from "./testing/site";
 
@@ -345,4 +345,58 @@ it("exports every answer, a page at a time", async () => {
     after = page.next;
   } while (after);
   expect(new Set(seen.map((s) => s.id)).size).toBe(43);
+});
+
+describe("what a student's Done list says", () => {
+  it("is what the teacher's gradebook has, in the same form", async () => {
+    const { site, ada, room, students, finish, home, change } = await classroom({ count: 2, points: 10 });
+    const at = site.clock.now;
+    expect((await home(students[0]))[0]).toMatchObject({ result: null, finishedAt: null, points: 10 });
+    await finish(students[0]);
+    expect((await home(students[0]))[0]).toMatchObject({ result: "Done", finishedAt: at });
+    for (const [gradebook, result] of [
+      ["points", 10],
+      ["percent", 100],
+    ] as const) {
+      const { label, yearEnd } = await room.detail();
+      await site.ok(`/api/teach/classes/${room.id}`, ada, { label, yearEnd, gradebook });
+      expect((await home(students[0]))[0].result).toBe(result);
+      expect((await site.ok<StudentHome>("/api/class/home", students[0])).gradebook).toBe(gradebook);
+    }
+    await change(0, { score: 7 });
+    expect((await home(students[0]))[0].result).toBe(70);
+  });
+});
+
+describe("a class's card", () => {
+  const card = async (site: Awaited<ReturnType<typeof classroom>>["site"], who: string) =>
+    (await site.ok<Workspace>("/api/teach/workspace", who)).classes[0];
+
+  it("says what's due next, and how many have finished it", async () => {
+    const { site, ada, room, students, finish, change } = await classroom({}, 3);
+    await site.assign(ada, [room.id], { title: "Later", dueAt: START + 9 * DAY });
+    await site.assign(ada, [room.id], { title: "Not open", opensAt: START + DAY, dueAt: START + DAY + 1 });
+    const next = { title: "Homework 1", dueAt: START + 2 * DAY };
+    expect((await card(site, ada)).next).toEqual({ ...next, finished: 0, students: 3 });
+    await finish(students[0]);
+    await finish(students[1]);
+    await change(2, { excused: true });
+    expect((await card(site, ada)).next).toEqual({ ...next, finished: 2, students: 2 });
+    // The set that counts is the new one.
+    await change(0, { restart: true });
+    expect((await card(site, ada)).next).toMatchObject({ finished: 1 });
+  });
+
+  it("counts homework done surprisingly fast, until two weeks after it was due", async () => {
+    const { site, ada, hw, students, send } = await classroom({ count: 3 });
+    const set = await site.open(students[0], hw);
+    for (let i = 0; i < 3; i++) await send(students[0], set, deed(set, i, true, { seconds: 0 }));
+    expect((await card(site, ada)).fast).toBe(1);
+    // Another teacher sees nothing of it.
+    const bob = await site.teacher("bob");
+    await site.classOf(bob, 1);
+    expect(await card(site, bob)).toMatchObject({ fast: 0, next: null });
+    site.clock.now = START + 17 * DAY;
+    expect(await card(site, await site.teacher("ada"))).toMatchObject({ fast: 0, next: null });
+  });
 });

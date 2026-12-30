@@ -174,6 +174,7 @@
   :root .activity .activity-title { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0.55rem 2.6rem 0.5rem 0.9rem; font-size: 1.12rem; }
   :root .activity .activity-title::after { right: 0.9rem; top: calc(50% - 9px); }
   :root .activity-foot { grid-column: 1 / -1; margin: 0; padding: 0 0.9rem 0.8rem; }
+  :root .activity-words > .mark { grid-column: 1 / -1; margin: 0; padding: 0 0.9rem 0.7rem; }
   :root .activity p { align-self: start; margin: 0.6rem 0.9rem; font-size: 0.95rem; line-height: 1.42; }
 }
 
@@ -226,6 +227,15 @@
 :root .first-go { border: 1px solid var(--lead); background: var(--lead); color: var(--bg); font-weight: 650; transition: box-shadow 0.25s; }
 :root .first-go:hover { text-decoration: none; box-shadow: 0 0 26px color-mix(in srgb, var(--peach) 50%, transparent); }
 
+:root .first-thing > button { border-color: transparent; background: none; color: var(--fg-dim); }
+:root .first-thing > button:hover { border-color: color-mix(in srgb, var(--lilac) 50%, transparent); color: var(--fg); }
+/* Holds the place of a student's next step until it's known, so nothing on the page jumps. */
+:root .first-wait { visibility: hidden; }
+:root .mark[data-kind="due"] { color: var(--butter); }
+:root .mark[data-kind="underway"] { color: var(--lilac); }
+:root .mark[data-kind="done"] { color: var(--mint); }
+:root .mark[data-kind="done"]::before { content: ""; width: 0.95em; height: 0.95em; background: currentColor; mask: var(--i-tick) center / contain no-repeat; }
+
 :root .units-all { border-radius: 99px; background: none; }
 :root .unit { border-top: 1px solid color-mix(in srgb, var(--hue) 28%, transparent); padding-block: 0.55rem; }
 :root .home .unit-row h2 { font-size: 1.45rem; }
@@ -238,20 +248,24 @@
 :root .unit-picture { border-radius: 8px; background: var(--bg); overflow: hidden; }
 :root .unit-panel { padding: 0.7rem 0 1.3rem; }
 @media (prefers-reduced-motion: no-preference) { :root .unit-row h2 svg { transition: rotate 0.2s; } }
-/* The box with the first thing to do has the only solid button, so a practice card's is an outline. */
-:root [data-section="practice"] .activity-go { background: none; color: var(--hue); }
+/* The box with the first thing to do has the only solid button, so a practice or homework card's is an outline. */
+:root :is([data-section="practice"], [data-section="own"]) .activity-go { background: none; color: var(--hue); }
 @media (max-width: 600px) {
   :root .site-page:has(.subject-line) .home { padding-top: 0.9rem; }
   :root .site-page:has(.subject-line) .home-bar { margin-top: 0.6rem; }
   :root .site-page:has(.subject-line) .hillside { margin-top: -34px; }
   :root .first-thing { width: auto; margin-top: 0.7rem; padding: 0.8rem 1rem 0.9rem; }
   :root .first-thing p { font-size: 1.15rem; }
+  :root .next-step p { flex-basis: 100%; }
   :root .unit-link { padding-left: 2rem; }
 }
 
 /* ---- The bar at the top, and what Practice and Play add ---- */
 :root .site-page > .site-bar { border-color: color-mix(in srgb, var(--lilac) 18%, transparent); }
-:root .site-sign-in a { border-radius: 99px; }
+:root .site-sign-in :is(a, button) { border-radius: 99px; }
+/* Flat cards on a plain page, which is as dark as the cards on Learn. */
+:root [data-section="own"] a.activity { background: var(--panel); box-shadow: none; }
+:root .site-ask { border-radius: 16px; background: var(--glass); box-shadow: 0 14px 40px #0a0814cc; }
 :root .activity-go { background: var(--hue); border-color: var(--hue); border-radius: 99px; color: var(--bg); font-weight: 600; }
 :root .activity-foot { font-size: 0.95rem; }
 

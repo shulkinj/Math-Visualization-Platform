@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { Card } from "../../core/classApi";
+import type { Card, ClassInfo } from "../../core/classApi";
+import { dayWords } from "../../core/nextSteps";
 import { addClass, addSeats, deleteEverything } from "../api";
 import { RosterPanel } from "../roster/RosterPanel";
 import { useRoster } from "../roster/useRoster";
@@ -9,7 +10,7 @@ import { CardSheet } from "./CardSheet";
 import { DAY, useAction, usualYearEnd, useTeach } from "./hooks";
 import { Alert, ClassForm, Sure } from "./parts";
 
-/** `#/teach`: the list of classes. */
+/** `#/teach`: a card for each class. */
 export function ClassesPage() {
   const { workspace, reload } = useTeach();
   const { classes } = workspace;
@@ -35,38 +36,15 @@ export function ClassesPage() {
 
   return (
     <>
-      <h1>Your classes</h1>
+      <h1>My classes</h1>
       <Alert problem={problem} />
-      <ul className="homework-list">
-        {classes.map((c) => {
-          const deletedOn = c.yearEnd + 60 * DAY;
-          return (
-            <li key={c.id}>
-              <div>
-                <h3>
-                  <Link to={`/teach/class/${c.id}`}>{c.label}</Link>
-                </h3>
-                <p className="hint">{plural(c.seats, "student")}</p>
-                {c.waiting > 0 && (
-                  <p>
-                    <Link to={`/teach/class/${c.id}?tab=students`}>{plural(c.waiting, "nickname")} to check</Link>
-                  </p>
-                )}
-                {deletedOn - now < 14 * DAY && (
-                  <p className="control-error">
-                    This class will be deleted on {showDay(deletedOn)}. Download its spreadsheet now, or change its last
-                    day of school.
-                  </p>
-                )}
-              </div>
-              <span className="spacer" />
-              <Link className="button-link" to={`/teach/assign?class=${c.id}`}>
-                Assign homework
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {classes.length > 0 && (
+        <ul className="class-cards">
+          {classes.map((c) => (
+            <ClassCard key={c.id} c={c} now={now} />
+          ))}
+        </ul>
+      )}
       {adding ? (
         <section className="class-box">
           <h2>New class</h2>
@@ -122,5 +100,56 @@ export function ClassesPage() {
         </section>
       )}
     </>
+  );
+}
+
+/** What a teacher would open a class to find out. */
+function ClassCard({ c, now }: { c: ClassInfo; now: number }) {
+  const page = `/teach/class/${c.id}`;
+  const deletedOn = c.yearEnd + 60 * DAY;
+  return (
+    <li className="class-box">
+      <h2>
+        <Link to={page}>{c.label}</Link>
+      </h2>
+      <p className="hint">{plural(c.seats, "student")}</p>
+      {c.next ? (
+        <p>
+          {c.next.title}, due {dayWords(c.next.dueAt, now)}
+          <br />
+          <span className="hint">
+            {c.next.finished} of {c.next.students} finished
+          </span>
+        </p>
+      ) : (
+        <p className="hint">Nothing due.</p>
+      )}
+      {c.waiting + c.fast > 0 && (
+        <div className="class-look">
+          <h3>{plural(c.waiting + c.fast, "thing")} to look at</h3>
+          <ul>
+            {c.waiting > 0 && (
+              <li>
+                <Link to={`${page}?tab=students`}>{plural(c.waiting, "nickname")} to check</Link>
+              </li>
+            )}
+            {c.fast > 0 && (
+              <li>
+                <Link to={page}>{plural(c.fast, "homework set")} done surprisingly fast</Link>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+      {deletedOn - now < 14 * DAY && (
+        <p className="control-error">
+          This class will be deleted on {showDay(deletedOn)}. Download its spreadsheet now, or change its last day of
+          school.
+        </p>
+      )}
+      <Link className="button-link" to={`/teach/assign?class=${c.id}`}>
+        Assign homework
+      </Link>
+    </li>
   );
 }

@@ -66,6 +66,10 @@ export interface ClassInfo extends ClassSettings {
   seats: number;
   /** How many nicknames are waiting for the teacher. */
   waiting: number;
+  /** Homework due lately, or still to come, that a student did surprisingly fast. See `paceFlag` in core/homework. */
+  fast: number;
+  /** The open homework that's due soonest. `students` leaves out anyone excused. */
+  next: { title: string; dueAt: number; finished: number; students: number } | null;
 }
 
 export interface Workspace {
@@ -253,6 +257,10 @@ export interface StudentAssignment {
   closed: boolean;
   done: number;
   count: number;
+  points: number;
+  finishedAt: number | null;
+  /** What it comes to, in the form the teacher's gradebook takes. Null when there's nothing to say yet. */
+  result: string | number | null;
   /** Null until the homework is finished, or when there's none. */
   extra: (ExtraCredit & { finished: number; counted: number; underway: boolean }) | null;
 }
@@ -262,6 +270,7 @@ export interface StudentHome {
   id: string;
   seat: number;
   classLabel: string;
+  gradebook: GradebookForm;
   nickname: MyNickname;
   /** The server's clock, because a student's can be wrong. */
   now: number;

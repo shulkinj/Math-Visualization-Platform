@@ -1,5 +1,5 @@
 import type { VisualizationMeta } from "../core/types";
-import type { Card } from "./site/Frame";
+import type { Card } from "../components/site/CardLink";
 import { MathPage } from "./site/MathPage";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -18,7 +18,9 @@ export function LearnPage() {
       section="learn"
       title="Learn"
       things="activities"
-      intro="Every idea here is something to play with. Move it, wonder about it, and see what you discover."
+      intro={{
+        anyone: "Every idea here is something to play with. Move it, wonder about it, and see what you discover.",
+      }}
       card={learnCard}
     />
   );
@@ -31,7 +33,12 @@ export function PracticePage() {
       section="practice"
       title="Practice"
       things="practice sets"
-      intro="Sharpen your skills by working things out your own way. Wrong turns are welcome: each answer is checked as you go. No account needed, and nothing is saved."
+      intro={{
+        anyone:
+          "Sharpen your skills by working things out your own way. Wrong turns are welcome: each answer is checked as you go. No account needed, and nothing is saved.",
+        saved:
+          "Sharpen your skills by working things out your own way. Wrong turns are welcome: each answer is checked and saved as you go. Your teacher can see this.",
+      }}
       card={practiceCard}
     />
   );

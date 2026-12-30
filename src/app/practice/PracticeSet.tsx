@@ -1,20 +1,26 @@
-import { Suspense, use, useMemo, useState } from "react";
+import { lazy, Suspense, use, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SetPlayer } from "../../components/practice/SetPlayer";
+import { useSignedIn } from "../../components/site/useSignedIn";
 import { SiteFooter } from "../../components/SiteFooter";
 import { checkHere, SET_SIZE } from "../../core/practice";
 import { loadPractice } from "../../core/practice/registry";
 import { getMeta } from "../../core/registry";
 import { NotFound } from "../common";
+import { useMine } from "../site/mine";
 import { TopBar } from "../site/TopBar";
 import { BACK, lastAddress } from "../site/view";
 import "./practiceSet.css";
+
+/** Class mode's code, which only a signed-in student downloads. */
+const SavedPractice = lazy(() => import("../../classroom/student/SavedPractice"));
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000_000;
 
 /**
  * `#/practice/:id`, or with `?mode=spot&level=2` to start from those choices: a practice set for anyone.
- * Everything happens in this tab. Nothing is sent or kept, and the page says so from start to finish.
+ * For a visitor everything happens in this tab. Nothing is sent or kept, and the page says so from start to finish.
+ * A signed-in student's sets are saved as they go, and `&start=1` opens the set at once, at the problem they reached.
  */
 export default function PracticeSet() {
   const { id = "" } = useParams();
@@ -35,10 +41,23 @@ function OneSet({ id, title }: { id: string; title: string }) {
   // From the address, so a link can name them. Anything it gets wrong is the first one.
   const mode = modes?.find((m) => m.id === search.get("mode")) ?? modes?.[0];
   const level = levels.find((l) => String(l.id) === search.get("level")) ?? levels[0];
-  const choose = (next: { mode?: string; level?: string }) =>
+  const choose = (next: { mode?: string; level?: string; start?: string }) =>
     void setSearch({ ...(mode && { mode: mode.id }), level: String(level.id), ...next }, { replace: true });
-  /** Set while working through a set. Each one makes different problems. */
+  const student = useSignedIn() === "student";
+  /** Set while a visitor works through a set. Each one makes different problems. */
   const [seed, setSeed] = useState<number | null>(null);
+  /** Goes up with each saved set. It stays if the sign-in runs out, so the student can sign in again and carry on. */
+  const [saved, setSaved] = useState(() => (student && search.has("start") ? 1 : 0));
+  const start = () => {
+    if (!student) return setSeed(newSeed());
+    // In the address, so loading the page again comes back to the set.
+    choose({ start: "1" });
+    setSaved((n) => n + 1);
+  };
+  const chooseAgain = () => {
+    setSaved(0);
+    choose({});
+  };
   const problems = useMemo(
     () => (seed === null ? [] : practice.generate({ seed, mode: mode?.id, level: level.id, count: SET_SIZE })),
     [practice, seed, mode, level],
@@ -54,6 +73,43 @@ function OneSet({ id, title }: { id: string; title: string }) {
       </Link>
     </>
   );
+
+  const idea = (
+    <Link className="button-link" to={`/v/${id}`}>
+      See the idea
+    </Link>
+  );
+
+  if (saved)
+    return (
+      <div className="viewer-page">
+        <TopBar section="practice" />
+        <Suspense fallback={<div className="center-message hint">Loading…</div>}>
+          <SavedPractice
+            key={saved}
+            activity={id}
+            mode={mode?.id ?? null}
+            level={level.id}
+            back={ways}
+            onGuest={() => {
+              chooseAgain();
+              setSeed(newSeed());
+            }}
+          >
+            {(allSaved) => (
+              <>
+                {/* The finished set has to be there before the next one is made. */}
+                <button className="primary" disabled={!allSaved} onClick={() => setSaved((n) => n + 1)}>
+                  New problems
+                </button>
+                <button onClick={chooseAgain}>Choose another level</button>
+                {idea}
+              </>
+            )}
+          </SavedPractice>
+        </Suspense>
+      </div>
+    );
 
   if (seed !== null)
     return (
@@ -77,9 +133,7 @@ function OneSet({ id, title }: { id: string; title: string }) {
             New problems
           </button>
           <button onClick={() => setSeed(null)}>Choose another level</button>
-          <Link className="button-link" to={`/v/${id}`}>
-            See the idea
-          </Link>
+          {idea}
         </SetPlayer>
       </div>
     );
@@ -114,16 +168,43 @@ function OneSet({ id, title }: { id: string; title: string }) {
           </div>
         </fieldset>
         <div className="practice-start">
-          <button className="primary" onClick={() => setSeed(newSeed())}>
-            Start
-          </button>
-          <p>
-            {SET_SIZE} problems.{" "}
-            <span className="guest-note">You're practicing as a guest, so this won't be saved.</span>
-          </p>
+          <StartButton activity={id} mode={mode?.id ?? null} level={level.id} saves={student} onStart={start} />
         </div>
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+/** A signed-in student carries on with a set like this one that they've begun, if there is one. */
+function StartButton({
+  activity,
+  mode,
+  level,
+  saves,
+  onStart,
+}: {
+  activity: string;
+  mode: string | null;
+  level: number;
+  saves: boolean;
+  onStart: () => void;
+}) {
+  const { home } = useMine();
+  const begun = home?.progress.underway.find((u) => u.activity === activity && u.mode === mode && u.level === level);
+  return (
+    <>
+      <button className="primary" onClick={onStart}>
+        {begun ? "Carry on" : "Start"}
+      </button>
+      <p>
+        {begun ? `You've done ${begun.done} of ${begun.count}. ` : `${SET_SIZE} problems. `}
+        <span className="guest-note">
+          {saves
+            ? "Saved as you go. Your teacher can see this."
+            : "You're practicing as a guest, so this won't be saved."}
+        </span>
+      </p>
+    </>
   );
 }

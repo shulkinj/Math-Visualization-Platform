@@ -8,7 +8,11 @@ import { Hillside } from "../sky/Hillside";
 import { setSkyTopic } from "../sky/settings";
 import { Filters, type FilterChoice } from "./Filters";
 import { FirstThing } from "./FirstThing";
-import { CardLink, Frame, SearchBox, type Card } from "./Frame";
+import { NextStep } from "../../components/site/NextStep";
+import { dueIn, marksFor } from "../../core/nextSteps";
+import { useMine } from "./mine";
+import { CardLink, type Card } from "../../components/site/CardLink";
+import { Frame, SearchBox } from "./Frame";
 import { SubjectCards } from "./SubjectCards";
 import { SubjectLine } from "./SubjectLine";
 import { Units } from "./Units";
@@ -18,7 +22,8 @@ import { scrollToExactly, useReturn, useSpot, useView } from "./view";
 interface Props {
   section: "learn" | "practice";
   title: string;
-  intro: string;
+  /** `saved` is for a signed-in student, whose work is kept. */
+  intro: { anyone: string; saved?: string };
   /** What this section lists, for its search box and its messages: "activities". */
   things: string;
   card: (m: VisualizationMeta) => Partial<Card> & { to: string };
@@ -59,13 +64,28 @@ export function MathPage({ section, title, intro, things, card }: Props) {
       else if (name !== subject?.name) navigate(name ? addressOf(home, name) : home, { state: { filters: true } });
     },
   };
+  const { home: mine, waiting } = useMine();
+  const marks = mine && marksFor(mine, mine.now);
+  const start = first && (
+    <FirstThing
+      title={first.title}
+      to={card(first).to}
+      question={section === "learn" ? OPENING_QUESTIONS.find((q) => q.activity === first.id) : undefined}
+    />
+  );
   const cards = (unit: Unit, heading: "h3" | "h4") => (
     <div className="unit-cards">
       {unit.items.map((m) => (
         <CardLink
           key={m.id}
           heading={heading}
-          card={{ title: m.title, text: m.description, thumbnail: getThumbnail(m.id), ...card(m) }}
+          card={{
+            title: m.title,
+            text: m.description,
+            thumbnail: getThumbnail(m.id),
+            mark: marks?.get(m.id),
+            ...card(m),
+          }}
         />
       ))}
     </div>
@@ -76,7 +96,7 @@ export function MathPage({ section, title, intro, things, card }: Props) {
       <header className="gallery-header">
         <h1 ref={heading1}>{subject && !search ? subject.name : title}</h1>
       </header>
-      {!subject && <p className="hint section-intro">{intro}</p>}
+      {!subject && <p className="hint section-intro">{((mine || waiting) && intro.saved) || intro.anyone}</p>}
       <div className="home-bar">
         <SearchBox
           things={things}
@@ -85,13 +105,16 @@ export function MathPage({ section, title, intro, things, card }: Props) {
         />
         {(subject || search) && <Filters filters={[bySubject]} focus={fromFilters} />}
       </div>
-      {first && !search && (
-        <FirstThing
-          title={first.title}
-          to={card(first).to}
-          question={section === "learn" ? OPENING_QUESTIONS.find((q) => q.activity === first.id) : undefined}
-        />
-      )}
+      {!search &&
+        (mine ? (
+          <NextStep key={subject?.name ?? ""} home={mine} subject={subject?.name}>
+            {start}
+          </NextStep>
+        ) : waiting && start ? (
+          <div className="first-wait">{start}</div>
+        ) : (
+          start
+        ))}
       <Hillside topic={(search ? found[0] : (subject ?? subjects[0]))?.name} />
       {search && found.length === 0 && (
         <p role="status">
@@ -110,6 +133,7 @@ export function MathPage({ section, title, intro, things, card }: Props) {
                 units={here.subtopics}
                 chosen={left ? undefined : unit}
                 linkTo={(m) => card(m).to}
+                marks={marks}
                 cards={(u) => cards(u, "h3")}
               />
             ) : (
@@ -120,7 +144,13 @@ export function MathPage({ section, title, intro, things, card }: Props) {
             )}
           </section>
         ) : (
-          <SubjectCards home={home} subjects={subjects} />
+          <SubjectCards
+            home={home}
+            subjects={subjects}
+            due={(s) =>
+              mine && dueIn(mine, mine.now, (id) => s.subtopics.some((u) => u.items.some((m) => m.id === id)))
+            }
+          />
         )}
       </div>
     </Frame>

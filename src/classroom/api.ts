@@ -19,6 +19,7 @@ import {
   type WorkPage,
   type Workspace,
 } from "../core/classApi";
+import { lookAgain } from "../components/site/useSignedIn";
 
 /** "no-server" means this copy of the site has no class mode at all, such as one on GitHub Pages. */
 export type Problem = ClassError["error"] | "no-server" | "offline";
@@ -31,6 +32,7 @@ async function ask<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
   } catch {
     return { ok: false, problem: "offline" };
   }
+  lookAgain(); // the reply may have changed how long the sign-in lasts
   // A site without the server answers with its own page, such as "not found".
   if (!response.headers.get("content-type")?.startsWith("application/json")) return { ok: false, problem: "no-server" };
   try {
@@ -55,6 +57,9 @@ export const signInWithCard = (code: string) => send("/api/class/sign-in", { cod
 export const getHome = () => ask<StudentHome>("/api/class/home");
 export const openSet = (assignment: string, kind: StudentSet["kind"]) =>
   send<StudentSet>(`/api/class/assignments/${assignment}/set`, { kind });
+/** The student's own practice. Carries on with a set like it that isn't finished, if there is one. */
+export const openPractice = (way: { activity: string; mode: string | null; level: number }) =>
+  send<StudentSet>("/api/class/practice", way);
 export const sendDeeds = (set: string, deeds: Deed[]) => send<DeedsSaved>(`/api/class/sets/${set}/deeds`, { deeds });
 
 /** Asks the teacher for this nickname. Null takes the asking back. */

@@ -2,7 +2,7 @@ import { hasEveryWord } from "../../core/topics";
 import type { GameMeta } from "../../multiplayer/game";
 import { GENRES, type GenreName } from "../../multiplayer/genres";
 import { listGames } from "../../multiplayer/registry";
-import type { Card } from "../site/Frame";
+import type { Card } from "../../components/site/CardLink";
 import { SectionPage } from "../site/SectionPage";
 import type { View } from "../site/view";
 import { CodeForm } from "./CodeForm";

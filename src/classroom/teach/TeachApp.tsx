@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, Outlet, Route, Routes, useSearchParams } from "react-router";
-import { HomeLink } from "../../components/HomeLink";
+import { SignOut, type Leaving } from "../../components/site/SignOut";
+import { SignInLinks, TopBar } from "../../components/site/TopBar";
 import { SiteFooter } from "../../components/SiteFooter";
 import type { Workspace } from "../../core/classApi";
 import { saveApproved } from "../../core/nicknamePass";
-import { getWorkspace, signOut, type Problem } from "../api";
+import { getWorkspace, type Problem } from "../api";
 import { RosterContext, useRosterStore } from "../roster/useRoster";
-import { tellOtherTabs, useSession } from "../useSession";
+import { leaveTeacher } from "../leave";
+import { useSession } from "../useSession";
 import { PROBLEMS } from "../words";
 import { AssignPage, EditPage } from "./AssignPage";
 import { ClassPage } from "./ClassPage";
@@ -27,7 +29,6 @@ export function TeachApp() {
   const { state, check } = useSession("teacher", hide);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [signOutFailed, setSignOutFailed] = useState(false);
 
   const signedIn = state.is === "signed-in";
   const reload = useCallback(async () => {
@@ -60,16 +61,24 @@ export function TeachApp() {
     [check],
   );
 
-  const leave = async () => {
-    const reply = await signOut();
-    if (!reply.ok) return setSignOutFailed(true);
+  const leave = async (): Promise<Leaving> => {
+    const came = await leaveTeacher();
+    if (came !== "left") return came;
     hide();
-    tellOtherTabs();
-    if (reply.data.next) location.assign(reply.data.next);
-    else void check();
+    void check();
+    return came;
   };
+  const page = (inside: ReactNode) => (
+    <div className="site-page class-page">
+      <TopBar section={signedIn ? "own" : null}>
+        {signedIn ? <SignOut role="teacher" leave={leave} /> : <SignInLinks />}
+      </TopBar>
+      {inside}
+      <SiteFooter />
+    </div>
+  );
 
-  if (state.is === "loading") return <div className="center-message hint">Loading…</div>;
+  if (state.is === "loading") return page(<div className="center-message hint">Loading…</div>);
   if (state.is === "problem") {
     const known = SIGN_IN_PROBLEMS[search.get("problem") ?? ""];
     const [title, detail] =
@@ -78,8 +87,8 @@ export function TeachApp() {
         : state.problem === "not-allowed"
           ? ["This page is for teachers", "You're signed in, but not as a teacher."]
           : PROBLEMS[state.problem];
-    return (
-      <div className="center-message">
+    return page(
+      <main className="center-message">
         <h1>{title}</h1>
         {known && (
           <p className="control-error" role="alert">
@@ -99,38 +108,28 @@ export function TeachApp() {
           </button>
         )}
         <Link to="/">See all activities</Link>
-        <SiteFooter />
-      </div>
+      </main>,
     );
   }
   if (!workspace)
-    return problem ? (
-      <div className="center-message">
-        <h1>{PROBLEMS[problem][0]}</h1>
-        <p className="class-detail">{PROBLEMS[problem][1]}</p>
-        <button className="primary" onClick={() => void reload()}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <div className="center-message hint">Loading…</div>
+    return page(
+      problem ? (
+        <main className="center-message">
+          <h1>{PROBLEMS[problem][0]}</h1>
+          <p className="class-detail">{PROBLEMS[problem][1]}</p>
+          <button className="primary" onClick={() => void reload()}>
+            Try again
+          </button>
+        </main>
+      ) : (
+        <div className="center-message hint">Loading…</div>
+      ),
     );
 
   return (
     <RosterContext value={roster}>
-      <div className="class-page">
-        <header className="app-header no-print">
-          <HomeLink />
-          <Link to="/teach">Your classes</Link>
-          <span className="spacer" />
-          <button onClick={() => void leave()}>Sign out</button>
-        </header>
+      {page(
         <main className="class-main">
-          {signOutFailed && (
-            <p className="control-error" role="alert">
-              Signing out didn't work. Try again, or close the whole browser.
-            </p>
-          )}
           <Routes>
             <Route element={<Outlet context={{ workspace, reload, failed } satisfies TeachContext} />}>
               <Route path="/" element={<ClassesPage />} />
@@ -141,9 +140,8 @@ export function TeachApp() {
               <Route path="*" element={<p>That page doesn't exist.</p>} />
             </Route>
           </Routes>
-        </main>
-        <SiteFooter />
-      </div>
+        </main>,
+      )}
     </RosterContext>
   );
 }

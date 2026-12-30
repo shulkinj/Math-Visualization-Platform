@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { useLocation, useNavigationType } from "react-router";
-import type { SectionName } from "./TopBar";
+import type { SectionName } from "../../components/site/TopBar";
 
 /** What a list is narrowed to. `filter` is a subject, or a kind of game on the Play page. */
 export interface View {

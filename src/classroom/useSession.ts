@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClassSession } from "../core/classApi";
+import { SESSION_CHANNEL } from "../core/signedIn";
 import { getSession, getWorkspace, type Problem } from "./api";
 
 type Role = NonNullable<ClassSession["role"]>;
 export type SessionState = { is: "loading" } | { is: "signed-in" } | { is: "problem"; problem: Problem };
 
 /** Tells this browser's other tabs that someone signed in or out. */
-const CHANNEL = "class-mode-session";
 export function tellOtherTabs() {
-  const channel = new BroadcastChannel(CHANNEL);
+  const channel = new BroadcastChannel(SESSION_CHANNEL);
   channel.postMessage("changed");
   channel.close();
 }
@@ -60,7 +60,7 @@ export function useSession(role: Role, onHide?: () => void) {
   }, [check, role]);
 
   useEffect(() => {
-    const channel = new BroadcastChannel(CHANNEL);
+    const channel = new BroadcastChannel(SESSION_CHANNEL);
     channel.onmessage = () => {
       hide.current?.();
       void check();

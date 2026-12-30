@@ -133,7 +133,52 @@
   min-width: 11rem;
 }
 
+/* ---- My classes ---- */
+.class-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.class-cards .class-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+}
+.class-cards :is(h2, p, ul) {
+  margin: 0;
+}
+.class-cards .button-link {
+  margin-top: auto;
+}
+.class-look h3 {
+  color: var(--butter);
+}
+.class-look ul {
+  padding-left: 1.2rem;
+}
+
 /* ---- students ---- */
+.work-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-cards li {
+  display: flex;
+}
+.work-cards .activity {
+  flex: 1;
+  min-width: 0;
+}
+.finished-work {
+  width: 100%;
+  overflow: auto;
+}
 .card-form {
   display: flex;
   flex-direction: column;
@@ -176,6 +221,7 @@
   display: flex;
   flex-direction: column;
 }
+.homework > .finished-work,
 .homework > .set-player,
 .homework > .center-message {
   flex: 1;
