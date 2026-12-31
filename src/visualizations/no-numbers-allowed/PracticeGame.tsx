@@ -13,7 +13,7 @@ import {
   type RulerResponse,
 } from "./practice";
 import { explain, stepSays } from "./say";
-import { madeFor } from "./same";
+import { madeFor } from "./work";
 import { P } from "./practiceStrings";
 import { REACH } from "./tasks";
 import { Hints, Workbench } from "./Workbench";
@@ -91,7 +91,7 @@ function Review({ practice }: { practice: Practice<ReviewProblem> }) {
   const { step, slip } = useMemo(() => flawIn(problem), [problem]);
   const { why, fix } = useMemo(() => explain(problem), [problem]);
   const says = useMemo(() => stepSays(problem), [problem]);
-  const task = P.reviews[problem.task as keyof typeof P.reviews];
+  const task = P.reviews[problem.task];
   const made = madeFor(start, problem.steps);
   return (
     <div className="pz-spot spot-beside nna-spot">

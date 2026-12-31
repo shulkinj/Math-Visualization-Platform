@@ -1,5 +1,5 @@
 import { letterOf } from "../../core/constructions";
-import type { REVIEWED, Task } from "./same";
+import type { BuiltTask, ReviewedTask } from "./work";
 
 interface TaskWords {
   ask: string;
@@ -86,7 +86,51 @@ export const P = {
       why: "One circle keeps the length CD from A, and the other keeps EF from B. They cross where both are right.",
       joins: [0, 1],
     },
-  } satisfies Record<Task, TaskWords>,
+    middle: {
+      ask: "Find the middle of AB.",
+      about: "It has to be exact, so nothing can be placed by eye.",
+      hints: [
+        "First look for two other places, each as far from A as from B. Which circles would help?",
+        "Draw a circle around A through B, and a circle around B through A. They cross in two places.",
+        "Draw the line through those two places. Look at where it crosses AB.",
+      ],
+      why: "The middle is the one place on AB that's as far from A as from B.",
+      joins: [0],
+    },
+    quarter: {
+      ask: "Find a quarter of AB.",
+      about: "Find the point on AB that's a quarter of the way from A to B.",
+      hints: [
+        "A quarter is half of a half. What should you find first?",
+        "Find the middle of AB. Circles of the same width around A and B cross in two places, and the line through those goes through the middle.",
+        "Now do the same thing again, with A and the middle.",
+      ],
+      why: "Half of AB, cut in half again, is a quarter of AB.",
+      joins: [0],
+    },
+    "half-angle": {
+      ask: "Cut the angle at A in half.",
+      about: "Find any point, other than A, on the line that cuts the angle in half.",
+      hints: [
+        "Start with two points, one on each side of the angle, that are the same distance from A. B can be one of them.",
+        "Draw a circle around A through B. Put a point where it crosses the other side.",
+        "Draw circles of the same width around those two points. Look at where they cross.",
+      ],
+      why: "If you folded the angle along the line from A through your point, one side would land exactly on the other.",
+      joins: [0],
+    },
+    fair: {
+      ask: "Find the place on the line that's as far from A as from B.",
+      about: "The line goes through C and D. The place has to be exact.",
+      hints: [
+        "Forget the line through C and D for a moment. How could you find any place that's as far from A as from B?",
+        "Draw a circle around A through B, and a circle around B through A. Both places where they cross are as far from A as from B.",
+        "Every point on the line through those two places is as far from A as from B. Look at where it crosses the line through C and D.",
+      ],
+      why: "It's the only place on the line that's as far from A as from B.",
+      joins: [0, 1],
+    },
+  } satisfies Record<BuiltTask, TaskWords>,
 
   reviews: {
     join: {
@@ -98,5 +142,20 @@ export const P = {
       given: "Segments AB, CD and EF.",
       wants: (x: string) => `A classmate wants a triangle on AB, with A${x} as long as CD and B${x} as long as EF.`,
     },
-  } satisfies Record<(typeof REVIEWED)[number], unknown>,
+    "middle-by": {
+      given: "Segments AB and CD.",
+      wants: (x: string) =>
+        `A classmate wants the middle of AB, and says it's ${x}. Their plan is to keep the compass as wide as CD.`,
+    },
+    "fair-by": {
+      given: "Segments AB and CD, and the line through E and F.",
+      wants: (x: string) =>
+        `A classmate wants the place on line EF that's as far from A as from B, and says it's ${x}. Their plan is to keep the compass as wide as CD.`,
+    },
+    "half-angle": {
+      given: "The angle at A, with B on one side and C on the other.",
+      wants: (x: string) =>
+        `A classmate wants to cut the angle at A in half, and says the line from A through ${x} does it. Their plan is to keep the compass as wide as AB.`,
+    },
+  } satisfies Record<ReviewedTask, { given: string; wants: (x: string) => string }>,
 };

@@ -18,30 +18,35 @@ import { definePractice, drawDistinct, evenMix, type Checked } from "../../core/
 import { checkSpotted, parseSpotted, puzzleModeOf, puzzleModes, SPOT_MISTAKES, type Spotted } from "../../core/puzzles";
 import { ALL_FLAWS, FLAW_NAMES, LIKE } from "./flaws";
 import {
+  almostRight,
   flawOf,
-  GOALS,
+  goalOf,
+  isBuilt,
+  isReviewed,
+  isTask,
   isVersion,
+  LEVELS,
   makePoints,
   pickVersion,
   pointsFit,
-  REVIEWED,
+  skillOf,
   startOf,
-  SWAPPED,
-  TASKS,
+  type BuiltTask,
   type Flaw,
+  type ReviewedTask,
   type Task,
-} from "./same";
+} from "./work";
 import type { Slip } from "../../core/constructions";
 
 export interface BuildProblem {
   kind: "build";
-  task: Task;
+  task: BuiltTask;
   points: XY[];
 }
 /** A classmate's construction with one bad step. Which one is bad is worked out from the steps, never stored. */
 export interface ReviewProblem {
   kind: "review";
-  task: Task;
+  task: ReviewedTask;
   points: XY[];
   steps: Step[];
   reasons: Slip[];
@@ -71,10 +76,10 @@ function checkBuilt({ task, points: given }: BuildProblem, { points, steps, answ
   const figure = draw(start, steps);
   if (figure[answer[0]]?.kind !== "point") return { correct: false };
   const detail = saysWhat(start, steps, answer[0]);
-  const goal = GOALS[task];
+  const goal = goalOf(task);
   if (alwaysHolds(start, steps, answer, goal, 1)) return { correct: true, detail };
-  if (task === "triangle" && alwaysHolds(start, steps, answer, SWAPPED, 1))
-    return { correct: false, detail, mistake: "swapped-lengths" };
+  const almost = almostRight(task, start, steps, answer);
+  if (almost) return { correct: false, detail, mistake: almost };
   return { correct: false, detail, mistake: slipIn(start, steps, answer, goal, 1) ?? "not-that-point" };
 }
 
@@ -87,8 +92,8 @@ function saysWhat(start: Start, steps: readonly Step[], id: number): string {
 }
 
 export default definePractice<RulerProblem, RulerResponse>({
-  skills: ["construct.same-length", "proof.find-flaw"],
-  levels: [{ id: 1, label: "Same length" }],
+  skills: [...LEVELS.map((l) => l.skill), "proof.find-flaw"],
+  levels: LEVELS.map(({ label }, i) => ({ id: i + 1, label })),
   modes: puzzleModes({
     solve: "Construct what's asked with a compass and a ruler that has no numbers, then point to it.",
     spot: "Watch a classmate's construction with one bad step. Find that step, and say what's wrong with it.",
@@ -115,6 +120,14 @@ export default definePractice<RulerProblem, RulerResponse>({
       teacher: "Used the right two lengths, but swapped them",
       student: "Those are the right two lengths, but they're swapped. Which one should start at A?",
     },
+    "even-but-elsewhere": {
+      teacher: "Found a place as far from A as from B, but not the one asked for",
+      student: "That point is as far from A as from B. But it isn't on the line the question asks about.",
+    },
+    "uneven-sides": {
+      teacher: "Started from two points that aren't the same distance from the corner",
+      student: "Your point is as far from B as from C. But are B and C the same distance from A?",
+    },
     "not-that-point": {
       teacher: "Pointed to a point that isn't the one asked for",
       student: "That point isn't the one asked for. Read the question again, and check each length it needs.",
@@ -130,9 +143,10 @@ export default definePractice<RulerProblem, RulerResponse>({
   generate({ seed, level, count, mode: asked }) {
     const mode = puzzleModeOf(asked);
     const rand = streamFor(`no-numbers-allowed-${mode}-${level}`, seed);
+    const { rules } = LEVELS[level - 1] ?? LEVELS[0];
     if (mode === "spot") {
       const slips = evenMix(rand, ALL_FLAWS, count);
-      const tasks = evenMix(rand, REVIEWED, count);
+      const tasks = evenMix(rand, rules.reviewed.filter(isReviewed), count);
       return drawDistinct(count, (i) => {
         const task = tasks[i];
         const points = makePoints(rand, task);
@@ -147,7 +161,7 @@ export default definePractice<RulerProblem, RulerResponse>({
         return { kind: "review", task, points, steps, reasons: shuffle(rand, [...like, other]) };
       });
     }
-    const tasks = evenMix(rand, TASKS, count);
+    const tasks = evenMix(rand, rules.built.filter(isBuilt), count);
     return drawDistinct(count, (i) => {
       const points = makePoints(rand, tasks[i]);
       return points && { kind: "build", task: tasks[i], points };
@@ -171,21 +185,34 @@ export default definePractice<RulerProblem, RulerResponse>({
       const marked = fair
         ? checkSpotted(response.spotted, { step, reason: slip }, FLAW_NAMES)
         : { correct: false as const };
-      return { ...marked, skills: ["construct.same-length", "proof.find-flaw"] };
+      return { ...marked, skills: [skillOf(problem.task), "proof.find-flaw"] };
     }
     const marked = "steps" in response ? checkBuilt(problem, response) : { correct: false as const };
-    return { ...marked, skills: ["construct.same-length"] };
+    return { ...marked, skills: [skillOf(problem.task)] };
   },
 
   // Every circle takes two choices and a swing, and then there's the point to choose.
   quick(problem, correct) {
     if (problem.kind === "review") return correct ? 6 : 3;
     if (!correct) return 3;
-    return { equal: 5, copy: 4, join: 7, double: 4, triple: 6, triangle: 7 }[problem.task];
+    return QUICK[problem.task];
   },
 
   describe: ({ kind, task }) => (kind === "review" ? `A classmate's construction: ${ABOUT[task]}` : ABOUT[task]),
 });
+
+const QUICK: Record<BuiltTask, number> = {
+  equal: 5,
+  copy: 4,
+  join: 7,
+  double: 4,
+  triple: 6,
+  triangle: 7,
+  middle: 6,
+  quarter: 11,
+  "half-angle": 7,
+  fair: 6,
+};
 
 const ABOUT: Record<Task, string> = {
   equal: "an equal-sided triangle on a segment",
@@ -194,6 +221,12 @@ const ABOUT: Record<Task, string> = {
   double: "a segment made twice as long",
   triple: "a segment made three times as long",
   triangle: "a triangle from three lengths",
+  middle: "the middle of a segment",
+  quarter: "a quarter of a segment",
+  "half-angle": "half an angle",
+  fair: "a place on a line, as far from A as from B",
+  "middle-by": "the middle of a segment",
+  "fair-by": "a place on a line, as far from A as from B",
 };
 
 /* ---- share links ---- */
@@ -214,12 +247,12 @@ export function readProblem(text: string): RulerProblem | null {
   } catch {
     return null;
   }
-  const task = TASKS.find((t) => t === raw.task);
+  const { task } = raw;
   const points = readPoints(raw.points);
-  if (!task || !points || !pointsFit(task, points)) return null;
-  if (raw.kind === "build") return { kind: "build", task, points };
+  if (!isTask(task) || !points || !pointsFit(task, points)) return null;
+  if (raw.kind === "build") return isBuilt(task) ? { kind: "build", task, points } : null;
   const steps = readSteps(raw.steps);
-  if (raw.kind !== "review" || !steps || !isVersion(task, points, steps)) return null;
+  if (raw.kind !== "review" || !isReviewed(task) || !steps || !isVersion(task, points, steps)) return null;
   const flaw = flawOf(task, points, steps);
   const { reasons } = raw;
   if (!flaw || !Array.isArray(reasons) || reasons.length !== 3 || new Set(reasons).size !== 3) return null;

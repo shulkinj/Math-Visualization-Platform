@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { draw, fits, MOST_STEPS, type Step } from "../../core/constructions";
-import examples, { badStep, places } from "./practice.examples";
+import { crossings, draw, fits, MOST_STEPS, type Step } from "../../core/constructions";
+import examples, { badStep, isPlace, places } from "./practice.examples";
 import practice, {
   flawIn,
   readProblem,
@@ -10,11 +10,14 @@ import practice, {
   type ReviewProblem,
   type RulerProblem,
 } from "./practice";
-import { TASKS, type Task } from "./same";
 import { placeOf } from "./tasks";
+import { explain, stepSays } from "./say";
+import { isBuilt, LEVELS, type BuiltTask } from "./work";
 
 const make = (mode: string, seeds: number) =>
-  Array.from({ length: seeds }, (_, seed) => practice.generate({ seed, level: 1, count: 6, mode })).flat();
+  [1, 2].flatMap((level) =>
+    Array.from({ length: seeds }, (_, seed) => practice.generate({ seed, level, count: 6, mode })).flat(),
+  );
 const builds = make("solve", 12) as BuildProblem[];
 const reviews = make("spot", 60) as ReviewProblem[];
 
@@ -25,7 +28,8 @@ const send = (problem: RulerProblem, steps: Step[], answer: number, points = pro
   practice.check(problem, practice.parseResponse(JSON.parse(JSON.stringify({ points, steps, answer: [answer] })))!);
 
 /** A second way to do each task, unlike the first. */
-const ANOTHER: Record<Task, { steps: Step[]; answer: number }> = {
+const TASKS = LEVELS.flatMap((l) => l.rules.built.filter(isBuilt));
+const ANOTHER: Record<BuiltTask, { steps: Step[]; answer: number }> = {
   equal: { steps: [circle(0, 0, 1), circle(1, 1, 0), cross(3, 4, 1)], answer: 5 },
   // Euclid's own way to copy a length, for a compass that closes when it's lifted.
   copy: {
@@ -60,9 +64,62 @@ const ANOTHER: Record<Task, { steps: Step[]; answer: number }> = {
   },
   triple: { steps: [circle(1, 0, 1), cross(2, 3, 1), circle(4, 0, 1), cross(2, 5, 1)], answer: 6 },
   triangle: { steps: [circle(0, 2, 3), circle(1, 4, 5), cross(9, 10, 0)], answer: 11 },
+  // Circles as wide as twice AB, which cross much farther out.
+  middle: {
+    steps: [
+      line(0, 1),
+      circle(1, 0, 1),
+      cross(3, 4, 1),
+      circle(0, 0, 5),
+      circle(1, 0, 5),
+      cross(6, 7, 0),
+      cross(6, 7, 1),
+      line(8, 9),
+      cross(2, 10, 0),
+    ],
+    answer: 11,
+  },
+  // The middle first, and then two circles from the middle's side.
+  quarter: {
+    steps: [
+      circle(1, 0, 1),
+      circle(0, 0, 1),
+      cross(3, 4, 1),
+      cross(3, 4, 0),
+      line(6, 5),
+      cross(2, 7, 0),
+      circle(8, 0, 8),
+      circle(0, 0, 8),
+      cross(9, 10, 1),
+      cross(9, 10, 0),
+      line(11, 12),
+      cross(2, 13, 0),
+    ],
+    answer: 14,
+  },
+  // From C this time, with circles as wide as the two points are apart.
+  "half-angle": {
+    steps: [circle(0, 0, 2), cross(3, 5, 1), circle(2, 2, 6), circle(6, 2, 6), cross(7, 8, 0)],
+    answer: 9,
+  },
+  // Circles as wide as twice AB again.
+  fair: {
+    steps: [
+      line(0, 1),
+      circle(1, 0, 1),
+      cross(6, 7, 1),
+      circle(0, 0, 8),
+      circle(1, 0, 8),
+      cross(9, 10, 0),
+      cross(9, 10, 1),
+      line(11, 12),
+      cross(5, 13, 0),
+    ],
+    answer: 14,
+  },
 };
 
-describe("building at level 1", () => {
+describe("building", () => {
   it.each(TASKS)("%s: two different ways are right, wherever the points were dragged", (task) => {
     const problems = builds.filter((p) => p.task === task);
     expect(problems.length).toBeGreaterThan(5);
@@ -74,9 +131,7 @@ describe("building at level 1", () => {
         const moved = p.points.map(([x, y], i) => [x + 0.13 * i, y - 0.07 * i] as const);
         expect(send(p, steps, answer, moved)).toMatchObject({ correct: true });
         const at = placeOf(draw(startFor(p), steps), answer)!;
-        expect(Math.min(...places(task, p.points).map((q) => Math.hypot(q[0] - at[0], q[1] - at[1])))).toBeLessThan(
-          1e-6,
-        );
+        expect(isPlace(task, p.points, at)).toBe(true);
       }
     }
   });
@@ -89,6 +144,19 @@ describe("building at level 1", () => {
       const steps = [{ make: "free", at } as const, circle(0, 0, first), cross(p.points.length, first + 1, 1)];
       if (p.task === "double" || p.task === "triple")
         expect(send(p, steps, first + 2)).toMatchObject({ correct: false, mistake: "by-eye" });
+    }
+  });
+  it("never crowds what has to be tapped, going the usual way", () => {
+    for (const p of builds) {
+      const { steps } = examples.solve(p) as { steps: Step[] };
+      const figure = draw(startFor(p), steps);
+      const tapped = figure.flatMap((t) => (t?.kind === "point" ? [t.at] : []));
+      const others = figure.flatMap((a, i) => figure.slice(i + 1).flatMap((b) => crossings(a, b)));
+      for (const at of tapped)
+        for (const x of [...tapped, ...others]) {
+          const far = x ? Math.hypot(x[0] - at[0], x[1] - at[1]) : 1;
+          if (far > 1e-6) expect(far, JSON.stringify(p)).toBeGreaterThan(0.49);
+        }
     }
   });
   it("names the wrong width and the wrong center", () => {
@@ -131,7 +199,7 @@ describe("building at level 1", () => {
   });
 });
 
-describe("a classmate's construction at level 1", () => {
+describe("a classmate's construction", () => {
   it("has one bad step, the same one however it's found", () => {
     for (const p of reviews) {
       const { step, slip, instead } = flawIn(p);
@@ -144,8 +212,35 @@ describe("a classmate's construction at level 1", () => {
     const most = (keys: unknown[]) => Math.max(...keys.map((k) => keys.filter((x) => x === k).length)) / keys.length;
     expect(most(reviews.map((p) => flawIn(p).step))).toBeLessThan(0.45);
     expect(most(reviews.map((p) => flawIn(p).slip))).toBeLessThan(0.3);
-    for (const task of ["join", "triangle"])
+    for (const task of new Set(reviews.map((p) => p.task)))
       expect(most(reviews.filter((p) => p.task === task).map((p) => flawIn(p).slip))).toBeLessThan(0.4);
+  });
+});
+
+describe("the words for a classmate's construction", () => {
+  it("name every step, and explain every mistake with the letters in the picture", () => {
+    for (const p of reviews) {
+      const says = stepSays(p);
+      const { why, fix } = explain(p);
+      expect(says).toHaveLength(p.steps.length);
+      expect(new Set(says).size, says.join("\n")).toBe(says.length);
+      for (const text of [...says, why, fix]) {
+        expect(text).toMatch(/^[A-Z].*\.$/s);
+        expect(text).not.toMatch(/undefined|NaN|\?/);
+      }
+    }
+  });
+  it("say a level 2 crossing is away from A, or across AB, only when it is", () => {
+    for (const p of reviews.filter((p) => ["middle-by", "fair-by", "half-angle"].includes(p.task))) {
+      const [a, b] = p.points;
+      const first = p.points.length + startFor(p).shapes.length;
+      const at = (i: number) => placeOf(draw(startFor(p), p.steps), first + i)!;
+      const side = (q: readonly number[]) => Math.sign((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]));
+      for (const [i, said] of stepSays(p).entries()) {
+        if (said.includes("away from A")) expect(Math.hypot(at(i)[0] - a[0], at(i)[1] - a[1])).toBeGreaterThan(0.5);
+        if (said.includes("on the other side of AB")) expect(side(at(i))).toBe(-side(at(1)));
+      }
+    }
   });
 });
 

@@ -8,5 +8,5 @@ export default defineMeta({
   subtopic: "Constructions",
   tags: ["compass", "straightedge", "ruler", "construct", "equilateral triangle", "circle", "radius", "exact"],
   renderer: "2d",
-  practice: { levels: 1, ways: 2 },
+  practice: { levels: 2, ways: 2 },
 });

@@ -11,7 +11,7 @@ import { PracticeGame } from "./PracticeGame";
 import { PARTS, S, type Part } from "./strings";
 import "./styles.css";
 
-const LEVELS = ["1"] as const;
+const LEVELS = ["1", "2"] as const;
 const WAYS = ["solve", "spot"] as const;
 
 const params = {

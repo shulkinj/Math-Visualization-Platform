@@ -196,7 +196,7 @@ export const S = {
       names: "8. What these are called",
     } satisfies Record<Part, string>,
   },
-  levels: { "1": "1. Same length" },
+  levels: { "1": "1. Same length", "2": "2. Cut in half" },
   ways: { solve: "Build it", spot: "Spot the mistake" },
   problem: {
     make: "New problem",

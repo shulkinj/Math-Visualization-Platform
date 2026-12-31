@@ -173,6 +173,11 @@ export const SKILLS = {
     needs: [],
     standards: ["G-CO.12"],
   },
+  "construct.halves": {
+    name: "Cut a segment or an angle exactly in half",
+    needs: ["construct.same-length"],
+    standards: ["G-CO.12"],
+  },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",
     needs: [],

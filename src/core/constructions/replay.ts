@@ -1,6 +1,6 @@
 import { streamFor } from "../math/random";
-import { behind, draw, gap2, givenCount, samePlace, sizeOf } from "./geometry";
-import type { Figure, Start, Step, XY } from "./types";
+import { behind, crossings, draw, gap2, givenCount, samePlace, sizeOf } from "./geometry";
+import type { Figure, Start, Step, Which, XY } from "./types";
 
 /** Whether the things pointed to are what was asked for, on one figure. */
 export type Goal = (figure: Figure, answer: readonly number[], size: number) => boolean;
@@ -109,6 +109,17 @@ export function repairs(
   const used = [...behind(start, steps, answer)].filter((id) => id >= first).sort((a, b) => a - b);
   const segments = start.shapes.flatMap((s) => (s.make === "line" && s.extent === "segment" ? [s.through] : []));
   const widths = [...segments, ...used.flatMap((id) => widthOf(steps[id - first]))];
+  const figure = draw(start, steps);
+  const size = sizeOf(start.points);
+  /** Both crossings by side, and "not this point" for each point that's at one of them. */
+  const whichOnes = (i: number, j: number, before: number): Which[] => {
+    const at = crossings(figure[i], figure[j]);
+    const known = figure.slice(0, before).flatMap((thing, id) => {
+      const there = thing?.kind === "point" && at.some((x) => x && samePlace(x, thing.at, size));
+      return there ? [{ not: id }] : [];
+    });
+    return [0, 1, ...known];
+  };
   const found: Repair[] = [];
   for (const id of used) {
     const old = steps[id - first];
@@ -131,7 +142,7 @@ export function repairs(
       for (const i of shapes)
         for (const j of shapes)
           if (i < j)
-            for (const which of [0, 1] as const)
+            for (const which of whichOnes(i, j, id))
               attempt(old.make === "cross" ? "wrong-crossing" : "by-eye", { make: "cross", of: [i, j], which });
     }
   }
