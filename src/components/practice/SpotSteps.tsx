@@ -95,9 +95,10 @@ export function SpotSteps(props: SpotStepsProps) {
   const choosing = picked !== null && finished && !ended;
   const ask = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // With the picture still there, the question can start below the edge of a small screen.
+    // With the picture still there, the question can start below the edge of a small screen. After an answer it's
+    // longer, and there's less room for it.
     if (keepScene && (choosing || ended)) ask.current?.scrollIntoView({ block: "nearest" });
-  }, [keepScene, choosing, ended, picked]);
+  }, [keepScene, choosing, ended, picked, marking]);
   /** The wrong step has been found, though perhaps not explained yet. */
   const found = ended || solved || triedReasons.length > 0;
 

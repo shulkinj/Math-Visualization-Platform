@@ -1,23 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  ConstructionBoard,
-  NextMove,
-  StepList,
-  Toolbar,
-  useConstruction,
-  type Construction,
-  type Lens,
-} from "../../components/constructions";
-import { alwaysHolds, givenCount, slipIn, type Goal, type Slip, type Start } from "../../core/constructions";
-import { Layout, useBoardSize } from "./Layout";
-import { S } from "./strings";
-import { placeOf, REACH } from "./tasks";
+import { useEffect, type ReactNode } from "react";
+import type { Construction, Lens } from "../../components/constructions";
+import { alwaysHolds, slipIn, type Goal, type Slip, type Start } from "../../core/constructions";
+import { Hints, Workbench, type WorkbenchWords } from "./Workbench";
 
-interface Words {
-  ask: string;
-  about: string;
-  done: string;
-  point: string;
+interface Words extends WorkbenchWords {
   right: string;
   hints: readonly string[];
   wrong: Record<Slip, string>;
@@ -37,97 +23,37 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Something to construct, in any way that works. The student says when it's done by pointing to it. */
+/** Something to construct on the Learn page, checked right away and not scored. */
 export function Challenge({ start, seed, goal, words, onRight, outline, extra, compare, children }: Props) {
-  const c = useConstruction(start);
-  const size = useBoardSize(2);
-  const [picking, setPicking] = useState(false);
-  const [hints, setHints] = useState(0);
-  /** What was pointed to, with how many steps there were. Changing the steps takes it back. */
-  const [sent, setSent] = useState<{ id: number; steps: number } | null>(null);
-  const answer = sent && sent.steps === c.steps.length && placeOf(c.figure, sent.id) ? sent.id : null;
-  const right = answer !== null && alwaysHolds(c.start, c.steps, [answer], goal, seed);
-  const slip = answer !== null && !right ? slipIn(c.start, c.steps, [answer], goal, seed) : null;
-  useEffect(() => {
-    if (right) onRight();
-  }, [right, onRight]);
-
-  const pick = (id: number) => {
-    // Pointing at a crossing makes it a point, which is one more step.
-    setSent({ id, steps: Math.max(c.steps.length, id - givenCount(c.start) + 1) });
-    setPicking(false);
-    c.setTool("move");
-  };
+  const isRight = (c: Construction, answer: number) => alwaysHolds(c.start, c.steps, [answer], goal, seed);
   return (
-    <Layout
-      ask={words.ask}
-      about={words.about}
-      picture={
-        <>
-          <Toolbar construction={c} disabled={picking} />
-          <ConstructionBoard
-            construction={c}
-            size={size}
-            reach={REACH}
-            label={S.board}
-            outline={answer === null ? undefined : outline?.(answer)}
-            extra={right && extra ? (lens) => extra(c, answer, lens) : undefined}
-            onPick={picking ? pick : undefined}
-          />
-        </>
-      }
+    <Workbench
+      start={start}
+      words={words}
+      isDone={(c, answer) => answer !== null && isRight(c, answer)}
+      outline={outline}
+      extra={extra}
+      verdict={(c, answer) => {
+        const right = isRight(c, answer);
+        const slip = right ? null : slipIn(c.start, c.steps, [answer], goal, seed);
+        return (
+          <>
+            {right && <Once then={onRight} />}
+            {compare?.(c, answer)}
+            <p role="status" className={`pz-said ${right ? "right-tone" : "wrong-tone"}`}>
+              {right ? words.right : slip ? words.wrong[slip] : words.notIt}
+            </p>
+          </>
+        );
+      }}
+      hints={<Hints hints={words.hints} />}
     >
-      {picking ? (
-        <div className="ruler-next">
-          <p role="status">{words.point}</p>
-        </div>
-      ) : (
-        <NextMove construction={c} />
-      )}
-      {answer !== null && (
-        <>
-          {compare?.(c, answer)}
-          <p role="status" className={`pz-said ${right ? "right-tone" : "wrong-tone"}`}>
-            {right ? words.right : slip ? words.wrong[slip] : words.notIt}
-          </p>
-        </>
-      )}
-      {right ? (
-        children
-      ) : (
-        <>
-          <div className="nna-row">
-            {picking ? (
-              <button type="button" onClick={() => setPicking(false)}>
-                {S.keep}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="primary"
-                disabled={!c.undo}
-                onClick={() => {
-                  setSent(null);
-                  setPicking(true);
-                }}
-              >
-                {words.done}
-              </button>
-            )}
-            {!picking && hints < words.hints.length && (
-              <button type="button" onClick={() => setHints(hints + 1)}>
-                {hints === 0 ? S.hint : S.moreHint}
-              </button>
-            )}
-          </div>
-          <ol className="nna-hints" aria-live="polite">
-            {words.hints.slice(0, hints).map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ol>
-        </>
-      )}
-      <StepList construction={c} />
-    </Layout>
+      {children}
+    </Workbench>
   );
+}
+
+function Once({ then }: { then: () => void }) {
+  useEffect(then, [then]);
+  return null;
 }

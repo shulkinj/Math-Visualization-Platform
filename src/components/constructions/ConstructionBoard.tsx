@@ -3,6 +3,7 @@ import {
   covers,
   gap,
   givenCount,
+  namesFor,
   onto,
   placeAt,
   spotsOn,
@@ -16,7 +17,6 @@ import { Compass, Needle } from "./Compass";
 import { arcPath, toBoard, toPixels, type Lens } from "./lens";
 import { Scene } from "./Scene";
 import type { Construction } from "./useConstruction";
-import { namesFor } from "./words";
 import "./constructions.css";
 
 interface Props {

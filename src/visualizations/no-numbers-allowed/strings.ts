@@ -181,6 +181,10 @@ const bySlip = {
 export const S = {
   params: {
     part: "Part",
+    level: "Practice level",
+    way: "Way to practice",
+    problem: "Problem",
+    problemHint: "Opens the page on one problem. Make a new one from the last part.",
     parts: {
       eye: "1. By eye",
       circles: "2. Two circles",
@@ -191,6 +195,16 @@ export const S = {
       angle: "7. Half an angle",
       names: "8. What these are called",
     } satisfies Record<Part, string>,
+  },
+  levels: { "1": "1. Same length" },
+  ways: { solve: "Build it", spot: "Spot the mistake" },
+  problem: {
+    make: "New problem",
+    backToTour: "Back to the tour",
+    broken: "This link's problem can't be used. Make a new one, or go back to the tour.",
+    locked: "This link's problem can't be used.",
+    right: "Correct!",
+    wrong: "Not yet.",
   },
   back: "Back",
   next: "Next",
@@ -363,6 +377,7 @@ export const S = {
         such: ["Walking the compass around its own circle makes one."],
       },
     ],
+    try: "Ready to try some? Nothing here is scored.",
     close: "Every one of these works for the same reason: a circle keeps one distance all the way around.",
   },
 };

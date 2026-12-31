@@ -1,0 +1,228 @@
+import {
+  alwaysHolds,
+  draw,
+  fits,
+  givenCount,
+  letterOf,
+  namesFor,
+  readAnswer,
+  readPlace,
+  readSteps,
+  slipIn,
+  type Start,
+  type Step,
+  type XY,
+} from "../../core/constructions";
+import { pick, shuffle, streamFor } from "../../core/math/random";
+import { definePractice, drawDistinct, evenMix, type Checked } from "../../core/practice";
+import { checkSpotted, parseSpotted, puzzleModeOf, puzzleModes, SPOT_MISTAKES, type Spotted } from "../../core/puzzles";
+import { ALL_FLAWS, FLAW_NAMES, LIKE } from "./flaws";
+import {
+  flawOf,
+  GOALS,
+  isVersion,
+  makePoints,
+  pickVersion,
+  pointsFit,
+  REVIEWED,
+  startOf,
+  SWAPPED,
+  TASKS,
+  type Flaw,
+  type Task,
+} from "./same";
+import type { Slip } from "../../core/constructions";
+
+export interface BuildProblem {
+  kind: "build";
+  task: Task;
+  points: XY[];
+}
+/** A classmate's construction with one bad step. Which one is bad is worked out from the steps, never stored. */
+export interface ReviewProblem {
+  kind: "review";
+  task: Task;
+  points: XY[];
+  steps: Step[];
+  reasons: Slip[];
+}
+export type RulerProblem = BuildProblem | ReviewProblem;
+
+/** Where the student left the given points, what they did, and what they pointed to. */
+export interface Built {
+  points: XY[];
+  steps: Step[];
+  answer: number[];
+}
+export type RulerResponse = Built | { spotted: Spotted<Slip> };
+
+export const startFor = ({ task, points }: RulerProblem): Start => startOf(task, points);
+export const flawIn = ({ task, points, steps }: ReviewProblem): Flaw => flawOf(task, points, steps)!;
+
+/* ---- checking ---- */
+
+type Marked = Omit<Checked, "skills">;
+
+function checkBuilt({ task, points: given }: BuildProblem, { points, steps, answer }: Built): Marked {
+  // Given points can be dragged, so the same number of them can be anywhere.
+  if (points.length !== given.length || answer.length !== 1) return { correct: false };
+  const start = startOf(task, points);
+  if (!fits(start, steps, answer)) return { correct: false };
+  const figure = draw(start, steps);
+  if (figure[answer[0]]?.kind !== "point") return { correct: false };
+  const detail = saysWhat(start, steps, answer[0]);
+  const goal = GOALS[task];
+  if (alwaysHolds(start, steps, answer, goal, 1)) return { correct: true, detail };
+  if (task === "triangle" && alwaysHolds(start, steps, answer, SWAPPED, 1))
+    return { correct: false, detail, mistake: "swapped-lengths" };
+  return { correct: false, detail, mistake: slipIn(start, steps, answer, goal, 1) ?? "not-that-point" };
+}
+
+/** What was pointed to, for a teacher. */
+function saysWhat(start: Start, steps: readonly Step[], id: number): string {
+  const step = steps[id - givenCount(start)] as Step | undefined;
+  if (!step) return `Pointed to ${letterOf(start, steps, id)}, which was already there`;
+  const count = `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
+  return `Pointed to ${namesFor(start, steps).step(step, id).replace("Point ", "")} (${count})`;
+}
+
+export default definePractice<RulerProblem, RulerResponse>({
+  skills: ["construct.same-length", "proof.find-flaw"],
+  levels: [{ id: 1, label: "Same length" }],
+  modes: puzzleModes({
+    solve: "Construct what's asked with a compass and a ruler that has no numbers, then point to it.",
+    spot: "Watch a classmate's construction with one bad step. Find that step, and say what's wrong with it.",
+  }).map((m) => (m.id === "solve" ? { ...m, label: "Build it" } : m)),
+  tries: null,
+  mistakes: {
+    "by-eye": {
+      teacher: "Placed a point by eye",
+      student: "It may look right, but part of it was placed by eye. What could you draw to make it exact?",
+    },
+    "changed-width": {
+      teacher: "Drew a circle with the wrong compass width",
+      student: "One circle has the wrong compass width. Which length should each circle copy?",
+    },
+    "wrong-center": {
+      teacher: "Put the compass needle on the wrong point",
+      student: "One circle is around the wrong point. Which point should the length start from?",
+    },
+    "wrong-crossing": {
+      teacher: "Used the wrong crossing",
+      student: "That isn't the crossing you need. Look at where else things cross.",
+    },
+    "swapped-lengths": {
+      teacher: "Used the right two lengths, but swapped them",
+      student: "Those are the right two lengths, but they're swapped. Which one should start at A?",
+    },
+    "not-that-point": {
+      teacher: "Pointed to a point that isn't the one asked for",
+      student: "That point isn't the one asked for. Read the question again, and check each length it needs.",
+    },
+    ...SPOT_MISTAKES,
+    "picked-a-correct-step": {
+      ...SPOT_MISTAKES["picked-a-correct-step"],
+      student:
+        "That step is fine. For each circle, check its center and its width. For each point, check how it was found.",
+    },
+  },
+
+  generate({ seed, level, count, mode: asked }) {
+    const mode = puzzleModeOf(asked);
+    const rand = streamFor(`no-numbers-allowed-${mode}-${level}`, seed);
+    if (mode === "spot") {
+      const slips = evenMix(rand, ALL_FLAWS, count);
+      const tasks = evenMix(rand, REVIEWED, count);
+      return drawDistinct(count, (i) => {
+        const task = tasks[i];
+        const points = makePoints(rand, task);
+        const steps = points && pickVersion(rand, task, points, slips[i]);
+        if (!steps) return null;
+        // The kind most like it is always there, so the sort of step doesn't give it away.
+        const like = [slips[i], LIKE[slips[i]]];
+        const other = pick(
+          rand,
+          ALL_FLAWS.filter((f) => !like.includes(f)),
+        );
+        return { kind: "review", task, points, steps, reasons: shuffle(rand, [...like, other]) };
+      });
+    }
+    const tasks = evenMix(rand, TASKS, count);
+    return drawDistinct(count, (i) => {
+      const points = makePoints(rand, tasks[i]);
+      return points && { kind: "build", task: tasks[i], points };
+    });
+  },
+
+  parseResponse(raw) {
+    const { points, steps, answer, spotted } = (raw ?? {}) as Record<string, unknown>;
+    if (spotted !== undefined) {
+      const read = steps === undefined ? parseSpotted(spotted, FLAW_NAMES) : null;
+      return read && { spotted: read };
+    }
+    const [places, done, pointed] = [readPoints(points), readSteps(steps), readAnswer(answer)];
+    return places && done && pointed ? { points: places, steps: done, answer: pointed } : null;
+  },
+
+  check(problem, response) {
+    if (problem.kind === "review") {
+      const fair = "spotted" in response && response.spotted.step < problem.steps.length;
+      const { step, slip } = flawIn(problem);
+      const marked = fair
+        ? checkSpotted(response.spotted, { step, reason: slip }, FLAW_NAMES)
+        : { correct: false as const };
+      return { ...marked, skills: ["construct.same-length", "proof.find-flaw"] };
+    }
+    const marked = "steps" in response ? checkBuilt(problem, response) : { correct: false as const };
+    return { ...marked, skills: ["construct.same-length"] };
+  },
+
+  // Every circle takes two choices and a swing, and then there's the point to choose.
+  quick(problem, correct) {
+    if (problem.kind === "review") return correct ? 6 : 3;
+    if (!correct) return 3;
+    return { equal: 5, copy: 4, join: 7, double: 4, triple: 6, triangle: 7 }[problem.task];
+  },
+
+  describe: ({ kind, task }) => (kind === "review" ? `A classmate's construction: ${ABOUT[task]}` : ABOUT[task]),
+});
+
+const ABOUT: Record<Task, string> = {
+  equal: "an equal-sided triangle on a segment",
+  copy: "a segment copied onto a line",
+  join: "two segments laid end to end on a line",
+  double: "a segment made twice as long",
+  triple: "a segment made three times as long",
+  triangle: "a triangle from three lengths",
+};
+
+/* ---- share links ---- */
+
+const MOST_POINTS = 8;
+function readPoints(raw: unknown): XY[] | null {
+  if (!Array.isArray(raw) || raw.length > MOST_POINTS) return null;
+  const points = raw.map(readPlace);
+  return points.every((p) => p !== null) ? points : null;
+}
+export const writeProblem = (problem: RulerProblem): string => JSON.stringify(problem);
+
+/** Reads the problem in a share link, which anyone can edit. Null unless it's one this activity could have made. */
+export function readProblem(text: string): RulerProblem | null {
+  let raw: Record<string, unknown>;
+  try {
+    raw = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const task = TASKS.find((t) => t === raw.task);
+  const points = readPoints(raw.points);
+  if (!task || !points || !pointsFit(task, points)) return null;
+  if (raw.kind === "build") return { kind: "build", task, points };
+  const steps = readSteps(raw.steps);
+  if (raw.kind !== "review" || !steps || !isVersion(task, points, steps)) return null;
+  const flaw = flawOf(task, points, steps);
+  const { reasons } = raw;
+  if (!flaw || !Array.isArray(reasons) || reasons.length !== 3 || new Set(reasons).size !== 3) return null;
+  if (!reasons.every((r) => ALL_FLAWS.some((f) => f === r)) || !reasons.includes(flaw.slip)) return null;
+  return { kind: "review", task, points, steps, reasons: reasons as Slip[] };
+}

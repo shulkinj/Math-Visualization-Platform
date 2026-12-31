@@ -1,15 +1,24 @@
 import { MotionConfig } from "motion/react";
-import { useCallback, useState } from "react";
-import { Stage, useStageFont } from "../../components/Stage";
+import { useCallback, useMemo, useState } from "react";
+import { Stage, useStageFont, useStageSize } from "../../components/Stage";
 import { defineVisualization } from "../../core/defineVisualization";
+import type { PracticeProps } from "../../core/practice";
 import type { VisualizationProps } from "../../core/types";
 import { AnglePart, CirclesPart, EyePart, HalfPart, WalkPart, WhyPart, WidthPart } from "./Learn";
 import meta from "./meta";
+import practice, { readProblem, writeProblem, type RulerProblem, type RulerResponse } from "./practice";
+import { PracticeGame } from "./PracticeGame";
 import { PARTS, S, type Part } from "./strings";
 import "./styles.css";
 
+const LEVELS = ["1"] as const;
+const WAYS = ["solve", "spot"] as const;
+
 const params = {
   part: { type: "select", label: S.params.part, default: "eye", options: PARTS, optionLabels: S.params.parts },
+  level: { type: "select", label: S.params.level, default: "1", options: LEVELS, optionLabels: S.levels },
+  way: { type: "select", label: S.params.way, default: "solve", options: WAYS, optionLabels: S.ways },
+  problem: { type: "text", label: S.params.problem, default: "", hint: S.params.problemHint, teacherOnly: true },
 } as const;
 
 type Props = VisualizationProps<typeof params>;
@@ -18,9 +27,78 @@ function NoNumbersAllowed(props: Props) {
   return (
     <Stage>
       <MotionConfig reducedMotion="user">
-        <Tour {...props} />
+        <Activity {...props} />
       </MotionConfig>
     </Stage>
+  );
+}
+
+function Activity(props: Props) {
+  const font = useStageFont(36, 15);
+  return (
+    <div className="nna-root" style={{ fontSize: font }}>
+      {props.practice ? <PracticeGame practice={props.practice} /> : <Learn {...props} />}
+    </div>
+  );
+}
+
+function Learn(props: Props) {
+  const { params: p, setParam, isLocked } = props;
+  const problem = useMemo(() => readProblem(p.problem), [p.problem]);
+  if (p.problem === "") return <Tour {...props} />;
+  const locked = isLocked("problem");
+  return (
+    <>
+      {problem ? (
+        <Try key={p.problem} problem={problem} />
+      ) : (
+        <p className="nna-foot">{locked ? S.problem.locked : S.problem.broken}</p>
+      )}
+      {!locked && (
+        <div className="nna-foot">
+          <NewProblem {...props} />
+          <button type="button" onClick={() => setParam("problem", "")}>
+            {S.problem.backToTour}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A problem to try with nothing scored: the same page practice uses, checked here and not recorded. */
+function Try({ problem }: { problem: RulerProblem }) {
+  const [result, setResult] = useState<{ correct: boolean; mistake?: string } | null>(null);
+  const [held, setHeld] = useState(false);
+  const { height, tall } = useStageSize();
+  const given: PracticeProps<RulerProblem, RulerResponse> = {
+    problem,
+    index: 0,
+    count: 1,
+    over: result?.correct ?? false,
+    submit(response, options) {
+      setHeld(options?.hold ?? false);
+      setResult(practice.check(problem, response));
+    },
+    showResult: () => setHeld(false),
+    useHint: () => {},
+  };
+  const nudge = result?.mistake && practice.mistakes[result.mistake]?.student;
+  // The steps fill whatever they're in, so they need a height. On a laptop it leaves room for the result below.
+  const room = problem.kind === "review" ? { height: tall ? height : Math.max(380, height - 160) } : {};
+  return (
+    <>
+      <div className="nna-try" style={room}>
+        <PracticeGame practice={given} />
+      </div>
+      <div role="status" className="nna-foot">
+        {result && !held && (
+          <p className={`pz-said ${result.correct ? "right-tone" : "wrong-tone"}`}>
+            {result.correct ? S.problem.right : `${S.problem.wrong} ${nudge ?? ""}`}
+          </p>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -34,17 +112,17 @@ const PAGES = {
   angle: AnglePart,
 } as const satisfies Partial<Record<Part, unknown>>;
 
-function Tour({ params: p, setParam, isLocked }: Props) {
-  const font = useStageFont(36, 15);
+function Tour(props: Props) {
+  const { params: p, setParam, isLocked } = props;
   const [done, setDone] = useState<Part | null>(null);
   const at = PARTS.indexOf(p.part);
   const finish = useCallback(() => setDone(p.part), [p.part]);
   const go = (to: number) => setParam("part", PARTS[to]);
   const Page = p.part === "names" ? null : PAGES[p.part];
   return (
-    <div className="nna-root" style={{ fontSize: font }}>
+    <>
       <div className="nna-part" key={p.part}>
-        {Page ? <Page onDone={finish} /> : <Names />}
+        {Page ? <Page onDone={finish} /> : <Names {...props} />}
       </div>
       {!isLocked("part") && (
         <nav className="nna-nav" aria-label="Parts">
@@ -59,12 +137,12 @@ function Tour({ params: p, setParam, isLocked }: Props) {
           )}
         </nav>
       )}
-    </div>
+    </>
   );
 }
 
 /** The names come last, each with what the student already did. */
-function Names() {
+function Names(props: Props) {
   return (
     <div className="nna-names">
       <h2>{S.names.ask}</h2>
@@ -84,6 +162,37 @@ function Names() {
         ))}
       </dl>
       <p className="nna-lesson">{S.names.close}</p>
+      {!props.isLocked("problem") && (
+        <>
+          <p>{S.names.try}</p>
+          <NewProblem {...props} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Makes a problem with the same maker practice uses. */
+function NewProblem({ params: p, setParam, isLocked }: Props) {
+  const make = () => {
+    const seed = Math.floor(Math.random() * 1e9);
+    const [problem] = practice.generate({ seed, level: Number(p.level), mode: p.way, count: 1 });
+    setParam("problem", writeProblem(problem));
+  };
+  return (
+    <div className="nna-row">
+      {!isLocked("way") && (
+        <span className="nna-row" role="group" aria-label={S.params.way}>
+          {WAYS.map((w) => (
+            <button key={w} type="button" aria-pressed={w === p.way} onClick={() => setParam("way", w)}>
+              {S.ways[w]}
+            </button>
+          ))}
+        </span>
+      )}
+      <button type="button" className="primary" onClick={make}>
+        {S.problem.make}
+      </button>
     </div>
   );
 }

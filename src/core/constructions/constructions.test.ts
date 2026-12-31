@@ -205,7 +205,9 @@ describe("part of a circle", () => {
     expect(withArc([[0.9, 1.1]], [0.05, 0.3])).toEqual([[expect.closeTo(0.9), expect.closeTo(1.3)]]);
     expect(withArc([[0.1, 0.2]], [0.5, 0.6])).toHaveLength(2);
     // One that bridges the two.
-    expect(withArc(withArc([[0.1, 0.2]], [0.5, 0.6]), [0.15, 0.55])).toEqual([[expect.closeTo(0.1), expect.closeTo(0.6)]]);
+    expect(withArc(withArc([[0.1, 0.2]], [0.5, 0.6]), [0.15, 0.55])).toEqual([
+      [expect.closeTo(0.1), expect.closeTo(0.6)],
+    ]);
     expect(withArc([[0, 0.5]], [0.5, 1])).toBeUndefined();
     expect(withArc([[0.2, 0.3]], [-1, 0.1])).toBeUndefined();
     expect(withArc(undefined, [0, 0.1])).toBeUndefined();

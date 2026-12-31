@@ -1,6 +1,21 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import lz from "lz-string";
 import { PRACTICE_SITE } from "../playwright.config";
+import { draw, givenCount, type Slip, type Step } from "../src/core/constructions";
 import type { WalkStep } from "../src/core/puzzles";
+import { FLAWS, NOT_THIS } from "../src/visualizations/no-numbers-allowed/flaws";
+import practice, {
+  flawIn,
+  startFor,
+  writeProblem,
+  type Built,
+  type ReviewProblem,
+  type RulerProblem,
+} from "../src/visualizations/no-numbers-allowed/practice";
+import examples from "../src/visualizations/no-numbers-allowed/practice.examples";
+import { P } from "../src/visualizations/no-numbers-allowed/practiceStrings";
+import { explain } from "../src/visualizations/no-numbers-allowed/say";
+import { REACH } from "../src/visualizations/no-numbers-allowed/tasks";
 import {
   EYE_WALK,
   HALF_WALK,
@@ -538,4 +553,192 @@ test.describe("on a phone", () => {
     }
     expect(seen.errors).toEqual([]);
   });
+});
+
+/* ---- practice ---- */
+
+const verdict = (page: Page) => page.locator(".set-verdict");
+const openSet = async (page: Page, mode: string, count: number, seed = 3) => {
+  await page.goto(
+    `${PRACTICE_SITE}/#/dev/practice/no-numbers-allowed?level=1&count=${count}&seed=${seed}&mode=${mode}`,
+  );
+  await expect(page.locator(".set-player")).toBeVisible({ timeout: 20_000 });
+  return practice.generate({ seed, level: 1, mode, count });
+};
+const next = (page: Page) => page.getByRole("button", { name: /Next problem|See how you did|Finish/ }).click();
+
+type Poke = (at: XY) => Promise<unknown>;
+/** Where a place on the paper is on the page. */
+const onPage = async (page: Page, [x, y]: readonly [number, number]): Promise<XY> => {
+  const board = page.locator(".ruler-board");
+  await board.scrollIntoViewIfNeeded();
+  const box = (await board.boundingBox())!;
+  const unit = Math.min(box.width, box.height) / (2 * REACH);
+  return [box.x + box.width / 2 + x * unit, box.y + box.height / 2 - y * unit];
+};
+/** Does a right construction the way a student would, and points to where it ends. */
+const construct = async (page: Page, problem: RulerProblem, poke: Poke) => {
+  const { steps: right, answer } = examples.solve(problem) as Built;
+  const start = startFor(problem);
+  const figure = draw(start, right);
+  const at = async (id: number) => {
+    const thing = figure[id];
+    if (thing?.kind !== "point") throw new Error("Not a point");
+    await poke(await onPage(page, thing.at));
+  };
+  for (const step of right.filter((s): s is Extract<Step, { make: "circle" }> => s.make === "circle")) {
+    const [a, b] = step.width;
+    if (step.width.includes(step.center)) {
+      await at(step.center);
+      await at(step.center === a ? b : a);
+    } else {
+      await at(a);
+      await at(b);
+      await at(step.center);
+      await page.getByRole("button", { name: /^Keep the width/ }).click();
+    }
+    await press(page, WHOLE);
+  }
+  await press(page, P.done);
+  await expect(page.getByText(P.point)).toBeVisible();
+  await at(answer[0]);
+  expect(answer[0]).toBeGreaterThanOrEqual(givenCount(start));
+};
+
+for (const [name, viewport, hasTouch] of [
+  ["by mouse on a Chromebook", { width: 1366, height: 768 }, false],
+  ["by touch on a phone", { width: 390, height: 740 }, true],
+] as const)
+  test.describe(name, () => {
+    test.use({ viewport, hasTouch });
+    const poke = (page: Page) => (at: XY) => (hasTouch ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+
+    test("every kind of problem can be built", async ({ page }) => {
+      const seen = watch(page);
+      const problems = await openSet(page, "solve", 6);
+      expect(new Set(problems.map((p) => p.task)).size).toBe(6);
+      for (const [i, p] of problems.entries()) {
+        const words = P.tasks[p.task];
+        await expect(page.getByRole("heading", { name: words.ask })).toBeVisible();
+        // First by eye, in the right place, which isn't enough.
+        await press(page, "Point");
+        const { steps: right, answer } = examples.solve(p) as Built;
+        const end = draw(startFor(p), right)[answer[0]];
+        if (end?.kind !== "point") throw new Error("Not a point");
+        await poke(page)(await onPage(page, end.at));
+        await press(page, P.done);
+        await poke(page)(await onPage(page, end.at));
+        await expect(verdict(page)).toContainText(practice.mistakes["by-eye"].student!);
+        await press(page, "Start over");
+        await press(page, "Compass");
+        await construct(page, p, poke(page));
+        await expect(verdict(page)).toHaveText("Correct!");
+        await expect(page.getByText(words.why)).toBeVisible();
+        await snap(page, `P${hasTouch ? "phone" : "lap"}-${p.task}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThan(1);
+        if (i < 5) await next(page);
+      }
+      expect(seen.errors).toEqual([]);
+    });
+
+    test("the mistake can be found and explained", async ({ page }) => {
+      const seen = watch(page);
+      const problems = (await openSet(page, "spot", 4)) as ReviewProblem[];
+      // Every kind of mistake comes up once.
+      expect(new Set(problems.map((p) => flawIn(p).slip)).size).toBe(4);
+      for (const [i, p] of problems.entries()) {
+        const { step, slip } = flawIn(p);
+        await page.getByRole("button", { name: "Skip to the end" }).click();
+        const row = (n: number) => page.locator(".eqv-spot-steps li button").nth(n);
+        const reason = (r: Slip) => page.locator(".eqv-ask").getByRole("button", { name: FLAWS[r].name });
+        const [fine, other] = [step === 0 ? 1 : 0, p.reasons.find((r) => r !== slip)!];
+        await row(fine).click();
+        await reason(slip).click();
+        await expect(row(fine)).toContainText("This step is fine");
+        await row(step).click();
+        await expect(page.locator(".nna-picture .lit, .nna-picture .ruler-lit")).not.toHaveCount(0);
+        await reason(other).click();
+        await expect(page.getByText(NOT_THIS[other])).toBeVisible();
+        await snap(page, `Q${hasTouch ? "phone" : "lap"}-${i}a`);
+        await reason(slip).click();
+        const { why, fix } = explain(p);
+        await expect(page.getByText(why)).toBeVisible();
+        await expect(page.getByText(fix)).toBeVisible();
+        await expect(row(step)).toContainText("The mistake");
+        await snap(page, `Q${hasTouch ? "phone" : "lap"}-${i}b`);
+        if (i < 3) await next(page);
+      }
+      expect(seen.errors).toEqual([]);
+    });
+  });
+
+test("practice with the keyboard alone, with a hint", async ({ page }) => {
+  const first = (seed: number) => practice.generate({ seed, level: 1, count: 1, mode: "solve" })[0].task;
+  await openSet(
+    page,
+    "solve",
+    1,
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].find((n) => first(n) === "copy"),
+  );
+  const reach = async (target: Locator, back = false) => {
+    for (let i = 0; i < 60; i++) {
+      if (await target.evaluate((el) => el === document.activeElement)) return;
+      await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+    }
+    throw new Error("The keyboard can't get there");
+  };
+  const choose = async (name: string | RegExp) => {
+    const target = spot(page, name).last();
+    const inBoard = await page.evaluate(() => document.activeElement?.classList.contains("ruler-spot"));
+    if (!inBoard) await reach(page.locator('.ruler-spot[tabindex="0"]'), true);
+    for (let i = 0; i < 40; i++) {
+      const [to, from] = [await middleOf(target), await middleOf(page.locator(".ruler-spot:focus"))];
+      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+      if (Math.abs(dx) + Math.abs(dy) < 1) return page.keyboard.press("Enter");
+      const [across, down] = [dx > 0 ? "ArrowRight" : "ArrowLeft", dy > 0 ? "ArrowDown" : "ArrowUp"];
+      await page.keyboard.press(Math.abs(dx) > Math.abs(dy) === i % 4 < 3 ? across : down);
+    }
+    throw new Error("The arrow keys can't get there");
+  };
+  const pressKey = async (name: string | RegExp) => {
+    await reach(page.getByRole("button", { name }));
+    await page.keyboard.press("Enter");
+  };
+  await pressKey(S.hint);
+  await expect(page.getByText(P.tasks.copy.hints[0])).toBeVisible();
+  for (const name of ["Point A", "Point B", "Point C"]) await choose(name);
+  await pressKey(/^Keep the width/);
+  await pressKey(WHOLE);
+  await pressKey(P.done);
+  // The crossing on the side toward D.
+  const [c, d] = [await middleOf(spot(page, "Point C")), await middleOf(spot(page, "Point D"))];
+  const up = Math.abs(d[1] - c[1]) > Math.abs(d[0] - c[0]);
+  await choose(up ? (d[1] < c[1] ? /^Upper: / : /^Lower: /) : d[0] > c[0] ? /^Right: / : /^Left: /);
+  await expect(verdict(page)).toHaveText("Correct!");
+});
+
+test("problems open from the last part of Learn and from links, unscored", async ({ page }) => {
+  const link = (problem: string) =>
+    `${PRACTICE_SITE}/#/v/no-numbers-allowed?s=${lz.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: { problem }, lock: ["*"] }))}`;
+  const [build] = practice.generate({ seed: 9, level: 1, count: 1, mode: "solve" });
+  const [review] = practice.generate({ seed: 9, level: 1, count: 1, mode: "spot" }) as ReviewProblem[];
+  await page.goto(link(writeProblem(build)));
+  await expect(page.getByRole("heading", { name: P.tasks[build.task].ask })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: S.problem.make })).toHaveCount(0); // the link is locked
+  await construct(page, build, (at) => page.mouse.click(...at));
+  await expect(page.getByText(S.problem.right)).toBeVisible();
+  await page.goto(link(writeProblem(review)));
+  await expect(page.getByText(P.reviews[review.task as "join"].given)).toBeVisible();
+  await page.goto(link('{"kind":"build","task":"equal","points":[[0,0],[0,0]]}'));
+  await expect(page.getByText(S.problem.locked)).toBeVisible();
+
+  await page.goto("about:blank");
+  await open(page);
+  for (let i = PARTS.indexOf("circles"); i < PARTS.length - 1; i++) await press(page, S.skip);
+  await press(page, S.ways.spot);
+  await press(page, S.problem.make);
+  await expect(page.getByText("Watch each step. One of them has a mistake.")).toBeVisible();
+  await snap(page, "try");
+  await press(page, S.problem.backToTour);
+  await expect(page.getByRole("heading", { name: S.names.ask })).toBeVisible();
 });

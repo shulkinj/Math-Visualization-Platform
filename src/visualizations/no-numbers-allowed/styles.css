@@ -112,6 +112,7 @@
   font-weight: 550;
 }
 .nna-hints {
+  flex: 1 0 100%;
   display: grid;
   gap: 0.5em;
   margin: 0;
@@ -203,4 +204,53 @@
   margin: 0.2em 0 0;
   padding-left: 1.2em;
   color: var(--fg-dim);
+}
+
+/* ---- practice ---- */
+.nna-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8em;
+  width: 100%;
+  max-width: 48em;
+  margin: 0 auto;
+  padding: 6px 14px;
+}
+.nna-try {
+  position: relative;
+  flex: none;
+}
+.nna-spot .eqv-spot-scene {
+  gap: 0.6em;
+}
+.nna-claim {
+  max-width: 34em;
+  font-weight: 600;
+}
+.nna-picture {
+  fill: none;
+  stroke-linecap: round;
+  width: min(100%, 24em, 46vh);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+}
+.stage.tall .nna-picture {
+  width: min(100%, 24em);
+}
+/* The reasons go side by side under the picture and the steps, so all of it shows at once. */
+.stage:not(.tall) .nna-spot .eqv-spot {
+  grid-template: "scene steps" minmax(max-content, 1fr) "ask ask" max-content / minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.stage:not(.tall) .nna-spot .eqv-spot > .eqv-ask {
+  width: min(100%, 72em);
+}
+.stage:not(.tall) .nna-spot .eqv-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: none;
+}
+/* On the Learn page there are buttons under it too. */
+.stage:not(.tall) .nna-try .nna-picture {
+  width: min(100%, 24em, 38vh);
 }

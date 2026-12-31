@@ -7,6 +7,7 @@ import flipQuest from "../src/visualizations/flip-quest/practice";
 import fractionsExplorer from "../src/visualizations/fractions-explorer/practice";
 import howManyAnswers from "../src/visualizations/how-many-answers/practice";
 import knightErrands from "../src/visualizations/knight-errands/practice";
+import noNumbersAllowed from "../src/visualizations/no-numbers-allowed/practice";
 import oddSumOut from "../src/visualizations/odd-sum-out/practice";
 import signsWanted from "../src/visualizations/signs-wanted/practice";
 import solvingEquations from "../src/visualizations/solving-equations/practice";
@@ -21,6 +22,7 @@ export const PRACTICE: Readonly<Record<string, AnyPractice>> = {
   "fractions-explorer": fractionsExplorer,
   "how-many-answers": howManyAnswers,
   "knight-errands": knightErrands,
+  "no-numbers-allowed": noNumbersAllowed,
   "odd-sum-out": oddSumOut,
   "signs-wanted": signsWanted,
   "solving-equations": solvingEquations,

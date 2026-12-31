@@ -29,7 +29,7 @@ test("every practice set and game is one click from its section, and the subject
   await expect(page.getByRole("button", { name: /^Algebra/ })).toHaveAttribute("aria-pressed", "true");
   await expect(card(page, "/practice/how-many-answers")).toBeHidden();
   await page.getByRole("button", { name: /^All/ }).click();
-  for (const id of practiceIds()) await expect(card(page, `/practice/${id}`)).toContainText(/\d levels.*Start/);
+  for (const id of practiceIds()) await expect(card(page, `/practice/${id}`)).toContainText(/\d levels?.*Start/);
 
   await page.getByRole("button", { name: /^Calculus/ }).click();
   await expect(page.getByRole("status")).toHaveText(/No practice sets yet in Calculus/);

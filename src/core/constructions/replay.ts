@@ -70,6 +70,8 @@ export function alwaysHolds(
   goal: Goal,
   seed: number,
 ): boolean {
+  // It has to be right as drawn, which is much quicker to check.
+  if (!goal(draw(start, steps), answer, sizeOf(start.points))) return false;
   const found = replays(start, steps, answer, seed);
   return found.length >= FEWEST && found.every(({ figure, size }) => goal(figure, answer, size));
 }
@@ -84,10 +86,60 @@ export function alwaysSame(start: Start, steps: readonly Step[], a: number, b: n
 
 export type Slip = "by-eye" | "changed-width" | "wrong-center" | "wrong-crossing";
 
+/** One step that could be done differently, to make a wrong construction right. */
+export interface Repair {
+  /** Which step, from 0. */
+  at: number;
+  slip: Slip;
+  step: Step;
+}
+
 /**
- * What went wrong in a construction that isn't right, if it can be told. It changes one thing at a time and sees
- * whether that would have made it right.
+ * Every single change that would make a construction right. It tries, for each step the answer depends on: a crossing
+ * in place of a point put by eye, another width or center for a circle, and another crossing.
  */
+export function repairs(
+  start: Start,
+  steps: readonly Step[],
+  answer: readonly number[],
+  goal: Goal,
+  seed: number,
+): Repair[] {
+  const first = givenCount(start);
+  const used = [...behind(start, steps, answer)].filter((id) => id >= first).sort((a, b) => a - b);
+  const segments = start.shapes.flatMap((s) => (s.make === "line" && s.extent === "segment" ? [s.through] : []));
+  const widths = [...segments, ...used.flatMap((id) => widthOf(steps[id - first]))];
+  const found: Repair[] = [];
+  for (const id of used) {
+    const old = steps[id - first];
+    const tried = new Set([JSON.stringify(old)]);
+    const attempt = (slip: Slip, step: Step) => {
+      const text = JSON.stringify(step);
+      if (tried.has(text)) return;
+      tried.add(text);
+      if (alwaysHolds(start, steps.with(id - first, step), answer, goal, seed))
+        found.push({ at: id - first, slip, step });
+    };
+    if (old.make === "circle") {
+      const same = ([a, b]: readonly [number, number]) => old.width.includes(a) && old.width.includes(b);
+      for (const width of widths)
+        if (!same(width) && Math.max(...width) < id) attempt("changed-width", { ...old, width });
+      for (let center = 0; center < id; center++)
+        if (isPoint(start, steps, center)) attempt("wrong-center", { ...old, center });
+    } else if (old.make !== "line") {
+      const shapes = Array.from({ length: id }, (_, i) => i).filter((i) => !isPoint(start, steps, i));
+      for (const i of shapes)
+        for (const j of shapes)
+          if (i < j)
+            for (const which of [0, 1] as const)
+              attempt(old.make === "cross" ? "wrong-crossing" : "by-eye", { make: "cross", of: [i, j], which });
+    }
+  }
+  return found;
+}
+const widthOf = (step: Step) => (step.make === "circle" ? [step.width] : []);
+
+/** What went wrong in a construction that isn't right, if it can be told: what one change would have made it right. */
 export function slipIn(
   start: Start,
   steps: readonly Step[],
@@ -96,32 +148,13 @@ export function slipIn(
   seed: number,
 ): Slip | null {
   const first = givenCount(start);
-  const used = [...behind(start, steps, answer)].filter((id) => id >= first).sort((a, b) => a - b);
-  const stepOf = (id: number) => steps[id - first];
-  const works = (id: number, step: Step) => alwaysHolds(start, steps.with(id - first, step), answer, goal, seed);
+  const byEye = (id: number) => id >= first && "at" in steps[id - first];
   // The thing pointed to was itself put there by eye.
-  if (answer.some((id) => id >= first && ["free", "on"].includes(stepOf(id).make))) return "by-eye";
-
-  const circles = used.flatMap((id) => {
-    const step = stepOf(id);
-    return step.make === "circle" ? [{ id, step }] : [];
-  });
-  const widths = circles.map(({ step }) => step.width);
-  for (const { id, step } of circles)
-    for (const width of widths)
-      if (width !== step.width && Math.max(...width) < id && works(id, { ...step, width })) return "changed-width";
-  for (const { id, step } of circles)
-    for (let center = 0; center < id; center++)
-      if (center !== step.center && isPoint(start, steps, center) && works(id, { ...step, center }))
-        return "wrong-center";
-  for (const id of used) {
-    const step = stepOf(id);
-    if (step.make !== "cross") continue;
-    const { which } = step;
-    const others = typeof which === "number" ? ([which ? 0 : 1] as const) : ([0, 1] as const);
-    if (others.some((other) => works(id, { ...step, which: other }))) return "wrong-crossing";
-  }
-  return used.some((id) => ["free", "on"].includes(stepOf(id).make)) ? "by-eye" : null;
+  if (answer.some(byEye)) return "by-eye";
+  const found = repairs(start, steps, answer, goal, seed);
+  for (const slip of ["changed-width", "wrong-center", "wrong-crossing"] as const)
+    if (found.some((r) => r.slip === slip)) return slip;
+  return [...behind(start, steps, answer)].some(byEye) ? "by-eye" : null;
 }
 
 /** Whether a number names a point, going by how it was made. */

@@ -168,6 +168,8 @@ These cover every activity with a `practice.ts`, including new ones.
 - Its levels 2 to 5 have seven proofs each. A second set of six has mostly the same ones, with other numbers, letters, figures, card orders or mistakes, so students could start to remember them.
 - In Can It Be Done?, half the puzzles at levels 1 and 3 can't be done, so "it can't be done" can be a lucky guess. Choosing the reason shows more. The color or the total is always what stops it: a puzzle that fails for another reason is never used, because students couldn't be expected to find it.
 - Its level 2 offers six numbers. The unluckiest grab, sent with the number, shows whether it was a guess.
+- In No Numbers Allowed, a right construction is one that still works when the given points move, so any method counts and a point placed by eye never does. Its wrong constructions are named by the one change that would make them right. When no single change would do that, and nothing was placed by eye, the teacher sees only that it wasn't the point asked for.
+- Its Spot the mistake uses two of the six tasks. The others are too short to hide a step in, or have mistakes that could be put right in more than one way.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next

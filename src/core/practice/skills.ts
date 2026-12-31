@@ -10,7 +10,7 @@ export type Skill = {
   | {
       /**
        * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-       * only part of a standard. Confirmed by the teacher: the proof ones on 2026-12-30, the number
+       * only part of a standard. Confirmed by the teacher, except "construct.", which is proposed: the proof ones on 2026-12-30, the number
        * puzzles' on 2026-12-28, the order of operations ones on 2026-12-26, and the rest on 2026-12-25.
        */
       standards: readonly [string, ...string[]];
@@ -167,6 +167,11 @@ export const SKILLS = {
     name: "Prove facts about parallelograms",
     needs: ["proof.triangles"],
     standards: ["G-CO.11"],
+  },
+  "construct.same-length": {
+    name: "Use circles to copy a length exactly",
+    needs: [],
+    standards: ["G-CO.12"],
   },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",

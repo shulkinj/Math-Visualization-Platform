@@ -23,12 +23,16 @@ interface SceneProps {
   mark?: number | null;
   /** Drawn by hand just now, so it isn't drawn again. */
   byHand?: number | null;
+  /** Every point looks alike, for a construction where how a point was made is the question. */
+  plain?: boolean;
+  /** One thing to pick out, by number. */
+  lit?: number | null;
   /** Corners to join up, for the figure being made. */
   outline?: readonly number[];
 }
 
 /** Everything made so far. How each point was made shows in its shape: a ring is exact, and a hollow dot is by eye. */
-export function Scene({ lens, start, steps, figure, width, mark, byHand, outline }: SceneProps) {
+export function Scene({ lens, start, steps, figure, width, mark, byHand, plain, lit, outline }: SceneProps) {
   const still = useReducedMotion() ?? false;
   const first = givenCount(start);
   const place = (id: number) => {
@@ -66,6 +70,7 @@ export function Scene({ lens, start, steps, figure, width, mark, byHand, outline
               lens={lens}
               given={id < first}
               still={still || id === byHand}
+              lit={id === lit}
               arcs={arcsOf(id)}
             />
           ),
@@ -77,12 +82,18 @@ export function Scene({ lens, start, steps, figure, width, mark, byHand, outline
         if (thing?.kind !== "point") return null;
         const [x, y] = toPixels(lens, thing.at);
         const step = steps[id - first] as Step | undefined;
-        const how = !step ? "given" : "at" in step ? "by-eye" : "exact";
+        const how = !step || plain ? "given" : "at" in step ? "by-eye" : "exact";
         const [dx, dy] = [x - heart[0], y - heart[1]];
         const long = Math.sqrt(dx * dx + dy * dy);
-        const [out, up] = long < 1 ? [0.7, -0.7] : [dx / long, dy / long];
+        const away = long < 1 ? [0.7, -0.7] : [dx / long, dy / long];
+        // Not past the edge, where the letter would be cut off.
+        const [out, up] = [
+          Math.abs(x + away[0] * 22 - lens.width / 2) > lens.width / 2 - 10 ? -away[0] : away[0],
+          Math.abs(y + away[1] * 22 - lens.height / 2) > lens.height / 2 - 12 ? -away[1] : away[1],
+        ];
         return (
           <g key={id} className={`ruler-point ${how}`}>
+            {id === lit && <circle className="ruler-lit" cx={x} cy={y} r={13} />}
             {how === "exact" && <circle className="ring" cx={x} cy={y} r={9} />}
             <circle className="dot" cx={x} cy={y} r={how === "by-eye" ? 6 : 5} />
             {id === mark && (
@@ -107,9 +118,10 @@ interface ShapeProps {
   lens: Lens;
   given: boolean;
   still: boolean;
+  lit: boolean;
   arcs: string[] | null;
 }
-function Shape({ thing, lens, given, still, arcs }: ShapeProps) {
+function Shape({ thing, lens, given, still, lit, arcs }: ShapeProps) {
   const drawn = {
     initial: given || still ? false : { pathLength: 0 },
     animate: { pathLength: 1 },
@@ -118,7 +130,15 @@ function Shape({ thing, lens, given, still, arcs }: ShapeProps) {
   if (arcs) return arcs.map((d, i) => <path key={i} className="ruler-circle" d={d} />);
   if (thing.kind === "circle") {
     const [cx, cy] = toPixels(lens, thing.center);
-    return <motion.circle className="ruler-circle" cx={cx} cy={cy} r={Math.sqrt(thing.r2) * lens.unit} {...drawn} />;
+    return (
+      <motion.circle
+        className={`ruler-circle${lit ? " lit" : ""}`}
+        cx={cx}
+        cy={cy}
+        r={Math.sqrt(thing.r2) * lens.unit}
+        {...drawn}
+      />
+    );
   }
   if (thing.kind === "point") return null;
   const [[x1, y1], [x2, y2]] = [toPixels(lens, thing.a), toPixels(lens, thing.b)];
@@ -126,7 +146,9 @@ function Shape({ thing, lens, given, still, arcs }: ShapeProps) {
   const far = (3 * (lens.width + lens.height)) / Math.max(1, Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2));
   const [back, on] = [thing.extent === "line" ? far : 0, thing.extent === "segment" ? 0 : far];
   return (
-    <g className={given ? "ruler-given" : "ruler-line"}>
+    <g
+      className={`${!given ? "ruler-line" : thing.extent === "line" ? "ruler-given whole" : "ruler-given"}${lit ? " lit" : ""}`}
+    >
       {(back > 0 || on > 0) && (
         <line
           className="past"

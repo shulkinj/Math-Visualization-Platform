@@ -6,12 +6,12 @@ Interactive math for the classroom: activities to explore, practice that checks 
 
 ## What's here
 
-| Part | What it is | Status |
-|---|---|---|
-| **Learn** (`#/`) | 17 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline | Live |
-| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for eleven activities so far. Anyone can do them, and a guest's work isn't sent or saved | Live |
-| **[Play](docs/MULTIPLAYER.md)** (`#/play`) | Slope Snipers, [Fake Equivalents](docs/games/fake-equivalents.md), [Half-Plane Land Grab](docs/games/half-plane-land-grab.md) and [Life Wars](docs/games/life-wars.md). Students join with a 4-letter code, or play alone against bots | Live |
-| **[Class mode](docs/CLASS_MODE_SETUP.md)** | Optional sign-in for homework, saved results and spreadsheets. Names stay on the teacher's computer | On a private test site, with made-up students only |
+| Part                                            | What it is                                                                                                                                                                                                                             | Status                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Learn** (`#/`)                                | 17 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline                                                                                                                    | Live                                               |
+| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for twelve activities so far. Anyone can do them, and a guest's work isn't sent or saved                                                                                                          | Live                                               |
+| **[Play](docs/MULTIPLAYER.md)** (`#/play`)      | Slope Snipers, [Fake Equivalents](docs/games/fake-equivalents.md), [Half-Plane Land Grab](docs/games/half-plane-land-grab.md) and [Life Wars](docs/games/life-wars.md). Students join with a 4-letter code, or play alone against bots | Live                                               |
+| **[Class mode](docs/CLASS_MODE_SETUP.md)**      | Optional sign-in for homework, saved results and spreadsheets. Names stay on the teacher's computer                                                                                                                                    | On a private test site, with made-up students only |
 
 ## Where it's going
 
@@ -41,17 +41,17 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-| Command | What it does |
-|---|---|
-| `npm run build` | Make the site, in `dist/` |
-| `npm run relay:local` | Host games from this computer. Build first |
-| `npm run class:dev` | Try [class mode](docs/CLASS_MODE_SETUP.md#try-it-on-your-computer) on this computer |
-| `npm run export -- solving-equations` | One activity as a single file, in `exports/` |
-| `npm run sim -- slope-snipers --players 30` | Play a whole game with bots |
-| `npm test` and `npm run lint` | Quick checks |
-| `npm run test:e2e` and `npm run test:worker` | Slower checks, in Chrome and on the Cloudflare version |
-| `npm run deploy` | Publish to numinamath.org |
-| `npm run deploy:staging` | Publish to the private test site |
+| Command                                      | What it does                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run build`                              | Make the site, in `dist/`                                                           |
+| `npm run relay:local`                        | Host games from this computer. Build first                                          |
+| `npm run class:dev`                          | Try [class mode](docs/CLASS_MODE_SETUP.md#try-it-on-your-computer) on this computer |
+| `npm run export -- solving-equations`        | One activity as a single file, in `exports/`                                        |
+| `npm run sim -- slope-snipers --players 30`  | Play a whole game with bots                                                         |
+| `npm test` and `npm run lint`                | Quick checks                                                                        |
+| `npm run test:e2e` and `npm run test:worker` | Slower checks, in Chrome and on the Cloudflare version                              |
+| `npm run deploy`                             | Publish to numinamath.org                                                           |
+| `npm run deploy:staging`                     | Publish to the private test site                                                    |
 
 ## Share with students
 
@@ -61,12 +61,12 @@ For a game, open **Play**, choose one, and pick **With your class**. Students ty
 
 ## Add to it
 
-| To add | Read |
-|---|---|
-| An activity | [Adding an activity](docs/ADDING_ACTIVITIES.md) |
-| A practice set | [Practice sets](docs/PRACTICE.md#make-an-activity-assignable) |
-| A number puzzle | [Number puzzles](docs/PUZZLES.md) |
-| A game | [Add a new game](docs/MULTIPLAYER.md#add-a-new-game), and the [design rules](docs/GAME_DESIGN.md) |
+| To add          | Read                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| An activity     | [Adding an activity](docs/ADDING_ACTIVITIES.md)                                                   |
+| A practice set  | [Practice sets](docs/PRACTICE.md#make-an-activity-assignable)                                     |
+| A number puzzle | [Number puzzles](docs/PUZZLES.md)                                                                 |
+| A game          | [Add a new game](docs/MULTIPLAYER.md#add-a-new-game), and the [design rules](docs/GAME_DESIGN.md) |
 
 ## All the docs
 

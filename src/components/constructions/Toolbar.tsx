@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Construction, Tool } from "./useConstruction";
-import { namesFor, nextMove } from "./words";
+import { nextMove } from "./words";
+import { namesFor } from "../../core/constructions";
 
 const TOOLS: { id: Tool; name: string; icon: ReactNode }[] = [
   {

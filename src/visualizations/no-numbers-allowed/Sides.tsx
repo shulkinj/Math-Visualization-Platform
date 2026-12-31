@@ -1,5 +1,5 @@
-import { namesFor, type Construction } from "../../components/constructions";
-import { gap } from "../../core/constructions";
+import type { Construction } from "../../components/constructions";
+import { gap, namesFor } from "../../core/constructions";
 import { S } from "./strings";
 import { placeOf, REACH } from "./tasks";
 
