@@ -178,6 +178,11 @@ export const SKILLS = {
     needs: ["construct.same-length"],
     standards: ["G-CO.12"],
   },
+  "construct.square-parallel": {
+    name: "Construct right angles, matching angles and parallel lines",
+    needs: ["construct.halves"],
+    standards: ["G-CO.12"],
+  },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",
     needs: [],

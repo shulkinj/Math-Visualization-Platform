@@ -15,7 +15,7 @@ import { explain, stepSays } from "./say";
 import { isBuilt, LEVELS, type BuiltTask } from "./work";
 
 const make = (mode: string, seeds: number) =>
-  [1, 2].flatMap((level) =>
+  [1, 2, 3].flatMap((level) =>
     Array.from({ length: seeds }, (_, seed) => practice.generate({ seed, level, count: 6, mode })).flat(),
   );
 const builds = make("solve", 12) as BuildProblem[];
@@ -117,6 +117,46 @@ const ANOTHER: Record<BuiltTask, { steps: Step[]; answer: number }> = {
     ],
     answer: 14,
   },
+  // The corner of an equal-sided triangle on AB. A circle around it through A and B, and a line from B across it.
+  upright: {
+    steps: [circle(0, 0, 1), circle(1, 0, 1), cross(3, 4, 1), circle(5, 0, 5), line(1, 5), cross(6, 7, { not: 1 })],
+    answer: 8,
+  },
+  // Both places on the line as far from C as A is, and then their middle.
+  drop: {
+    steps: [
+      circle(2, 0, 2),
+      cross(3, 4, { not: 0 }),
+      circle(0, 0, 5),
+      circle(5, 0, 5),
+      cross(6, 7, 0),
+      cross(6, 7, 1),
+      line(8, 9),
+      cross(3, 10, 0),
+    ],
+    answer: 11,
+  },
+  // As wide as AC this time.
+  "copy-angle": {
+    steps: [circle(0, 0, 2), cross(5, 8, 1), circle(3, 0, 2), cross(7, 10, 1), circle(11, 2, 9), cross(10, 12, 0)],
+    answer: 13,
+  },
+  // Equal steps along a line from A through C, and back again from B.
+  parallel: {
+    steps: [
+      line(0, 2),
+      circle(2, 0, 2),
+      cross(4, 5, 1),
+      line(1, 6),
+      circle(6, 1, 6),
+      circle(1, 1, 6),
+      cross(8, 9, 0),
+      cross(8, 9, 1),
+      line(10, 11),
+      cross(7, 12, 0),
+    ],
+    answer: 13,
+  },
 };
 
 describe("building", () => {
@@ -185,6 +225,27 @@ describe("building", () => {
         expect(both(center[0], center[1])).toMatchObject({ correct: false, mistake: "wrong-center" });
     }
   });
+  it("turns down the angle that's left over and three points in a row, and takes a parallel line on either side", () => {
+    for (const p of builds.filter((p) => p.task === "copy-angle")) {
+      // The line on past D makes the angle that's left over, not the one asked for.
+      const { steps, answer } = examples.solve(p) as { steps: Step[]; answer: number[] };
+      const back = [...steps, line(3, answer[0]), cross(answer[0] + 1, 10, 0)];
+      const [there, here] = [placeOf(draw(startFor(p), back), 15)!, placeOf(draw(startFor(p), back), 13)!];
+      expect(Math.hypot(there[0] - here[0], there[1] - here[1])).toBeGreaterThan(1);
+      expect(send(p, back, 15)).toMatchObject({ correct: false });
+    }
+    for (const p of builds.filter((p) => p.task === "parallel")) {
+      const [a, b] = p.points;
+      const inRow = [a, b, [2 * b[0] - a[0], 2 * b[1] - a[1]] as const];
+      for (const answer of [0, 1]) expect(send(p, [], answer, inRow)).toMatchObject({ correct: false });
+      // With C across the line from where it began, the same steps still work, done for that figure.
+      const [u, v] = [b[0] - a[0], b[1] - a[1]];
+      const off = (u * (p.points[2][1] - a[1]) - v * (p.points[2][0] - a[0])) / (u * u + v * v);
+      const across = [a, b, [p.points[2][0] + 2 * off * v, p.points[2][1] - 2 * off * u] as const];
+      const right = examples.solve({ ...p, points: across }) as { steps: Step[]; answer: number[] };
+      expect(send(p, right.steps, right.answer[0], across)).toMatchObject({ correct: true });
+    }
+  });
   it("refuses junk, and answers quickly however long the construction is", () => {
     const [p] = builds;
     for (const raw of [null, 4, {}, { points: [], steps: [] }, { points: [[0, "1"]], steps: [], answer: [0] }])
@@ -251,6 +312,41 @@ describe("the words for a classmate's construction", () => {
         if (said.includes("away from A")) expect(Math.hypot(at(i)[0] - a[0], at(i)[1] - a[1])).toBeGreaterThan(0.5);
         if (said.includes("on the other side of AB")) expect(side(at(i))).toBe(-side(at(1)));
       }
+    }
+  });
+});
+
+describe("the words for level 3", () => {
+  const level3 = reviews.filter((p) => ["upright-by", "copy-angle", "parallel-by"].includes(p.task));
+  const made = (p: ReviewProblem) => {
+    const figure = draw(startFor(p), p.steps);
+    const first = p.points.length + startFor(p).shapes.length;
+    return (i: number) => placeOf(figure, first + i)!;
+  };
+  const along = (from: readonly number[], to: readonly number[], at: readonly number[]) =>
+    (to[0] - from[0]) * (at[0] - from[0]) + (to[1] - from[1]) * (at[1] - from[1]);
+  it("say where a point is only when it's there", () => {
+    let count = 0;
+    for (const p of level3) {
+      const [a, b, , d, e] = p.points;
+      const at = made(p);
+      for (const [i, said] of stepSays(p).entries()) {
+        if (said.includes("on the other side of A from B")) expect(along(a, b, at(i))).toBeLessThan(0);
+        else if (said.includes(", past E")) expect(along(e, d, at(i))).toBeLessThan(0);
+        else if (said.includes("away from A"))
+          expect(Math.hypot(at(i)[0] - a[0], at(i)[1] - a[1])).toBeGreaterThan(0.5);
+        else continue;
+        count++;
+      }
+    }
+    expect(count).toBeGreaterThan(100);
+  });
+  it("say the right crossing is across BC from A, when that's the advice", () => {
+    for (const p of level3.filter((p) => p.task === "parallel-by" && flawIn(p).slip === "wrong-crossing")) {
+      const [a, b, c] = p.points;
+      const left = (q: readonly number[]) => Math.sign((c[0] - b[0]) * (q[1] - b[1]) - (c[1] - b[1]) * (q[0] - b[0]));
+      expect(left([b[0] + c[0] - a[0], b[1] + c[1] - a[1]])).toBe(-left(a));
+      expect(explain(p).fix).toContain("on the other side of line BC from A");
     }
   });
 });

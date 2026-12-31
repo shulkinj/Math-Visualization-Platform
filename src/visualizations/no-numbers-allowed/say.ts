@@ -1,29 +1,16 @@
-import { givenCount, letterOf, usedBy, type Step } from "../../core/constructions";
+import { usedBy, type Step } from "../../core/constructions";
 import { flawIn, type ReviewProblem } from "./practice";
-import { startOf } from "./work";
+import { explainSquare, squareSays } from "./saySquare";
+import { drawSays, eyedWhy, talk, wide, type Explained } from "./talk";
+import { SQUARE } from "./square";
 
 /*
  * A classmate's steps in words, and why the bad one is bad. The words say what was done, and never that it's wrong:
  * a point placed by eye is one that doesn't say what it was found with.
  */
 
-const wide = (letters: readonly string[]) => letters.join(" to ");
-
-function talk({ task, points, steps }: ReviewProblem) {
-  const start = startOf(task, points);
-  const first = givenCount(start);
-  const letter = (id: number) => letterOf(start, steps, id);
-  const pair = (ids: readonly [number, number]) => ids.map(letter);
-  /** The circle just drawn is "that circle". The triangle's two are named by their centers. */
-  const circle = (id: number) => {
-    const step = steps[id - first];
-    return step?.make === "circle" ? `the circle around ${letter(step.center)}` : "";
-  };
-  return { start, first, letter, pair, circle };
-}
-
 export const stepSays = (problem: ReviewProblem): string[] =>
-  isHalving(problem) ? halvesSays(problem) : sameSays(problem);
+  isSquare(problem) ? squareSays(problem) : isHalving(problem) ? halvesSays(problem) : sameSays(problem);
 
 function sameSays(problem: ReviewProblem): string[] {
   const { task, steps } = problem;
@@ -58,14 +45,11 @@ function sameSays(problem: ReviewProblem): string[] {
 const otherSide = ({ steps }: ReviewProblem, me: string) =>
   steps.some((s) => s.make === "circle" && s.center === 0) ? `B${me}` : `A${me}`;
 
-export interface Explained {
-  why: string;
-  /** What would make it right. */
-  fix: string;
-}
 /** Why the bad step is bad, and what would fix it. */
 export const explain = (problem: ReviewProblem): Explained =>
-  isHalving(problem) ? explainHalves(problem) : explainSame(problem);
+  isSquare(problem) ? explainSquare(problem) : isHalving(problem) ? explainHalves(problem) : explainSame(problem);
+
+const isSquare = ({ task }: ReviewProblem) => SQUARE.reviewed.some((t) => t === task);
 
 function explainSame(problem: ReviewProblem): Explained {
   const { task, steps } = problem;
@@ -75,7 +59,7 @@ function explainSame(problem: ReviewProblem): Explained {
   const me = letter(first + at);
   const triangle = task === "triangle";
   if (slip === "by-eye" && bad.make === "on") {
-    const why = `Nothing makes ${me} exact. It looks right in this picture, but if a given point moves, ${me} is wrong.`;
+    const why = eyedWhy(me);
     if (triangle) {
       const byB = otherSide(problem, "") === "B";
       const [center, width] = byB ? ["B", "E to F"] : ["A", "C to D"];
@@ -154,11 +138,8 @@ function halvesSays(problem: ReviewProblem): string[] {
   return steps.map((step, i) => {
     const me = letter(first + i);
     switch (step.make) {
-      case "circle": {
-        const again = steps.slice(0, i).some((s) => JSON.stringify(s) === JSON.stringify(step));
-        const open = `Open the compass from ${wide(pair(step.width))}. Put the needle on ${letter(step.center)}`;
-        return again ? `${open} again, and draw the same circle.` : `${open}, and draw a circle.`;
-      }
+      case "circle":
+        return drawSays(problem, i);
       case "line":
         return `Draw the line through ${pair(step.through).join(" and ")}.`;
       case "cross": {
@@ -204,7 +185,7 @@ function explainHalves(problem: ReviewProblem): Explained {
   const circles = steps.flatMap((s, i) => (s.make === "circle" ? [first + i] : []));
 
   if (slip === "by-eye" && bad.make === "on") {
-    const why = `Nothing makes ${me} exact. It looks right in this picture, but if a given point moves, ${me} is wrong.`;
+    const why = eyedWhy(me);
     if (!isCircle(bad.of)) {
       if (angle)
         return { why, fix: `A circle would fix it: around A, through B. ${me} goes where it crosses side AC.` };

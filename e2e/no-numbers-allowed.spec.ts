@@ -623,6 +623,7 @@ for (const [name, viewport, hasTouch] of [
     for (const [level, count] of [
       [1, 6],
       [2, 4],
+      [3, 4],
     ])
       test(`every kind of problem at level ${level} can be built`, async ({ page }) => {
         const seen = watch(page);
@@ -653,7 +654,7 @@ for (const [name, viewport, hasTouch] of [
         expect(seen.errors).toEqual([]);
       });
 
-    for (const level of [1, 2])
+    for (const level of [1, 2, 3])
       test(`the mistake can be found and explained at level ${level}`, async ({ page }) => {
         const seen = watch(page);
         const problems = (await openSet(page, "spot", 4, 3, level)) as ReviewProblem[];
@@ -684,6 +685,33 @@ for (const [name, viewport, hasTouch] of [
         expect(seen.errors).toEqual([]);
       });
   });
+
+test("a finished parallel line stays right, and C can't be dragged across the line", async ({ page }) => {
+  const seed = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].find(
+    (n) => practice.generate({ seed: n, level: 3, count: 1, mode: "solve" })[0].task === "parallel",
+  );
+  const [p] = await openSet(page, "solve", 1, seed, 3);
+  await construct(page, p, (at) => page.mouse.click(...at));
+  await expect(verdict(page)).toHaveText("Correct!");
+  const [a, b, c] = p.points;
+  const share = 2 * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const long = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+  const across = [c[0] + (share * (b[1] - a[1])) / long, c[1] - (share * (b[0] - a[0])) / long] as const;
+  const [from, to] = [await onPage(page, c), await onPage(page, across)];
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to, { steps: 25 });
+  await page.mouse.up();
+  // While something is being moved, only the points that can move are there to choose.
+  await press(page, "Compass");
+  const names = ["Point A", "Point B", "Point C", "Point D"];
+  const [A, B, C, D] = await Promise.all(names.map((n) => middleOf(spot(page, n))));
+  const turn = (q: XY) => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
+  expect(Math.hypot(C[0] - from[0], C[1] - from[1])).toBeGreaterThan(20);
+  // On the side it began on, and D is as far from the line as C is.
+  expect(turn(C) * turn(from)).toBeGreaterThan(0);
+  expect(Math.abs(turn(C) - turn(D)) / Math.hypot(B[0] - A[0], B[1] - A[1])).toBeLessThan(2);
+});
 
 test("practice with the keyboard alone, with a hint", async ({ page }) => {
   const first = (seed: number) => practice.generate({ seed, level: 1, count: 1, mode: "solve" })[0].task;

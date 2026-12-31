@@ -15,7 +15,7 @@ import {
   type LevelRules,
   type Pair,
 } from "./rules";
-import { halvesAngle, middle, placeOf } from "./tasks";
+import { evenFrom, halvesAngle, middle, placeOf } from "./tasks";
 
 /*
  * Level 2, Cut in half: two places that match, and the line between them. A classmate's versions have a segment CD to
@@ -39,13 +39,6 @@ const quarter: Goal = (figure, answer, size) => {
   if (answer.length !== 1 || !a || !b || !q) return false;
   return samePlace(q, [(3 * a[0] + b[0]) / 4, (3 * a[1] + b[1]) / 4], size);
 };
-/** As far from one given point as from another. */
-const evenFrom =
-  (i: number, j: number): Goal =>
-  (figure, answer, size) => {
-    const [a, b, p] = [i, j, answer[0]].map((id) => placeOf(figure, id));
-    return answer.length === 1 && !!a && !!b && !!p && sameLength(gap(p, a), gap(p, b), size);
-  };
 /** As far from A as from B, and on the line through two other points. */
 const evenOnLine =
   (c: number, d: number): Goal =>
@@ -252,7 +245,7 @@ export const HALVES: LevelRules<HalvesTask> = {
     fair: { goal: evenFrom(0, 1), mistake: "even-but-elsewhere" },
     "half-angle": { goal: evenFrom(1, 2), mistake: "uneven-sides" },
   },
-  plan: { "middle-by": [2, 3], "fair-by": [2, 3], "half-angle": [0, 1] },
+  plan: { "middle-by": [[2, 3]], "fair-by": [[2, 3]], "half-angle": [[0, 1]] },
   usual: {
     middle: [[...halve(0, 1, 3), crossing(2, 7, 0)]],
     quarter: [[...halve(0, 1, 3), crossing(2, 7, 0), ...halve(0, 8, 9), crossing(2, 13, 0)]],

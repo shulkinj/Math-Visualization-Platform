@@ -9,15 +9,15 @@ export interface LevelRules<T extends string> {
   /** What a classmate constructs, with one bad step. Each can go wrong in all four ways, so it never hints at which. */
   reviewed: readonly T[];
   /** What's on the board besides points, and how many points there are. */
-  starts: Readonly<Record<T, { count: number; shapes: Start["shapes"] }>>;
+  starts: Readonly<Record<T, { count: number; shapes: Start["shapes"]; side?: Start["side"] }>>;
   goals: Readonly<Record<T, Goal>>;
   /** Things that are nearly what was asked, each with the mistake it shows. */
   almost?: Partial<Record<T, { goal: Goal; mistake: string }>>;
   /**
-   * The one compass width a classmate says they're keeping. Without it, two circles that don't match could be put
-   * right by changing either one, and there'd be no single bad step.
+   * The only compass widths in a classmate's plan. Without one, two circles that don't match could be put right by
+   * changing either one, and there'd be no single bad step.
    */
-  plan?: Partial<Record<T, Pair>>;
+  plan?: Partial<Record<T, readonly Pair[]>>;
   /** Points that might do. */
   tryPoints: (rand: () => number, task: T) => XY[];
   /** The usual ways to construct each one, to be sure nothing a student has to tap is crowded. */
@@ -77,3 +77,17 @@ export const byEye = (of: number, [x, y]: XY): Step => ({
   of,
   at: [Math.round(x * 100) / 100 + 0, Math.round(y * 100) / 100 + 0],
 });
+
+/**
+ * Steps written with names in place of numbers, so they can be put in another order. Each is given the numbers of the
+ * ones before it.
+ */
+export type Named = readonly [name: string, step: (id: Readonly<Record<string, number>>) => Step];
+export function numbered(first: number, steps: readonly Named[]): Step[] {
+  const id: Record<string, number> = {};
+  return steps.map(([name, step], i) => {
+    const made = step(id);
+    id[name] = first + i;
+    return made;
+  });
+}

@@ -1,5 +1,5 @@
 import { streamFor } from "../math/random";
-import { behind, crossings, draw, gap2, givenCount, onto, samePlace, sizeOf } from "./geometry";
+import { behind, crossings, draw, gap2, givenCount, keepsSide, onto, samePlace, sizeOf } from "./geometry";
 import type { Figure, Start, Step, Which, XY } from "./types";
 
 /** Whether the things pointed to are what was asked for, on one figure. */
@@ -42,6 +42,7 @@ export function replays(
       at[1] + (rand() - 0.5) * 2 * by * size * calm,
     ];
     const points = start.points.map((p) => shift(p, MOVE));
+    if (!keepsSide(start, points)) continue;
     // The turn and stretch that take the first two given points to where they went.
     const [u, v] = [
       [b[0] - a[0], b[1] - a[1]],
@@ -111,6 +112,7 @@ export interface Repair {
   step: Step;
 }
 
+const MOST_PLACES = 12;
 /**
  * Every single change that would make a construction right. It tries, for each step the answer depends on: a crossing
  * in place of a point put by eye, another width or center for a circle, and another crossing.
@@ -121,11 +123,18 @@ export function repairs(
   answer: readonly number[],
   goal: Goal,
   seed: number,
+  /** Changes not worth trying, such as a compass width that isn't in the plan. */
+  allowed: (step: Step) => boolean = () => true,
 ): Repair[] {
   const first = givenCount(start);
   const used = [...behind(start, steps, answer)].filter((id) => id >= first).sort((a, b) => a - b);
   const segments = start.shapes.flatMap((s) => (s.make === "line" && s.extent === "segment" ? [s.through] : []));
-  const widths = [...segments, ...used.flatMap((id) => widthOf(steps[id - first]))];
+  const places = Array.from({ length: first + steps.length }, (_, id) => id).filter((id) => isPoint(start, steps, id));
+  // Any two points could set the width, but in a long construction that's too many to try.
+  const widths =
+    places.length <= MOST_PLACES
+      ? places.flatMap((a, i) => places.slice(i + 1).map((b) => [a, b] as const))
+      : [...segments, ...used.flatMap((id) => widthOf(steps[id - first]))];
   const figure = draw(start, steps);
   const size = sizeOf(start.points);
   /** Both crossings by side, and "not this point" for each point that's at one of them. */
@@ -143,7 +152,7 @@ export function repairs(
     const tried = new Set([JSON.stringify(old)]);
     const attempt = (slip: Slip, step: Step) => {
       const text = JSON.stringify(step);
-      if (tried.has(text)) return;
+      if (tried.has(text) || !allowed(step)) return;
       tried.add(text);
       if (alwaysHolds(start, steps.with(id - first, step), answer, goal, seed))
         found.push({ at: id - first, slip, step });

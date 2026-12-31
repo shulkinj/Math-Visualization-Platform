@@ -1,5 +1,15 @@
 import { useMemo, useState } from "react";
-import { draw, givenCount, isPoint, withArc, type Arc, type Start, type Step, type XY } from "../../core/constructions";
+import {
+  draw,
+  givenCount,
+  isPoint,
+  keepsSide,
+  withArc,
+  type Arc,
+  type Start,
+  type Step,
+  type XY,
+} from "../../core/constructions";
 
 export type Tool = "point" | "line" | "compass" | "move";
 
@@ -111,8 +121,11 @@ export function useConstruction(first: Start, already: Already = {}) {
     /** Moves a given point, or one placed by eye. */
     move: (id: number, at: XY, during = false) => {
       const step = steps[id - givenCount(start)] as Step | undefined;
-      if (id < start.points.length) put({ start: { ...start, points: start.points.with(id, at) }, steps }, during);
-      else if (step && "at" in step) put({ start, steps: steps.with(id - givenCount(start), { ...step, at }) }, during);
+      if (id < start.points.length) {
+        const points = start.points.with(id, at);
+        if (keepsSide(start, points)) put({ start: { ...start, points }, steps }, during);
+      } else if (step && "at" in step)
+        put({ start, steps: steps.with(id - givenCount(start), { ...step, at }) }, during);
     },
     canMove: (id: number) =>
       id < start.points.length || (isPoint(start, steps, id) && "at" in (steps[id - givenCount(start)] ?? {})),

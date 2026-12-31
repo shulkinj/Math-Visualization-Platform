@@ -37,8 +37,17 @@ function even(a: XY, b: XY, c: XY, d: XY): XY {
 }
 /** Whether a place is right. Anywhere on the line that cuts an angle in half will do, except its corner. */
 export function isPlace(task: Task, points: readonly XY[], at: XY): boolean {
+  const [a, b, c, d, e] = points;
+  /** Whether going from here to there is a certain turn from a direction, or straight back the other way. */
+  const heads = (from: XY, turn: number, ways: readonly number[]) =>
+    !same(from, at) && ways.some((w) => long(out(from, turn + w, long(from, at)), at) < 1e-6);
+  if (task === "upright" || task === "upright-by") return heads(a, angle(a, b), [Math.PI / 2, -Math.PI / 2]);
+  if (task === "parallel") return heads(c, angle(a, b), [0, Math.PI]);
+  if (task === "copy-angle") {
+    const open = angle(a, c) - angle(a, b);
+    return heads(d, angle(d, e), [open, -open]);
+  }
   if (task !== "half-angle") return places(task, points).some((p) => same(p, at));
-  const [a, b, c] = points;
   const apart = (x: number, y: number) => Math.abs(Math.sin((x - y) / 2));
   const [toB, toC, toMe] = [angle(a, b), angle(a, c), angle(a, at)];
   const back = toMe + Math.PI;
@@ -48,7 +57,7 @@ export function isPlace(task: Task, points: readonly XY[], at: XY): boolean {
   );
 }
 
-/** Every right place for each task. For half an angle, one of them. */
+/** Every right place for each task, or some of them when only the direction matters. */
 export function places(task: Task, points: readonly XY[]): XY[] {
   const [a, b, c, d, e, f] = points;
   switch (task) {
@@ -80,6 +89,18 @@ export function places(task: Task, points: readonly XY[]): XY[] {
       return [even(a, b, c, d)];
     case "fair-by":
       return [even(a, b, e, f)];
+    case "upright":
+    case "upright-by":
+      return [1, -1].map((side) => out(a, angle(a, b) + (side * Math.PI) / 2, long(a, b)));
+    case "drop":
+      return [out(a, angle(a, b), long(a, c) * Math.cos(angle(a, c) - angle(a, b)))];
+    case "copy-angle": {
+      const open = angle(a, c) - angle(a, b);
+      return [1, -1].map((side) => out(d, angle(d, e) + side * open, long(a, b)));
+    }
+    case "parallel":
+    case "parallel-by":
+      return [out(c, angle(a, b), long(a, b))];
   }
 }
 
@@ -93,7 +114,7 @@ const halved = (a: number, b: number, first: number): Step[] => [
   line(first + 2, first + 3),
 ];
 /** One right way to do each, and the number of the point it ends at. */
-const WAYS: Record<BuiltTask, { steps: Step[]; answer: number }> = {
+const WAYS: Record<Exclude<BuiltTask, "copy-angle" | "parallel">, { steps: Step[]; answer: number }> = {
   equal: { steps: [circle(1, [0, 1]), circle(0, [0, 1]), cross(3, 4, 0)], answer: 5 },
   copy: { steps: [circle(2, [1, 0]), cross(5, 6, 1)], answer: 7 },
   // The second length first.
@@ -109,13 +130,38 @@ const WAYS: Record<BuiltTask, { steps: Step[]; answer: number }> = {
     answer: 9,
   },
   fair: { steps: [...halved(0, 1, 6), cross(5, 10, 0)], answer: 11 },
+  upright: {
+    steps: [circle(0, [0, 1]), cross(2, 3, 0), circle(1, [1, 4]), circle(4, [1, 4]), cross(5, 6, 1)],
+    answer: 7,
+  },
+  drop: {
+    steps: [circle(0, [0, 2]), circle(1, [1, 2]), cross(4, 5, { not: 2 }), line(2, 6), cross(3, 7, 0)],
+    answer: 8,
+  },
 };
+/** Which side of the line from one place to another a third is on: 1 for the left. */
+const sideOf = (from: XY, to: XY, at: XY): 0 | 1 => (Math.sin(angle(from, at) - angle(from, to)) > 0 ? 1 : 0);
+/** The same for the two where the crossing to use depends on where things are. */
+function wayTo(task: BuiltTask, points: readonly XY[]): { steps: Step[]; answer: number } {
+  const [, b, c, d, e] = points;
+  if (task === "parallel")
+    return {
+      steps: [circle(2, [0, 1]), circle(1, [0, 2]), cross(4, 5, sideOf(c, b, places(task, points)[0]))],
+      answer: 6,
+    };
+  if (task !== "copy-angle") return WAYS[task];
+  // Whichever way there's more room.
+  const [best] = places(task, points).sort((p, q) => Math.max(...p.map(Math.abs)) - Math.max(...q.map(Math.abs)));
+  const steps = [circle(0, [0, 1]), cross(6, 8, 1), circle(3, [0, 1]), cross(7, 10, 1), circle(11, [1, 9])];
+  return { steps: [...steps, cross(10, 12, sideOf(d, e, best))], answer: 13 };
+}
 
 /** The bad step, found by comparing each one with what it has to be. */
 export function badStep({ task, steps }: ReviewProblem): { step: number; reason: Slip } {
   const eyed = steps.findIndex((s) => "at" in s);
   if (eyed >= 0) return { step: eyed, reason: "by-eye" };
   if (isHalving(task)) return badHalving(task, steps);
+  if (task === "upright-by" || task === "copy-angle" || task === "parallel-by") return badSquare(task, steps);
   const text = (w: Pair) => [...w].sort().join();
   const circles = steps.flatMap((s, i) => (s.make === "circle" ? [{ ...s, i }] : []));
   const widths = task === "triangle" ? ["2,3", "4,5"] : ["0,1", "2,3"];
@@ -155,6 +201,45 @@ function badHalving(task: Task, steps: readonly Step[]): { step: number; reason:
   return { step: steps.findLastIndex((s) => s.make === "cross"), reason: "wrong-crossing" };
 }
 
+/** The bad step in level 3, where every circle has a job, so its center and width are known. */
+function badSquare(task: Task, steps: readonly Step[]): { step: number; reason: Slip } {
+  const first = task === "copy-angle" ? 8 : task === "upright-by" ? 6 : 5;
+  const circles = steps.flatMap((s, i) => (s.make === "circle" ? [{ ...s, id: first + i }] : []));
+  /** The first point marked on a given line, and the circle it was found with. */
+  const found = (on: number) => {
+    const i = steps.findIndex((s) => s.make === "cross" && s.of[0] === on);
+    const step = steps[i];
+    return { point: first + i, by: circles.find((c) => step?.make === "cross" && c.id === step.of[1])! };
+  };
+  const jobs: { id: number; center: number; width: Pair }[] = [];
+  if (task === "parallel-by") {
+    // One around C and one around B. If either is somewhere else, it's the one that's missing.
+    for (const { id, center } of circles) {
+      const forC = center === 2 || (center !== 1 && !circles.some((c) => c.center === 2));
+      jobs.push(forC ? { id, center: 2, width: [0, 1] } : { id, center: 1, width: [0, 2] });
+    }
+  } else if (task === "upright-by") {
+    const mark = found(4);
+    jobs.push({ id: mark.by.id, center: 0, width: [0, 1] });
+    const pair = circles.filter((c) => c !== mark.by);
+    for (const [i, { id, center }] of pair.entries()) {
+      const right = [1, mark.point].includes(center);
+      const other = pair[1 - i].center === 1 ? mark.point : 1;
+      jobs.push({ id, center: right ? center : other, width: [2, 3] });
+    }
+  } else {
+    const [side, base] = [found(6), found(7)];
+    jobs.push({ id: side.by.id, center: 0, width: [0, 1] }, { id: base.by.id, center: 3, width: [0, 1] });
+    jobs.push({ id: circles[2].id, center: base.point, width: [1, side.point] });
+  }
+  for (const { id, center, width } of jobs) {
+    const has = circles.find((c) => c.id === id)!;
+    if (has.center !== center) return { step: id - first, reason: "wrong-center" };
+    if (!width.every((n) => has.width.includes(n))) return { step: id - first, reason: "changed-width" };
+  }
+  return { step: steps.findLastIndex((s) => s.make === "cross"), reason: "wrong-crossing" };
+}
+
 const built = (points: readonly XY[], steps: Step[], answer: number): Built => ({
   points: points.map(([x, y]) => [x, y] as const),
   steps,
@@ -177,6 +262,10 @@ function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built;
     quarter: 3,
     "half-angle": 5,
     fair: 6,
+    upright: 3,
+    drop: 4,
+    "copy-angle": 8,
+    parallel: 4,
   }[task];
   const always = [
     wrong("by-eye", [{ make: "free", at: places(task, points)[0] }], first),
@@ -219,6 +308,47 @@ function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built;
         // Halfway between B and C, though they aren't the same distance from A.
         wrong("uneven-sides", [...halved(1, 2, 5)], 7),
       ];
+    case "upright":
+      return [
+        ...always,
+        // Straight up from the middle of AB, and not from A.
+        wrong("even-not-upright", [circle(0, [0, 1]), circle(1, [0, 1]), cross(3, 4, 0)], 5),
+        // The second circle has gone back to being as wide as AB.
+        wrong(
+          "changed-width",
+          [circle(0, [0, 1]), cross(2, 3, 0), circle(1, [1, 4]), circle(4, [0, 1]), cross(5, 6, 0)],
+          7,
+        ),
+      ];
+    case "drop":
+      return [
+        ...always,
+        wrong("across-not-on-line", [circle(0, [0, 2]), circle(1, [1, 2]), cross(4, 5, { not: 2 })], 6),
+      ];
+    case "copy-angle": {
+      const begin = [circle(0, [0, 1]), cross(6, 8, 1), circle(3, [0, 1]), cross(7, 10, 1)];
+      return [
+        ...always,
+        // Kept the first width, which always makes the same angle.
+        wrong("changed-width", [...begin, circle(11, [0, 1]), cross(10, 12, 0)], 13),
+        wrong("wrong-crossing", [...begin, circle(11, [1, 9]), cross(7, 12, 1)], 13),
+      ];
+    }
+    case "parallel": {
+      const [a, b, c] = points;
+      const other = (1 - sideOf(c, b, places(task, points)[0])) as 0 | 1;
+      const twice = wrong(
+        "changed-width",
+        [circle(2, [0, 1]), circle(1, [0, 1]), cross(4, 5, (1 - other) as 0 | 1)],
+        6,
+      );
+      return [
+        ...always,
+        wrong("wrong-crossing", [circle(2, [0, 1]), circle(1, [0, 2]), cross(4, 5, other)], 6),
+        // Two circles this wide have to reach each other.
+        ...(2 * long(a, b) > long(b, c) + 0.01 ? [twice] : []),
+      ];
+    }
     default:
       return always;
   }
@@ -227,7 +357,7 @@ function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built;
 export default definePracticeExamples(practice, {
   solve(problem) {
     if (problem.kind === "review") return { spotted: badStep(problem) };
-    const { steps, answer } = WAYS[problem.task];
+    const { steps, answer } = wayTo(problem.task, problem.points);
     return built(problem.points, steps, answer);
   },
   wrong(problem) {

@@ -140,6 +140,18 @@ export function draw(start: Start, steps: readonly Step[]): Figure {
   return figure;
 }
 
+/** Whether a start's points can go here: nothing crosses a line it has to stay on one side of, or comes too near it. */
+export function keepsSide({ points: from, side }: Start, points: readonly XY[]): boolean {
+  if (!side) return true;
+  /** How far the third point is to the left of the line, as a share of how far apart the other two are. */
+  const left = (at: readonly XY[]) => {
+    const [a, b, c] = side.map((id) => at[id]);
+    return cross(minus(b, a), minus(c, a)) / gap2(a, b);
+  };
+  const [was, is] = [left(from), left(points)];
+  return Math.abs(is) > 0.05 && was > 0 === is > 0;
+}
+
 /** The number of the first thing a student makes. */
 export const givenCount = (start: Start) => start.points.length + start.shapes.length;
 

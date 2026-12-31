@@ -130,6 +130,51 @@ export const P = {
       why: "It's the only place on the line that's as far from A as from B.",
       joins: [0, 1],
     },
+    upright: {
+      ask: "Make a right angle at A.",
+      about: "Find any point, other than A, so that the line from A through it makes a right angle with line AB.",
+      hints: [
+        "Start with two points on the line that have A exactly halfway between them. B can be one of them.",
+        "Draw a circle around A through B. Put a point where it crosses the line on the other side of A.",
+        "Now open the compass from B to your new point. Draw a circle that wide around each of them, and look at where the two cross.",
+      ],
+      why: "Your point is as far from B as from the matching point on the other side of A. So the angles on both sides are equal, and each one is a right angle.",
+      joins: [0],
+    },
+    drop: {
+      ask: "Go from C straight to the line.",
+      about: "Find the point on line AB where a line from C meets it at a right angle.",
+      hints: [
+        "Imagine folding the page along line AB. C would land on a matching point on the other side. Can you find it?",
+        "The matching point is as far from A as C is, and as far from B as C is. So draw a circle around A through C, and a circle around B through C.",
+        "Those circles cross at C and at its matching point. Draw the line through both, and look at where it crosses line AB.",
+      ],
+      why: "The line from C makes a right angle there. It's also the point on the line that's nearest to C.",
+      joins: [2],
+    },
+    "copy-angle": {
+      ask: "Copy the angle at A to D.",
+      about:
+        "One side of the new angle goes from D through E. Find any point, other than D, on its second side. The angle can open either way.",
+      hints: [
+        "A compass can't copy an angle, but it can copy lengths: how far along each side, and then how far across.",
+        "Draw a circle around A through B, and put a point where it crosses the angle's other side. Then draw a circle just as wide around D, and put a point where it crosses the line toward E.",
+        "Open the compass from B to your point on the first angle. Put the needle on your point on the line toward E. Look at where that circle crosses the one around D.",
+      ],
+      why: "Go the same distance along both sides of each angle, and the distance across is the same too. That makes the angles equal.",
+      joins: [3],
+    },
+    parallel: {
+      ask: "Make a parallel line through C.",
+      about: "Find any point, other than C, so that the line through C and your point is parallel to line AB.",
+      hints: [
+        "When a four-sided shape has opposite sides that match in length, they're parallel too. A, B and C can be three of its corners.",
+        "The fourth corner is as far from C as B is from A. Which circle has every place that far from C?",
+        "Draw a circle around C as wide as AB, and a circle around B as wide as AC. They cross in two places. Choose the one on the other side of line BC from A.",
+      ],
+      why: "Your point and C are on the same side of line AB, and exactly the same distance from it. So the two lines never meet.",
+      joins: [2],
+    },
   } satisfies Record<BuiltTask, TaskWords>,
 
   reviews: {
@@ -156,6 +201,21 @@ export const P = {
       given: "The angle at A, with B on one side and C on the other.",
       wants: (x: string) =>
         `A classmate wants to cut the angle at A in half, and says the line from A through ${x} does it. Their plan is to keep the compass as wide as AB.`,
+    },
+    "upright-by": {
+      given: "The line through A and B, and segment CD.",
+      wants: (x: string) =>
+        `A classmate wants a right angle at A, and says the line from A through ${x} makes one. Their plan is to find the point on the other side of A that's as far away as B, and then draw two matching circles as wide as CD.`,
+    },
+    "copy-angle": {
+      given: "The angle at A, with B on one side and C on the other, and a side from D through E.",
+      wants: (x: string) =>
+        `A classmate wants to copy the angle at A to D, and says the line from D through ${x} does it. Their plan is to draw circles as wide as AB around A and D, and then copy the distance across.`,
+    },
+    "parallel-by": {
+      given: "The line through A and B, and segment AC.",
+      wants: (x: string) =>
+        `A classmate wants a line through C that's parallel to line AB, and says the line through C and ${x} is. Their plan is to make C${x} as long as AB, and B${x} as long as AC.`,
     },
   } satisfies Record<ReviewedTask, { given: string; wants: (x: string) => string }>,
 };

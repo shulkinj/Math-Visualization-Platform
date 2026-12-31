@@ -36,6 +36,14 @@ export const middle: Goal = (figure, answer, size) => {
   return answer.length === 1 && !!a && !!b && !!m && samePlace(m, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], size);
 };
 
+/** The point is as far from one given point as from another. */
+export const evenFrom =
+  (i: number, j: number): Goal =>
+  (figure, answer, size) => {
+    const [a, b, p] = [i, j, answer[0]].map((id) => placeOf(figure, id));
+    return answer.length === 1 && !!a && !!b && !!p && sameLength(gap(p, a), gap(p, b), size);
+  };
+
 /** The point is on the line that cuts the angle at the first point in half, and isn't the corner itself. */
 export const halvesAngle: Goal = (figure, answer, size) => {
   const [a, b, c, p] = [0, 1, 2, answer[0]].map((id) => placeOf(figure, id));

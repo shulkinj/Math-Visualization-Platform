@@ -128,6 +128,14 @@ export default definePractice<RulerProblem, RulerResponse>({
       teacher: "Started from two points that aren't the same distance from the corner",
       student: "Your point is as far from B as from C. But are B and C the same distance from A?",
     },
+    "even-not-upright": {
+      teacher: "Found a place as far from A as from B, not one straight up or down from A",
+      student: "That point is as far from A as from B. Which two points have A exactly halfway between them?",
+    },
+    "across-not-on-line": {
+      teacher: "Found a place straight across from C, but not the one on the line",
+      student: "The line from C to that point does make a right angle. But the point has to be on the line itself.",
+    },
     "not-that-point": {
       teacher: "Pointed to a point that isn't the one asked for",
       student: "That point isn't the one asked for. Read the question again, and check each length it needs.",
@@ -212,6 +220,10 @@ const QUICK: Record<BuiltTask, number> = {
   quarter: 11,
   "half-angle": 7,
   fair: 6,
+  upright: 7,
+  drop: 6,
+  "copy-angle": 9,
+  parallel: 6,
 };
 
 const ABOUT: Record<Task, string> = {
@@ -227,6 +239,12 @@ const ABOUT: Record<Task, string> = {
   fair: "a place on a line, as far from A as from B",
   "middle-by": "the middle of a segment",
   "fair-by": "a place on a line, as far from A as from B",
+  upright: "a right angle at a point on a line",
+  drop: "a right angle from a point to a line",
+  "copy-angle": "an angle copied onto another line",
+  parallel: "a parallel line through a point",
+  "upright-by": "a right angle at a point on a line",
+  "parallel-by": "a parallel line through a point",
 };
 
 /* ---- share links ---- */

@@ -8,6 +8,7 @@ import {
   gap,
   givenCount,
   inkOf,
+  keepsSide,
   letterOf,
   readSteps,
   sameLength,
@@ -261,5 +262,32 @@ describe("part of a circle", () => {
     expect(readSteps(JSON.parse(JSON.stringify(sent)))).toEqual(sent);
     for (const arcs of [[], [[0.5, 0.2]], [[2, 3]], [[0, 5]], [[0]], "x", null, [["0", 1]]])
       expect(readSteps([{ ...sent[0], arcs }])).toBeNull();
+  });
+});
+
+describe("a point that stays on its side of a line", () => {
+  // C is close to the line through A and B, so moving the points would often carry it across.
+  const low: Start = {
+    points: [
+      [0, 0],
+      [4, 0],
+      [1, 0.8],
+    ],
+    shapes: [{ make: "line", through: [0, 1], extent: "line" }],
+  };
+  const steps = [circle(2, 0, 1), circle(1, 0, 2), cross(4, 5, 1)];
+  const fourth: Goal = (f, [id], size) => {
+    const [a, b, c, p] = [0, 1, 2, id].map((n) => at(f, n));
+    return samePlace(p, [b[0] + c[0] - a[0], b[1] + c[1] - a[1]], size);
+  };
+  it("lets a crossing on one side be the right one", () => {
+    expect(alwaysHolds({ ...low, side: [0, 1, 2] }, steps, [6], fourth, 1)).toBe(true);
+    expect(alwaysHolds({ ...low, side: [0, 1, 2] }, steps.with(2, cross(4, 5, 0)), [6], fourth, 1)).toBe(false);
+    expect(alwaysHolds(low, steps, [6], fourth, 1)).toBe(false);
+  });
+  it("can be moved anywhere but across, or onto, the line", () => {
+    const side = { ...low, side: [0, 1, 2] as const };
+    const to = (c: XY) => keepsSide(side, low.points.with(2, c));
+    expect([to([3, 2]), to([-5, 1]), to([1, 0]), to([1, -1])]).toEqual([true, true, false, false]);
   });
 });

@@ -37,6 +37,11 @@ export interface Start {
     | { make: "line"; through: readonly [number, number]; extent: Extent }
     | { make: "circle"; center: number; width: readonly [number, number] }
   )[];
+  /**
+   * Three given points where the third has to stay on its side of the line through the others. Which of two crossings
+   * is right can depend on the side, as when a parallel line is made, and then the figure can't be turned inside out.
+   */
+  side?: readonly [number, number, number];
 }
 
 export type Thing =
