@@ -1,5 +1,5 @@
 import { streamFor } from "../math/random";
-import { behind, crossings, draw, gap2, givenCount, samePlace, sizeOf } from "./geometry";
+import { behind, crossings, draw, gap2, givenCount, onto, samePlace, sizeOf } from "./geometry";
 import type { Figure, Start, Step, Which, XY } from "./types";
 
 /** Whether the things pointed to are what was asked for, on one figure. */
@@ -81,6 +81,23 @@ export function alwaysSame(start: Start, steps: readonly Step[], a: number, b: n
   return replays(start, steps, [a, b], 1, 4).every(({ figure, size }) => {
     const [p, q] = [figure[a], figure[b]];
     return p?.kind === "point" && q?.kind === "point" && samePlace(p.at, q.at, size);
+  });
+}
+
+/**
+ * Whether a point is always on both of two things, so it's always one of the places where they cross. It may not
+ * always be the same numbered one: where a circle through an angle's corner crosses a side, the corner comes first or
+ * second as the angle opens. Things that only touch can seem to miss, after rounding, so this doesn't cross them.
+ */
+export function alwaysOnBoth(start: Start, steps: readonly Step[], id: number, of: readonly [number, number]): boolean {
+  return replays(start, steps, [id, ...of], 1, 4).every(({ figure, size }) => {
+    const p = figure[id];
+    if (p?.kind !== "point") return false;
+    return of.every((n) => {
+      const shape = figure[n];
+      const nearest = shape && onto(shape, p.at);
+      return !!nearest && samePlace(nearest, p.at, size);
+    });
   });
 }
 

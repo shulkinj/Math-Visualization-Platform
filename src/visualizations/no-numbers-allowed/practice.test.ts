@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crossings, draw, fits, MOST_STEPS, type Step } from "../../core/constructions";
+import { crossings, draw, fits, MOST_STEPS, spotsOn, type Step } from "../../core/constructions";
 import examples, { badStep, isPlace, places } from "./practice.examples";
 import practice, {
   flawIn,
@@ -157,6 +157,17 @@ describe("building", () => {
           const far = x ? Math.hypot(x[0] - at[0], x[1] - at[1]) : 1;
           if (far > 1e-6) expect(far, JSON.stringify(p)).toBeGreaterThan(0.49);
         }
+    }
+  });
+  it("offers each place on the board only once, all the way along", () => {
+    for (const p of builds) {
+      const { steps } = examples.solve(p) as { steps: Step[] };
+      for (let k = 1; k <= steps.length; k++) {
+        const spots = spotsOn(startFor(p), steps.slice(0, k));
+        for (const [i, { at }] of spots.entries())
+          for (const other of spots.slice(i + 1))
+            expect(Math.hypot(at[0] - other.at[0], at[1] - other.at[1]), JSON.stringify(p)).toBeGreaterThan(1e-3);
+      }
     }
   });
   it("names the wrong width and the wrong center", () => {

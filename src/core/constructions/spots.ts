@@ -1,6 +1,6 @@
 import { covers, inkOf, turnTo } from "./arcs";
 import { crossings, draw, givenCount, samePlace, sizeOf } from "./geometry";
-import { alwaysSame, isPoint } from "./replay";
+import { alwaysOnBoth, alwaysSame, isPoint } from "./replay";
 import type { Start, Step, Which, XY } from "./types";
 
 /** Somewhere exact to click: a point that's there, or a crossing that could become one. */
@@ -23,8 +23,8 @@ export function spotsOn(start: Start, steps: readonly Step[]): Spot[] {
     else if (thing) shapes.push(id);
   });
   /** The point that's always at this crossing, if there is one. */
-  const already = (cross: Step, at: XY) =>
-    points.find((p) => samePlace(p.at, at, size) && alwaysSame(start, [...steps, cross], p.id, next));
+  const already = (of: readonly [number, number], at: XY) =>
+    points.find((p) => samePlace(p.at, at, size) && alwaysOnBoth(start, steps, p.id, of));
 
   const drawn = new Map(shapes.map((id) => [id, inkOf(start, steps, figure, id)]));
   const reached = (id: number, at: XY) => {
@@ -39,7 +39,7 @@ export function spotsOn(start: Start, steps: readonly Step[]): Spot[] {
     for (const j of shapes.slice(n + 1)) {
       const of = [i, j] as const;
       const both = crossings(figure[i], figure[j]);
-      const known = both.map((at, k) => at && already({ make: "cross", of, which: k as 0 | 1 }, at));
+      const known = both.map((at) => at && already(of, at));
       both.forEach((at, k) => {
         if (!at || known[k] || !reached(i, at) || !reached(j, at)) return;
         const other = known[1 - k];
