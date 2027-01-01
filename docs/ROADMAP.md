@@ -29,7 +29,8 @@ Each is being built on its own branch. A tick means built, not that it's on the 
 
 ## Next
 
-- [x] **Nothing a student presses is met with silence.** At the end of what an activity can do, it says why and what to try, and it's never counted as an answer. Built, not live yet
+- [x] **Nothing a student presses is met with silence.** At the end of what an activity can do, it says why and what to try, and it's never counted as an answer. Live since 2027-01-01
+- [x] **Report a bug:** a link beside Privacy, open to everyone. [How to read the reports](BUG_REPORTS.md). Live since 2027-01-01
 - [ ] The section words kept clear of the moving picture on phones
 
 **Practice sets,** in this order. Each has levels on one idea, and ends with Spot the mistake.

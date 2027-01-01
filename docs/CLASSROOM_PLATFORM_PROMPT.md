@@ -15,7 +15,7 @@ Ask me its questions first, then show me a picture of the pages with made-up stu
 
 _Everything below is addressed to Claude Code._
 
-**Status, 2027-01-01:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is on staging, from its branch. Phase 2.2 is next, then 2.5, added on 2027-01-01: [Class data](CLASS_DATA_PLAN.md) says what a teacher sees about a class's work, and how it's built. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+**Status, 2027-01-01:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is on staging and merged. Class mode is still off on the real site. Phase 2.2 is next, then 2.5, added on 2027-01-01: [Class data](CLASS_DATA_PLAN.md) says what a teacher sees about a class's work, and how it's built. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
