@@ -22,6 +22,8 @@ interface Props {
   low: PairBar | null;
   /** How many smaller pieces make one bigger piece. Null when nothing is being grouped or split. */
   k: number | null;
+  /** Changes when the same groups are tried again, so that they're drawn again. */
+  again?: number;
   /** Which row has the smaller pieces. */
   smaller: "top" | "low";
   color: string;
@@ -53,7 +55,21 @@ interface NoteProps {
  * The same amount drawn twice, with smaller pieces in one row and bigger pieces in the other, lined up so you can
  * see which smaller pieces make each bigger one.
  */
-export function PiecePair({ x, width, yTop, yLow, top, low, k, smaller, color, slot, animate, textSize = 27 }: Props) {
+export function PiecePair({
+  x,
+  width,
+  yTop,
+  yLow,
+  top,
+  low,
+  k,
+  again,
+  smaller,
+  color,
+  slot,
+  animate,
+  textSize = 27,
+}: Props) {
   const units = Math.max(1, Math.ceil(value(top.f) - 1e-9));
   const unitW = width / units;
   const small = smaller === "top" ? top.f : low?.f;
@@ -149,7 +165,7 @@ export function PiecePair({ x, width, yTop, yLow, top, low, k, smaller, color, s
           const mixed = shaded > 0 && shaded < k;
           return (
             <motion.rect
-              key={`${small.n}/${small.d}-${k}-${i}`}
+              key={`${small.n}/${small.d}-${k}-${i}-${again}`}
               x={x + i * groupW + 4}
               y={ySmall + 5}
               width={groupW - 8}
