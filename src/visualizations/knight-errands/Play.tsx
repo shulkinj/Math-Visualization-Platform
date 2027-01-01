@@ -77,7 +77,15 @@ export function Play({
 
   return (
     <>
-      <Board puzzle={puzzle} path={path} onClick={onClick} lines={lines || shown} lit={lit} refused={refused} />
+      <Board
+        puzzle={puzzle}
+        path={path}
+        onClick={onClick}
+        onMiss={() => setSaid({ text: S.circlesOnly, tone: "wrong-tone" })}
+        lines={lines || shown}
+        lit={lit}
+        refused={refused}
+      />
       <div className="kn-side">
         {heading}
         <div className="kn-status" role="status">

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { HintButton } from "../../components/puzzles";
+import { ALREADY_SENT, WhyButton } from "../../components/why";
 import type { PracticeProps } from "../../core/practice";
 import { Board, Tray } from "./Board";
 import { hintsFor } from "./hints";
@@ -54,17 +55,16 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Grid, Signs
               >
                 {S.restart}
               </button>
-              <button
-                type="button"
+              <WhyButton
                 className="primary"
-                disabled={board.signs.includes(null) || sent.every(Boolean)}
+                why={board.signs.includes(null) ? S.fillAll : sent.every(Boolean) && ALREADY_SENT}
                 onClick={() => {
                   setSent(lines.map(() => true));
                   practice.submit({ signs: board.signs.join("") });
                 }}
               >
                 {S.send}
-              </button>
+              </WhyButton>
               <HintButton
                 hint={hint}
                 onTake={() => {

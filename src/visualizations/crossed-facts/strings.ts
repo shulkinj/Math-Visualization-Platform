@@ -48,6 +48,7 @@ export const S = {
 
   restart: "Start over",
   send: "Check my numbers",
+  fillAll: "Put a number in every square first.",
   done: (a: number, b: number, total: number) => `All four facts use ${show(a)}, ${show(b)} and ${show(total)}.`,
   newPuzzle: "New puzzle",
   level: "Level",

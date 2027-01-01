@@ -28,6 +28,7 @@ export const S = {
   going: (n: number, of: number) => `${n} of ${of} circles. Click an earlier one to go back to it.`,
   stuck: (n: number) => `Stuck, with ${n === 1 ? "a circle" : `${n} circles`} left over. Go back and try another way.`,
   notAMove: "The knight can't get there in one move.",
+  circlesOnly: "The knight only lands on the circles.",
   tooEarly: "The flag comes last, and there are other circles left.",
   done: "You did it! Is there any other way?",
   only: "That's the only way.",

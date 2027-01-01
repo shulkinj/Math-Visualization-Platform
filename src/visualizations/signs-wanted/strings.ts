@@ -65,6 +65,7 @@ export const S = {
 
   restart: "Start over",
   send: "Check my signs",
+  fillAll: "Put a sign in every circle first.",
   done: "Every row and every column is true.",
   newPuzzle: "New puzzle",
   level: "Level",

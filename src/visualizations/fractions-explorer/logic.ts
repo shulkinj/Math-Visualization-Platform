@@ -135,7 +135,22 @@ export function parseProblem(src: string): ParseResult {
     const common = (a.d * b!.d) / gcd(a.d, b!.d);
     if (common > MAX_DEN) return { ok: false, error: "those pieces get too small to draw: try other bottoms" };
   }
+  if (b && op !== "mul" && !canMatch(problem))
+    return { ok: false, error: "those pieces can't be split to match here: try bottoms like 2, 3, 4, 6, 8 or 12" };
   return { ok: true, problem };
+}
+
+/** Whether both fractions can reach the same size of piece with the splits offered. 1/2 and 1/7 can't: that takes 7. */
+function canMatch(p: Problem): boolean {
+  const [a, b] = [p.a.d, p.b!.d];
+  const shared = (a * b) / gcd(a, b);
+  const splits = (by: number) => {
+    for (const k of SPLITS) while (by % k === 0) by /= k;
+    return by === 1;
+  };
+  if (shared <= MAX_DEN && splits(shared / a) && splits(shared / b)) return true;
+  // Grouping first may still do it, as in 7/14 + 1/2.
+  return fewestMoves(p) !== null;
 }
 
 export const problemTex = (p: Problem) => (p.b ? `${fracTex(p.a)} ${OP_TEX[p.op]} ${fracTex(p.b)}` : fracTex(p.a));
@@ -178,6 +193,19 @@ export const startState = (p: Problem): FState => ({ a: p.a, b: p.b, across: fal
 export function isDone(p: Problem, s: FState): boolean {
   if (p.op === "reduce") return isReduced(s.a);
   return s.result !== null && isReduced(s.result);
+}
+
+/** Why pieces can't be split this small, and what to do instead. Null when they can. Never counted as an answer. */
+export function splitLimit(p: Problem, s: FState, which: Which, k: number): string | null {
+  const f = frac(s, which);
+  if (f.d * k <= MAX_DEN) return null;
+  const why = `${f.d * k} pieces in one whole would be too small to see, and you don't need pieces that small.`;
+  if (p.op === "reduce") return `${why} To simplify, make the pieces bigger: group them.`;
+  if (s.b && s.a.d === s.b.d) return `${why} Both fractions have the same size of piece now, so you're ready to go on.`;
+  const all = SPLITS.every((n) => f.d * n > MAX_DEN);
+  return all
+    ? `${why} This isn't the way to go. Press Undo, or group them, and look for a bigger size that both fractions can share.`
+    : `${why} Try a smaller split, or look for a size that both fractions can share.`;
 }
 
 /** Whether a fraction can still be split or grouped in this state. */

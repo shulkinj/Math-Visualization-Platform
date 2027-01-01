@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScalarLine, SPAN, useAnimatedK, type ScalarLineProps } from "../../components/numberline";
 import { useStageSize } from "../../components/Stage";
+import { WhyButton } from "../../components/why";
 import { transform, type Op } from "../../core/numberline";
 import { S } from "./strings";
 
@@ -74,21 +75,23 @@ export function Stepper({
   return (
     <span className="fq-stepper" role="group" aria-label={label}>
       <span>{label}</span>
-      <button
-        disabled={disabled || value <= min}
+      <WhyButton
+        disabled={disabled}
+        why={value <= min && S.range(min, max)}
         onClick={() => onChange(value - 1)}
         aria-label={`${label}: ${S.less}`}
       >
         −
-      </button>
+      </WhyButton>
       <output>{String(value).replace("-", "−")}</output>
-      <button
-        disabled={disabled || value >= max}
+      <WhyButton
+        disabled={disabled}
+        why={value >= max && S.range(min, max)}
         onClick={() => onChange(value + 1)}
         aria-label={`${label}: ${S.more}`}
       >
         +
-      </button>
+      </WhyButton>
     </span>
   );
 }

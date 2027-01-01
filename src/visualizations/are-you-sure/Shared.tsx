@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { SpotSteps } from "../../components/practice";
 import { HintButton } from "../../components/puzzles";
+import { ALREADY_SENT, WhyButton } from "../../components/why";
 import type { PracticeProps } from "../../core/practice";
 import { FLAWS, type FlawKind } from "./flaws";
 import {
@@ -11,6 +12,7 @@ import {
   type ProofResponse,
   type ReviewProblem,
 } from "./practice";
+import { S } from "./strings";
 
 export type Practice<P extends ProofProblem = ProofProblem> = PracticeProps<P, ProofResponse>;
 
@@ -21,12 +23,16 @@ const READ_MS = 4200;
 export function Send({
   practice,
   ready,
+  sent,
   label,
   hints,
   onSend,
 }: {
   practice: Practice;
+  /** Every part of the answer is there. */
   ready: boolean;
+  /** It was sent, and nothing has changed since. */
+  sent: boolean;
   label: string;
   hints: readonly string[];
   onSend: () => void;
@@ -36,9 +42,9 @@ export function Send({
   if (practice.over) return null;
   return (
     <div className="ays-row">
-      <button type="button" className="primary" disabled={!ready} onClick={onSend}>
+      <WhyButton className="primary" why={!ready ? S.notReady : sent && ALREADY_SENT} onClick={onSend}>
         {label}
-      </button>
+      </WhyButton>
       <HintButton
         hint={hint}
         onTake={() => {

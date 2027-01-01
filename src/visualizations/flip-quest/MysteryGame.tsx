@@ -2,6 +2,7 @@ import { Point } from "mafs";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trail } from "../../components/numberline";
+import { WhyButton } from "../../components/why";
 import { useTween } from "../../core/animation";
 import { makeMachines, PAR_PROBES, runMachine, type MachineKind, type Probe } from "../../core/numberline";
 import { C } from "../../theme/colors";
@@ -166,15 +167,25 @@ function MachineRound({
         </table>
         {!verdict && (
           <div className="fq-buttons">
-            <button aria-label={S.mystery.moveLeft} disabled={!canAsk || x <= -LIMIT} onClick={() => move(x - 0.5)}>
+            <WhyButton
+              aria-label={S.mystery.moveLeft}
+              disabled={going}
+              why={full ? S.mystery.noMore : x <= -LIMIT && S.range(-LIMIT, LIMIT)}
+              onClick={() => move(x - 0.5)}
+            >
               ←
-            </button>
-            <button className="primary" disabled={!canAsk} onClick={send}>
+            </WhyButton>
+            <WhyButton className="primary" disabled={going} why={full && S.mystery.noMore} onClick={send}>
               {S.mystery.askButton}
-            </button>
-            <button aria-label={S.mystery.moveRight} disabled={!canAsk || x >= LIMIT} onClick={() => move(x + 0.5)}>
+            </WhyButton>
+            <WhyButton
+              aria-label={S.mystery.moveRight}
+              disabled={going}
+              why={full ? S.mystery.noMore : x >= LIMIT && S.range(-LIMIT, LIMIT)}
+              onClick={() => move(x + 0.5)}
+            >
               →
-            </button>
+            </WhyButton>
           </div>
         )}
       </div>
@@ -203,14 +214,15 @@ function MachineRound({
           )
         ) : (
           KINDS.map((kind) => (
-            <button
+            <WhyButton
               key={kind}
               className="fq-big"
-              disabled={!enough || going}
+              disabled={going}
+              why={!enough && S.mystery.needTwo}
               onClick={() => setVerdict({ kind, right: check(kind) })}
             >
               {S.mystery.kinds[kind]}
-            </button>
+            </WhyButton>
           ))
         )}
       </div>

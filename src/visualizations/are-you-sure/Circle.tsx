@@ -1,6 +1,7 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useStageSize } from "../../components/Stage";
+import { WhyButton } from "../../components/why";
 import { C, MANIM } from "../../theme/colors";
 import {
   addDot,
@@ -126,13 +127,13 @@ export function CirclePart({ onDone }: { onDone: () => void }) {
         {guessing && (
           <div className="ays-row" role="group" aria-label={W.guess}>
             <span>{W.guess}</span>
-            <button type="button" aria-label={W.less} disabled={guess <= 1} onClick={() => setGuess(guess - 1)}>
+            <WhyButton aria-label={W.less} why={guess <= 1 && W.least} onClick={() => setGuess(guess - 1)}>
               −
-            </button>
+            </WhyButton>
             <output className="ays-number">{guess}</output>
-            <button type="button" aria-label={W.more} disabled={guess >= 99} onClick={() => setGuess(guess + 1)}>
+            <WhyButton aria-label={W.more} why={guess >= 99 && W.most} onClick={() => setGuess(guess + 1)}>
               +
-            </button>
+            </WhyButton>
             <button type="button" className="primary" onClick={() => setLocked(true)}>
               {W.lock}
             </button>

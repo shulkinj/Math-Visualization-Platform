@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WhyButton } from "../../components/why";
 import { read, type Sign } from "./logic";
 import { S } from "./strings";
 
@@ -39,21 +40,21 @@ export function Make({ from, onPlay }: { from: string; onPlay: ((text: string) =
               </button>
             )}
             <span className="hma-dial" role="group" aria-label={S.make.number(i + 1)}>
-              <button
+              <WhyButton
                 aria-label={`${S.make.number(i + 1)}: ${S.make.more}`}
-                disabled={n >= MOST}
+                why={n >= MOST && S.make.range(LEAST, MOST)}
                 onClick={() => step(i, 1)}
               >
                 +
-              </button>
+              </WhyButton>
               <output>{n}</output>
-              <button
+              <WhyButton
                 aria-label={`${S.make.number(i + 1)}: ${S.make.less}`}
-                disabled={n <= LEAST}
+                why={n <= LEAST && S.make.range(LEAST, MOST)}
                 onClick={() => step(i, -1)}
               >
                 −
-              </button>
+              </WhyButton>
             </span>
           </span>
         ))}

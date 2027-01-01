@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import "./styles.css";
 
 type Marking = "right" | "wrong" | null;
@@ -21,7 +21,7 @@ export function MarkedButton({
   moving: boolean;
   className?: string;
   disabled?: boolean;
-  onClick: () => void;
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
   "aria-pressed"?: boolean;
   /** Use this instead of `disabled` to keep the keyboard's place, and ignore the click. */

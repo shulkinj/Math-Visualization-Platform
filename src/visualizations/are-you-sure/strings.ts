@@ -50,6 +50,10 @@ export const S = {
   skip: "Skip ahead",
 
   /** Showing a reason a step at a time. */
+  notReady: "There's something left to fill in first.",
+  /** A line or a corner dragged as far as it goes. */
+  tooFar: "It stops here, so that there's room to see every angle.",
+
   reason: { why: "Show me why", more: "Next step", again: "See it again" },
 
   circle: {
@@ -60,6 +64,8 @@ export const S = {
     regions: "Regions",
     guess: "Your guess for six dots",
     less: "One less",
+    least: "There's always at least 1 region.",
+    most: "Guesses stop at 99 here.",
     more: "One more",
     lock: "Lock in my guess",
     locked: (n: number) => `Your guess is ${n}. Add the sixth dot and see.`,
@@ -126,6 +132,9 @@ export const S = {
     first: "First number",
     second: "Second number",
     smaller: "2 less",
+    least: "1 is the smallest odd number of dots you can have.",
+    most: (n: number) =>
+      `${n} is the most that fits here. To think about any odd number, hide how many pairs there are.`,
     bigger: "2 more",
     together: "Slide them together",
     apart: "Pull them apart",

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { DotFigure, FIGURE_PAD, hexOf } from "../../components/dots";
 import { Walkthrough } from "../../components/puzzles";
 import { useStageSize } from "../../components/Stage";
+import { WhyButton } from "../../components/why";
 import { dot, line, type Bubble, type Dot } from "../../core/patterns";
 import { S, ODDS_WALK } from "./strings";
 
@@ -106,13 +107,13 @@ export function OddsPart({ onDone }: { onDone: () => void }) {
           <div className="ays-steppers">
             {([0, 1] as const).map((i) => (
               <div key={i} className="ays-row" role="group" aria-label={i ? W.second : W.first}>
-                <button type="button" aria-label={W.smaller} disabled={numbers[i] <= LEAST} onClick={() => set(i, -2)}>
+                <WhyButton aria-label={W.smaller} why={numbers[i] <= LEAST && W.least} onClick={() => set(i, -2)}>
                   −
-                </button>
+                </WhyButton>
                 <output className="ays-number">{numbers[i]}</output>
-                <button type="button" aria-label={W.bigger} disabled={numbers[i] >= MOST} onClick={() => set(i, 2)}>
+                <WhyButton aria-label={W.bigger} why={numbers[i] >= MOST && W.most(MOST)} onClick={() => set(i, 2)}>
                   +
-                </button>
+                </WhyButton>
               </div>
             ))}
           </div>

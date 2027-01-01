@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Tex, TexText } from "../../components/Tex";
+import { WhyButton } from "../../components/why";
 import { numText, numTex, parseNum, type Found, type Num } from "./logic";
 
 export interface PanelProps {
@@ -116,8 +117,9 @@ export function Stepper({
 }: {
   label?: string;
   value: ReactNode;
-  less: boolean;
-  more: boolean;
+  /** Why it can't go further that way, once it can't. */
+  less: string | false;
+  more: string | false;
   onLess: () => void;
   onMore: () => void;
   disabled: boolean;
@@ -127,13 +129,13 @@ export function Stepper({
   return (
     <span className="wb-stepper">
       {label && <span>{label}</span>}
-      <button disabled={disabled || !less} onClick={onLess} aria-label={label ? `${label}: fewer` : undefined}>
+      <WhyButton why={less} disabled={disabled} onClick={onLess} aria-label={label ? `${label}: fewer` : undefined}>
         {words[0]}
-      </button>
+      </WhyButton>
       <span className="wb-stepper-value">{value}</span>
-      <button disabled={disabled || !more} onClick={onMore} aria-label={label ? `${label}: more` : undefined}>
+      <WhyButton why={more} disabled={disabled} onClick={onMore} aria-label={label ? `${label}: more` : undefined}>
         {words[1]}
-      </button>
+      </WhyButton>
     </span>
   );
 }

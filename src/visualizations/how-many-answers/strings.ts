@@ -52,6 +52,7 @@ export const S = {
   },
 
   make: {
+    range: (least: number, most: number) => `Numbers here go from ${least} to ${most}.`,
     title: "Make a puzzle for someone.",
     ideas: "Can you make one…",
     challenges: [

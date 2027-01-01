@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Tex } from "../../components/Tex";
+import { WhyButton } from "../../components/why";
 import { applyOp, BOSS, contains, holdsAt, isBossMismatch, leftSideAt, rayTex, toTex } from "../../core/numberline";
 import { C } from "../../theme/colors";
 import { RayGame } from "./RayGame";
@@ -97,12 +98,12 @@ function FindTheMistake({ onWin }: { onWin: () => void }) {
           </tbody>
         </table>
         <div className="fq-buttons">
-          <button aria-label={S.mystery.moveLeft} disabled={x <= -10} onClick={() => move(x - 1)}>
+          <WhyButton aria-label={S.mystery.moveLeft} why={x <= -10 && S.range(-10, 10)} onClick={() => move(x - 1)}>
             ←
-          </button>
-          <button aria-label={S.mystery.moveRight} disabled={x >= 10} onClick={() => move(x + 1)}>
+          </WhyButton>
+          <WhyButton aria-label={S.mystery.moveRight} why={x >= 10 && S.range(-10, 10)} onClick={() => move(x + 1)}>
             →
-          </button>
+          </WhyButton>
         </div>
       </div>
       <Status tone={mismatch || symbol ? "bad" : "plain"}>

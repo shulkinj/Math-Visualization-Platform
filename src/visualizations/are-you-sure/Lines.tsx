@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { useStageSize } from "../../components/Stage";
+import { useWhy } from "../../components/why";
 import { C } from "../../theme/colors";
 import { Corner, from } from "./Corner";
 import { Handle } from "./Handle";
@@ -30,9 +31,11 @@ export function LinesPart({ onDone }: { onDone: () => void }) {
   );
   const [mid, r] = [size / 2, size / 2 - 26];
   const at = (angle: number, far: number) => from([mid, mid], angle, far);
-  const turnTo = (line: 0 | 1, to: number) => {
+  const { say, note } = useWhy();
+  const turnTo = (line: 0 | 1, to: number, at: Parameters<typeof say>[1] = document.activeElement!) => {
     const next = (line ? [lines[0], turn(to)] : [turn(to), lines[1]]) as [number, number];
     if (isOpen(next)) setLines(next);
+    else say(S.tooFar, at);
   };
   const [p] = lines;
   const wide = between(lines);
@@ -52,13 +55,14 @@ export function LinesPart({ onDone }: { onDone: () => void }) {
     const box = e.currentTarget.getBoundingClientRect();
     const angle =
       (Math.atan2(box.top + box.height / 2 - e.clientY, e.clientX - box.left - box.width / 2) * 180) / Math.PI;
-    turnTo(held.current.line, Math.round(angle) + (held.current.end ? 180 : 0));
+    turnTo(held.current.line, Math.round(angle) + (held.current.end ? 180 : 0), { x: e.clientX, y: e.clientY });
   };
   const drop = () => (held.current = null);
 
   return (
     <>
       <div className="ays-board">
+        {note}
         <svg
           className="ays-lines"
           width={size}

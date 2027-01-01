@@ -78,6 +78,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   ├── Controls.tsx          # auto-generated from a param schema
     │   ├── SharePanel.tsx
     │   ├── Tex.tsx               # KaTeX wrapper
+    │   ├── why/                  # WhyButton and useWhy: say why something can't be done, so nothing is met with silence
     │   └── Stage.tsx             # letterboxed 16:9 frame + Scene2D (Mafs with our defaults)
     ├── theme/
     │   ├── colors.ts             # the palette as TS constants

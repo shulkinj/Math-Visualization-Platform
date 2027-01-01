@@ -22,6 +22,8 @@ export interface TrayProps {
   onPointerCancel?: (e: PointerEvent<SVGGElement>) => void;
   /** Click, Enter or Space: add one tile of this kind to the board. */
   onActivate: (kind: string) => void;
+  /** A tile was pressed, and there are none of it left. */
+  onEmpty?: (kind: string, at: Element) => void;
 }
 
 /** The pool: one tile per kind with how many are left. Click to add one, or drag it onto the board. */
@@ -33,10 +35,10 @@ export function Tray({ system, layout, remaining, highlight, readOnly, countFont
         const left = remaining[it.kind] ?? 0;
         const empty = left <= 0 || readOnly;
         const onKey = (e: KeyboardEvent<SVGGElement>) => {
-          if (!empty && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            h.onActivate(it.kind);
-          }
+          if (readOnly || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          if (empty) h.onEmpty?.(it.kind, e.currentTarget);
+          else h.onActivate(it.kind);
         };
         return (
           <g
@@ -46,7 +48,10 @@ export function Tray({ system, layout, remaining, highlight, readOnly, countFont
             tabIndex={empty ? -1 : 0}
             aria-label={`Add a ${kind.label.replace("^2", " squared")} tile (${left === Infinity ? "unlimited" : `${left} left`})`}
             aria-disabled={empty}
-            onPointerDown={empty ? undefined : (e) => h.onPointerDown(it.kind, e)}
+            onPointerDown={(e) => {
+              if (!empty) h.onPointerDown(it.kind, e);
+              else if (!readOnly) h.onEmpty?.(it.kind, e.currentTarget);
+            }}
             onPointerMove={h.onPointerMove}
             onPointerUp={h.onPointerUp}
             onPointerCancel={h.onPointerCancel}

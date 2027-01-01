@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { HintButton } from "../../components/puzzles";
+import { ALREADY_SENT, WhyButton } from "../../components/why";
 import type { PracticeProps } from "../../core/practice";
 import { Board } from "./Board";
 import { hintsFor } from "./hints";
@@ -14,7 +15,7 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
   /** The route on the board has been sent, and hasn't changed since. */
   const [sent, setSent] = useState(false);
   /** The last click, when it wasn't a knight's move. */
-  const [refused, setRefused] = useState<{ square: number; n: number } | null>(null);
+  const [refused, setRefused] = useState<{ square: number | null; n: number } | null>(null);
   const [lines, setLines] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);
 
@@ -39,6 +40,7 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
         puzzle={puzzle}
         path={path}
         onClick={onClick}
+        onMiss={() => setRefused({ square: null, n: (refused?.n ?? 0) + 1 })}
         lines={lines || impossible}
         refused={refused}
         right={over && !impossible}
@@ -58,7 +60,7 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
           <>
             <div className="kn-status" role="status">
               {refused ? (
-                <p className="pz-said wrong-tone">{S.notAMove}</p>
+                <p className="pz-said wrong-tone">{refused.square === null ? S.circlesOnly : S.notAMove}</p>
               ) : (
                 <p className="kn-dim">{path.length ? S.going(path.length, puzzle.circles.length) : S.start}</p>
               )}
@@ -70,17 +72,16 @@ export function PracticeGame({ practice }: { practice: PracticeProps<Errands, Er
               <button type="button" disabled={path.length === 0} onClick={() => go([])}>
                 {S.restart}
               </button>
-              <button
-                type="button"
+              <WhyButton
                 className="primary"
-                disabled={path.length === 0 || sent}
+                why={path.length === 0 ? S.start : sent && ALREADY_SENT}
                 onClick={() => {
                   setSent(true);
                   practice.submit({ path });
                 }}
               >
                 {S.practice.send}
-              </button>
+              </WhyButton>
               {puzzle.maybe && (
                 <button type="button" onClick={() => practice.submit({ cannot: true })}>
                   {S.cannot}

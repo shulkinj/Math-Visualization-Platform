@@ -138,7 +138,8 @@ function Judge({ practice }: { practice: Practice<JudgeProblem> }) {
       )}
       <Send
         practice={practice as Practice}
-        ready={response !== null && text !== sent}
+        ready={response !== null}
+        sent={text === sent}
         label={W.send}
         hints={hints}
         onSend={() => {
@@ -203,7 +204,8 @@ function Order({ practice }: { practice: Practice<OrderProblem> }) {
       />
       <Send
         practice={practice as Practice}
-        ready={full && sent === null}
+        ready={full}
+        sent={sent !== null}
         label={W.send}
         hints={hints}
         onSend={() => {

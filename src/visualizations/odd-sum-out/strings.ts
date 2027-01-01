@@ -62,6 +62,7 @@ export const S = {
   fix: "Click what has a cross to open it again.",
   restart: "Start over",
   send: "Check my answers",
+  fillAll: "Finish every group first.",
   done: (n: number) => `The final answer is ${show(n)}.`,
   newPuzzle: "New puzzle",
   level: "Level",

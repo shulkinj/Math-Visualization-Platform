@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Walkthrough } from "../../components/puzzles";
 import { useStageSize } from "../../components/Stage";
+import { useWhy } from "../../components/why";
 import { C } from "../../theme/colors";
 import { Corner, from, type Point } from "./Corner";
 import { Handle } from "./Handle";
@@ -41,16 +42,18 @@ export function TrianglePart({ onDone }: { onDone: () => void }) {
   const { along, tall } = topOf(a, b);
   const top: Point = [left[0] + along * base, left[1] - tall * base];
   const c = 180 - a - b;
-  const move = (x: number, y: number) => {
+  const { say, note } = useWhy();
+  const move = (x: number, y: number, at: Parameters<typeof say>[1] = document.activeElement!) => {
     const next = [x, y] as const;
     if (fits(...next)) setAngles(next);
+    else say(S.tooFar, at);
   };
   const drag = (e: PointerEvent<SVGSVGElement>) => {
     if (!held.current) return;
     const box = e.currentTarget.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, left[1] - (e.clientY - box.top)];
     const angle = (run: number) => Math.round((Math.atan2(y, run) * 180) / Math.PI);
-    move(angle(x - left[0]), angle(right[0] - x));
+    move(angle(x - left[0]), angle(right[0] - x), { x: e.clientX, y: e.clientY });
   };
   const drop = () => (held.current = false);
   const size = { radius: w * 0.1, labelAt: w * 0.1 + 38 };
@@ -71,6 +74,7 @@ export function TrianglePart({ onDone }: { onDone: () => void }) {
   return (
     <>
       <div className="ays-board">
+        {note}
         <svg
           className="ays-lines"
           width={w}

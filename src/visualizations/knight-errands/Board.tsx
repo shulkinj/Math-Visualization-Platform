@@ -13,6 +13,7 @@ export function Board({
   puzzle,
   path,
   onClick,
+  onMiss,
   lines = false,
   lit = [],
   refused,
@@ -22,12 +23,14 @@ export function Board({
   puzzle: Errands;
   path: readonly number[];
   onClick: (square: number) => void;
+  /** A click on a square with no circle. */
+  onMiss?: () => void;
   /** Draws a line between squares one move apart. */
   lines?: boolean;
   /** Squares to point out. */
   lit?: readonly number[];
   /** Shakes a square that can't be used. Change `n` to shake it again. */
-  refused?: { square: number; n: number } | null;
+  refused?: { square: number | null; n: number } | null;
   /** The route has been marked right. */
   right?: boolean;
   disabled?: boolean;
@@ -57,6 +60,7 @@ export function Board({
       className={`kn-board${right ? " right" : ""}`}
       role="group"
       aria-label={S.board(size)}
+      onClick={(e) => !disabled && !(e.target as Element).closest("button") && onMiss?.()}
       style={{ width: side, height: side, fontSize: side / size, gridTemplateColumns: `repeat(${size}, 1fr)` }}
     >
       {Array.from({ length: size * size }, (_, s) => {

@@ -4,6 +4,7 @@ import { rat, type Status } from "../../core/algebra";
 import { hashString } from "../../core/math/random";
 import { graphMistake, type Graph } from "../../core/solving";
 import { GraphLine } from "./GraphLine";
+import { useWhy } from "../why";
 import { MarkedButton, RIGHT_MS, WRONG_MS } from "../practice";
 
 /** How many numbers the line shows. Few enough to tap on a phone. */
@@ -29,6 +30,7 @@ export function GraphAnswer({
   const [closed, setClosed] = useState<boolean>();
   const [dir, setDir] = useState<Graph["dir"]>();
   const [marking, setMarking] = useState<{ graph: Graph; right: boolean } | null>(null);
+  const { say, note } = useWhy();
   const settle = useEffectEvent(() => {
     if (marking?.right) onCheered(marking.graph);
     setMarking(null);
@@ -44,6 +46,12 @@ export function GraphAnswer({
   const lo = value.n - 2 - (hashString(seed) % (NUMBERS - 4));
   const ready = end !== null && closed !== undefined && dir !== undefined;
   const busy = marking !== null;
+  const missing =
+    end === null
+      ? "First click a number on the line: where do the solutions start or stop?"
+      : closed === undefined
+        ? "Choose an open or a filled circle first."
+        : "Choose which way to shade first.";
 
   const check = () => {
     if (!ready || busy) return;
@@ -83,14 +91,15 @@ export function GraphAnswer({
           {choice("Shade right →", dir === "right", () => setDir("right"))}
         </div>
         <MarkedButton
-          className="primary ineq-check"
+          className={`primary ineq-check${ready ? "" : " why-off"}`}
           mark={marking && (marking.right ? "right" : "wrong")}
           moving={busy}
-          disabled={!ready}
-          onClick={check}
+          aria-disabled={!ready}
+          onClick={(e) => (ready ? check() : say(missing, e.currentTarget))}
         >
           Check my graph
         </MarkedButton>
+        {note}
       </div>
     </motion.div>
   );

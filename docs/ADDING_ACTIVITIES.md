@@ -32,8 +32,19 @@ Every activity and every game has one, on its card. It plays when it scrolls int
 - Make `t = 1` a good picture by itself. It rests there, and people with reduced motion see only that. Don't start blank.
 - Import only from `components/thumbnail`, `core/easing`, `core/defineVisualization` and `theme/colors`, because each list loads all of its thumbnails at once.
 
+## When something can't be done
+
+**Nothing a student presses is met with silence.** Every limit, such as the smallest piece, the end of a dial or an unfinished answer, says why in a short note, and what to try instead. It's never sent or counted as an answer.
+
+- For a button, use `WhyButton` from `src/components/why/` and pass `why`, the reason. It looks switched off, and says the reason when it's pressed.
+- For dragging or clicking in the picture, call `say(text, place)` from `useWhy`, and put its `note` on the page.
+- Keep `disabled` for the moment while something moves.
+- Say what to do next: "40 pieces would be too small to see. Press Undo, or group them", not "Limit reached".
+- Better still, don't offer a problem that can't be finished.
+
 ## Before it's done
 
+- [ ] Every control tried at both of its ends, and every button pressed before it's ready: each says why
 - [ ] Checked at Chromebook size (1366 × 768) and phone size
 - [ ] `npm run perf`, if its picture draws a lot
 - [ ] [Practice modes](PRACTICE.md#adding-an-activity) suggested to the teacher, if it has right and wrong answers

@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { useRef, useState, type PointerEvent } from "react";
 import { useStageSize } from "../../components/Stage";
+import { useWhy } from "../../components/why";
 import { C } from "../../theme/colors";
 import { Corner, from, type Point } from "./Corner";
 import { Handle } from "./Handle";
@@ -27,13 +28,17 @@ export function ParallelPart({ onDone }: { onDone: () => void }) {
     [mid[0] - across, bottom],
   ];
   const reach = Math.min(h / 2 - 20, w / 2 - 20);
-  const lean_ = (to: number) => setLean(Math.max(LEAST, Math.min(MOST, to)));
+  const { say, note } = useWhy();
+  const lean_ = (to: number, at: Parameters<typeof say>[1] = document.activeElement!) => {
+    setLean(Math.max(LEAST, Math.min(MOST, to)));
+    if (to < LEAST || to > MOST) say(S.tooFar, at);
+  };
   const drag = (e: PointerEvent<SVGSVGElement>) => {
     if (!held.current) return;
     const box = e.currentTarget.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left - mid[0], box.top + mid[1] - e.clientY];
     // Either end of the line turns it, so only the half turn matters.
-    lean_(Math.round(turn((Math.atan2(y, x) * 180) / Math.PI)) % 180);
+    lean_(Math.round(turn((Math.atan2(y, x) * 180) / Math.PI)) % 180, { x: e.clientX, y: e.clientY });
   };
   const drop = () => (held.current = false);
   const corner = { wide: lean, radius: w * 0.12, labelAt: w * 0.2 };
@@ -41,6 +46,7 @@ export function ParallelPart({ onDone }: { onDone: () => void }) {
   return (
     <>
       <div className="ays-board">
+        {note}
         <svg
           className="ays-lines"
           width={w}

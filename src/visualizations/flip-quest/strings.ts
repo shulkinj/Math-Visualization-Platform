@@ -43,6 +43,8 @@ export const S = {
   goOn: "Continue",
   again: "Try again",
   less: "less",
+  /** A control at its end. */
+  range: (min: number, max: number) => `This goes from ${String(min).replace("-", "−")} to ${max}.`,
   more: "more",
 
   money: {

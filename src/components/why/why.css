@@ -1,0 +1,26 @@
+/* A button at its limit looks switched off, but can still be pressed to find out why. */
+:root button.why-off.why-off:not(.swatch) {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--fg-dim);
+  opacity: 0.55;
+  box-shadow: none;
+  animation: none;
+}
+
+.why-note {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(21rem, calc(100vw - 16px));
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--yellow);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--fg);
+  font: 500 1rem/1.4 var(--font-ui);
+  text-align: left;
+  pointer-events: none;
+}

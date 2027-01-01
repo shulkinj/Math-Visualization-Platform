@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Tex } from "../../components/Tex";
+import { WhyButton } from "../../components/why";
 import { C } from "../../theme/colors";
 import { NextStart } from "./AddPanel";
 import {
@@ -83,6 +84,8 @@ export function MultiplyPanel({
   const isHome = settled && same(land, ONE);
   const idle = m.copies === 1 && m.parts === 1 && !m.turn;
   const way = reciprocal(x);
+  /** From 0, no number of copies or parts works, so this doesn't promise one. */
+  const most = (limit: string) => `${limit} ${isZero(x) ? "Would more change anything?" : "You won't need more."}`;
 
   /** Back to choosing: the last try stays on the line as a faint dot. */
   const rethink = () => {
@@ -181,8 +184,8 @@ export function MultiplyPanel({
               label="Copies"
               words={["−", "+"]}
               value={m.copies}
-              less={m.copies > 1}
-              more={m.copies < MAX_COPIES}
+              less={m.copies <= 1 && "There has to be at least 1 copy."}
+              more={m.copies >= MAX_COPIES && most(`${MAX_COPIES} copies is the most here.`)}
               onLess={() => choose({ copies: m.copies - 1 })}
               onMore={() => choose({ copies: m.copies + 1 })}
               disabled={playing}
@@ -191,8 +194,8 @@ export function MultiplyPanel({
               label="Share into"
               words={["−", "+"]}
               value={m.parts}
-              less={m.parts > 1}
-              more={m.parts < MAX_PART}
+              less={m.parts <= 1 && "One part is all of it, so it can't be shared into fewer."}
+              more={m.parts >= MAX_PART && most(`${MAX_PART} parts is the most here.`)}
               onLess={() => choose({ parts: m.parts - 1 })}
               onMore={() => choose({ parts: m.parts + 1 })}
               disabled={playing}
@@ -205,9 +208,14 @@ export function MultiplyPanel({
             >
               Other side of 0 {m.turn ? "✓" : ""}
             </button>
-            <button className="primary" disabled={playing || (idle && !same(x, ONE))} onClick={go}>
+            <WhyButton
+              className="primary"
+              disabled={playing}
+              why={idle && !same(x, ONE) && "Choose what to do first: make copies, share, or turn it over."}
+              onClick={go}
+            >
               Do it!
-            </button>
+            </WhyButton>
             {showNudge && (
               <button
                 className="wb-quiet"

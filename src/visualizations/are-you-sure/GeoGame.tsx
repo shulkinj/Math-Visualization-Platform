@@ -129,7 +129,8 @@ export function Prove({ practice }: { practice: Practice<ProveProblem> }) {
       </div>
       <Send
         practice={practice as Practice}
-        ready={ready && !sent}
+        ready={ready}
+        sent={sent}
         label={S.order.send}
         hints={hints}
         onSend={() => {

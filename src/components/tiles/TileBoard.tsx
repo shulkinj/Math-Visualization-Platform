@@ -20,6 +20,7 @@ import {
   type TileSystem,
 } from "../../core/tiles";
 import { MANIM } from "../../theme/colors";
+import { useWhy } from "../why";
 import { AreaModelOverlay } from "./AreaModelOverlay";
 import { BOARD, trayLayout, UNIT } from "./boardLayout";
 import { Braces } from "./Braces";
@@ -106,6 +107,7 @@ const toUnits = (r: { x: number; y: number; w: number; h: number }) => ({
   h: r.h * UNIT,
 });
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+const middle = (r: DOMRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 const boxOf = (m: Marquee) => ({
   x: Math.min(m.start.x, m.at.x),
   y: Math.min(m.start.y, m.at.y),
@@ -204,6 +206,7 @@ export function TileBoard({
   const readable = (size: number, pixels: number) => (upright ? Math.max(size, pixels / pxPerUser) : size);
   const countFont = readable(18, 15);
   useEffect(() => onRescale?.(pxPerUser), [onRescale, pxPerUser]);
+  const { say, note } = useWhy();
   const overlapIds = new Set(analysis.overlaps.flat());
   const glow = new Set(highlight ?? []);
   const left =
@@ -263,6 +266,8 @@ export function TileBoard({
           return;
         }
       }
+    const box = svgRef.current?.getBoundingClientRect();
+    if (box) say("The board is full. Move or remove some tiles to make room.", middle(box));
   };
   const update = (id: string, f: (t: Tile) => Tile) => onChange(tiles.map((t) => (t.id === id ? f(t) : t)));
   /** Moves a tile to `pos`, and every tile in `group` by the same amount. */
@@ -683,6 +688,9 @@ export function TileBoard({
           readOnly={readOnly}
           onPointerDown={onTrayDown}
           onActivate={addFree}
+          onEmpty={(kind, at) =>
+            say(`Every ${kindOf(system, kind).label.replace("^2", "²")} tile is on the board already.`, at)
+          }
         />
       )}
 
@@ -714,9 +722,16 @@ export function TileBoard({
       )}
     </svg>
   );
-  if (!upright) return drawing;
+  if (!upright)
+    return (
+      <>
+        {drawing}
+        {note}
+      </>
+    );
   return (
     <>
+      {note}
       {drawing}
       <div className="tb-zoom" role="group" aria-label="Zoom">
         <button

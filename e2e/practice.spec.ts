@@ -267,6 +267,8 @@ test("Solving Inequalities marks keeping the sign as a mistake, then wants a gra
   await expect(number(right / by)).toBeVisible({ timeout: 10_000 });
   const check = page.getByRole("button", { name: "Check my graph" });
   await expect(check).toBeDisabled();
+  await check.click({ force: true });
+  await expect(page.locator(".why-note")).toHaveText(/^First click a number on the line/);
   await number(right / by).click();
   await page.getByRole("button", { name: "● Filled" }).click();
   await page.getByRole("button", { name: "Shade right" }).click();

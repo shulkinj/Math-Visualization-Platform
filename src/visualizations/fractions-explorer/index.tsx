@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Stage, useStageFont } from "../../components/Stage";
 import { Tex, TexText } from "../../components/Tex";
+import { WhyButton } from "../../components/why";
 import { smooth } from "../../core/animation";
 import { defineVisualization } from "../../core/defineVisualization";
 import type { VisualizationProps } from "../../core/types";
@@ -20,10 +21,10 @@ import {
   fracTex,
   isDone,
   lowest,
-  MAX_DEN,
   mixedTex,
   parseProblem,
   pieceName,
+  splitLimit,
   SPLITS,
   startState,
   stateTex,
@@ -492,14 +493,15 @@ function Moves({
             <span className="fx-chips">
               <span className="fx-chip-label">Split each piece into</span>
               {SPLITS.map((k) => (
-                <button
+                <WhyButton
                   key={k}
-                  disabled={busy || f.d * k > MAX_DEN}
+                  disabled={busy}
+                  why={splitLimit(p, s, which, k)}
                   onClick={() => onPlay({ kind: "split", which, k })}
                   title={`${f.n}/${f.d} = ${f.n * k}/${f.d * k}`}
                 >
                   {k}
-                </button>
+                </WhyButton>
               ))}
             </span>
           )}

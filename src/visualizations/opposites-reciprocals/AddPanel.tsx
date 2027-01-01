@@ -17,12 +17,14 @@ import {
   windowFor,
   type Num,
 } from "./logic";
+import { WhyButton } from "../../components/why";
 import { Dot, HOME, Hops, hopper, LINE_Y, NumberLine, signColor, Tag, useSceneWidth } from "./NumberLine";
 import { step, usePlayhead } from "./playhead";
 import { Page, Starts, Stepper, type PanelProps } from "./shared";
 
 /** Most hops a jump can have. */
 const MAX_UNITS = 12;
+const TOO_FAR = `${MAX_UNITS} hops is the longest jump here. Home is closer than that.`;
 const hopTime = (count: number) => Math.min(0.42, 2.8 / Math.max(1, count));
 
 /** Leave 0, then find the one jump that brings you back. */
@@ -156,15 +158,20 @@ export function AddPanel({
             <Stepper
               words={["← left", "right →"]}
               value={units === 0 ? "no jump yet" : `${pieces(Math.abs(units), x.d)} ${units < 0 ? "left" : "right"}`}
-              less={units > -MAX_UNITS}
-              more={units < MAX_UNITS}
+              less={units <= -MAX_UNITS && TOO_FAR}
+              more={units >= MAX_UNITS && TOO_FAR}
               onLess={() => choose(units - 1)}
               onMore={() => choose(units + 1)}
               disabled={playing}
             />
-            <button className="primary" disabled={playing || (units === 0 && !isZero(x))} onClick={go}>
+            <WhyButton
+              className="primary"
+              disabled={playing}
+              why={units === 0 && !isZero(x) && "Choose a jump first: left or right."}
+              onClick={go}
+            >
               Jump!
-            </button>
+            </WhyButton>
             {showNudge && (
               <button
                 className="wb-quiet"

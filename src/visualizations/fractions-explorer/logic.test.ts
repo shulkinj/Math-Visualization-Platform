@@ -11,6 +11,8 @@ import {
   parseProblem,
   pieceName,
   sameValue,
+  splitLimit,
+  SPLITS,
   startState,
   type FState,
   type Move,
@@ -188,5 +190,52 @@ describe("words", () => {
     expect(mixedTex({ n: 17, d: 12 })).toBe("1\\tfrac{5}{12}");
     expect(mixedTex({ n: 6, d: 2 })).toBe("3");
     expect(mixedTex({ n: 2, d: 3 })).toBe("\\frac{2}{3}");
+  });
+});
+
+describe("limits", () => {
+  it("never offers a problem that can't be finished", () => {
+    // 1/2 and 1/7 would need a split into 7, which isn't there, and 1/11 + 1/12 needs 132 pieces.
+    for (const bad of ["1/2 + 1/7", "1/11 + 1/12", "1/2 - 1/7", "1/2 ÷ 1/7"])
+      expect(parseProblem(bad).ok, bad).toBe(false);
+    // Grouping 7/7 into a whole first makes the last one possible.
+    for (const good of ["6/12 + 1/9", "1/7 + 1/7", "1/12 + 1/9", "7/7 + 1/2"])
+      expect(parseProblem(good).ok, good).toBe(true);
+    for (let a = 1; a <= 12; a++)
+      for (let b = 1; b <= 12; b++)
+        for (const sign of ["+", "÷"]) {
+          const r = parseProblem(`1/${a} ${sign} 1/${b}`);
+          if (r.ok) expect(fewestMoves(r.problem), `1/${a} ${sign} 1/${b}`).not.toBeNull();
+        }
+  });
+
+  it("says why each split that's too small can't be done, and only those", () => {
+    for (const src of ["1/2 + 1/3", "3/4 - 1/6", "2 ÷ 2/3", "6/8"]) {
+      const p = parse(src);
+      const seen = new Map([[JSON.stringify(startState(p)), startState(p)]]);
+      for (const s of seen.values()) {
+        for (const which of p.b ? (["a", "b"] as const) : (["a"] as const)) {
+          if (s.result) continue;
+          for (const k of SPLITS) {
+            const allowed = applyMove(p, s, { kind: "split", which, k }).ok;
+            expect(splitLimit(p, s, which, k) === null, `${src} ${JSON.stringify(s)} ${k}`).toBe(allowed);
+          }
+        }
+        for (const m of candidateMoves(p, s)) {
+          const r = applyMove(p, s, m);
+          if (r.ok) seen.set(JSON.stringify(r.state), r.state);
+        }
+      }
+      expect(seen.size).toBeGreaterThan(3);
+    }
+  });
+
+  it("points the right way", () => {
+    const p = parse("1/2 + 1/3");
+    const at = (a: number, b: number) => ({ ...startState(p), a: { n: a / 2, d: a }, b: { n: b / 3, d: b } });
+    expect(splitLimit(p, at(24, 3), "a", 2)).toMatch(/^48 pieces .* Press Undo/);
+    expect(splitLimit(p, at(12, 3), "a", 4)).toContain("Try a smaller split");
+    expect(splitLimit(p, at(24, 24), "a", 2)).toContain("ready to go on");
+    expect(splitLimit(parse("12/18"), startState(parse("12/18")), "a", 3)).toContain("group them");
   });
 });
