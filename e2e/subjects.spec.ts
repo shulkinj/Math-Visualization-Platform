@@ -14,7 +14,7 @@ const choice = (page: Page, name: string) =>
 const names = (page: Page, css: string) => page.locator(css).allInnerTexts();
 const spot = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-const SUBJECTS = ["Arithmetic", "Algebra", "Linear Algebra", "Calculus", "Logic"];
+const SUBJECTS = ["Arithmetic", "Algebra", "Geometry", "Linear Algebra", "Calculus", "Logic"];
 const SIZES = [
   { name: "a Chromebook", viewport: { width: 1366, height: 768 }, hasTouch: false },
   { name: "a phone", viewport: { width: 390, height: 664 }, hasTouch: true },
@@ -60,7 +60,7 @@ test("the first page has a card for each subject, and Practice only those with a
   expect(new Set(tops.slice(0, 3)).size).toBe(1); // three across
   expect(tops[3]).toBeGreaterThan(tops[0]);
   await open(page, "/practice");
-  expect(await names(page, ".subject-card h2")).toEqual(["Arithmetic", "Algebra", "Logic"]);
+  expect(await names(page, ".subject-card h2")).toEqual(["Arithmetic", "Algebra", "Geometry", "Logic"]);
 });
 
 for (const { name, viewport, hasTouch } of SIZES)
@@ -182,7 +182,7 @@ test("the line names the subject only once the title is out of sight", async ({ 
   await page.mouse.wheel(0, -2000);
   await expect(line).toHaveText("← All subjects");
   await line.getByRole("link").click();
-  await expect(page.locator(".subject-card")).toHaveCount(5);
+  await expect(page.locator(".subject-card")).toHaveCount(SUBJECTS.length);
 });
 
 test("going back from an activity returns to the same spot, with the same units open", async ({ page }) => {
@@ -224,9 +224,9 @@ test("the Back button goes through the units and subjects chosen, and a wrong ad
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Algebra");
   await expect(unit(page, "Inequalities")).toHaveAttribute("aria-expanded", "true");
   await page.goBack();
-  await expect(page.locator(".subject-card")).toHaveCount(5);
+  await expect(page.locator(".subject-card")).toHaveCount(SUBJECTS.length);
   await open(page, "/?subject=alchemy&unit=gold");
-  await expect(page.locator(".subject-card")).toHaveCount(5);
+  await expect(page.locator(".subject-card")).toHaveCount(SUBJECTS.length);
   await open(page, "/practice?subject=calculus&unit=derivatives");
   await expect(page.getByText("There are no practice sets in Calculus yet.")).toBeVisible();
   await page.getByRole("link", { name: "See Calculus on Learn" }).click();

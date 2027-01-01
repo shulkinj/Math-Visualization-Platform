@@ -8,6 +8,8 @@ import { watch } from "./watch";
 const folder = join(import.meta.dirname, "../src/games");
 const games = readdirSync(folder).filter((id) => !id.startsWith("_") && existsSync(join(folder, id, "meta.ts")));
 const way = (page: Page, name: "On your own" | "With your class") => page.getByRole("radio", { name });
+/** One person and a puzzle, so there are no bots to choose when playing alone. */
+const PUZZLES = ["block-party"];
 const go = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test("Play has kinds of games for filters, and its search finds the math", async ({ page }) => {
@@ -44,13 +46,16 @@ for (const id of games)
       await way(page, "On your own").check();
       await expect(go(page, "Play")).toBeInViewport({ ratio: 1 });
       // The switch works by keyboard, and the options stay.
-      await page.getByRole("slider", { name: "Bots to play against" }).fill("2");
+      const bots = page.getByRole("slider", { name: "Bots to play against" });
+      if (PUZZLES.includes(id)) await expect(bots).toHaveCount(0);
+      else await bots.fill("2");
       await way(page, "On your own").press("ArrowRight");
       await expect(way(page, "With your class")).toBeChecked();
       await expect(go(page, "Open the room")).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole("slider", { name: "Add bots" })).toHaveValue("0");
       await way(page, "With your class").press("ArrowLeft");
-      await expect(page.getByRole("slider", { name: "Bots to play against" })).toHaveValue("2");
+      if (PUZZLES.includes(id)) await expect(bots).toHaveCount(0);
+      else await expect(bots).toHaveValue("2");
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     const before = seen.requests.length;

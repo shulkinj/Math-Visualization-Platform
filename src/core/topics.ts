@@ -69,6 +69,11 @@ export const OPENING_QUESTIONS: readonly OpeningQuestion[] = [
     answers: ["Yes", "No", "Not sure"],
   },
   {
+    activity: "no-numbers-allowed",
+    ask: "Can you draw a triangle with three equal sides without measuring anything?",
+    answers: ["Yes", "No", "Not sure"],
+  },
+  {
     activity: "linear-transformation",
     ask: "You know where two arrows land. Do you know where every other point lands?",
     answers: ["Yes", "No", "Not sure"],
