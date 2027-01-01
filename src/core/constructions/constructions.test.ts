@@ -291,3 +291,55 @@ describe("a point that stays on its side of a line", () => {
     expect([to([3, 2]), to([-5, 1]), to([1, 0]), to([1, -1])]).toEqual([true, true, false, false]);
   });
 });
+
+describe("lines that do several steps at once", () => {
+  const corner: Start = {
+    points: [
+      [0, 0],
+      [3, 0],
+      [1, 2],
+    ],
+    shapes: [],
+  };
+  const halve: Step = { make: "halve", between: [1, 2] };
+  const split: Step = { make: "split", corner: 0, sides: [1, 2] };
+  const same = (one: Step, steps: Step[], id: number) => {
+    const line = draw(corner, [one])[3];
+    const thing = draw(corner, steps)[id];
+    if (line?.kind !== "line" || thing?.kind !== "line") throw new Error("Not lines");
+    for (const p of [line.a, line.b]) {
+      const off = (thing.b[0] - thing.a[0]) * (p[1] - thing.a[1]) - (thing.b[1] - thing.a[1]) * (p[0] - thing.a[0]);
+      expect(off).toBeCloseTo(0);
+    }
+  };
+  it("are the same lines the compass makes", () => {
+    same(halve, [circle(1, 1, 2), circle(2, 1, 2), cross(3, 4, 0), cross(3, 4, 1), line(5, 6)], 7);
+    const sides = [line(0, 2), circle(0, 0, 1), cross(3, 4, 1)];
+    same(split, [...sides, circle(1, 0, 1), circle(5, 0, 1), cross(6, 7, { not: 0 }), line(0, 8)], 9);
+  });
+  it("cut a flat angle into two right angles", () => {
+    const flat = draw(
+      {
+        points: [
+          [0, 0],
+          [2, 0],
+          [-3, 0],
+        ],
+        shapes: [],
+      },
+      [split],
+    )[3];
+    if (flat?.kind !== "line") throw new Error("Not a line");
+    expect([flat.a, flat.b[0]]).toEqual([[0, 0], expect.closeTo(0)]);
+  });
+  it("are read back as sent, and nonsense isn't", () => {
+    expect(readSteps(JSON.parse(JSON.stringify([halve, split])))).toEqual([halve, split]);
+    for (const bad of [
+      { make: "halve", between: [1, 1] },
+      { make: "split", corner: 1, sides: [1, 2] },
+      { make: "split", sides: [1, 2] },
+    ])
+      expect(readSteps([bad])).toBeNull();
+    expect(fits(corner, [halve, { make: "halve", between: [1, 3] }])).toBe(false);
+  });
+});

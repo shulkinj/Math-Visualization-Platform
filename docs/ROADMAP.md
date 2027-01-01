@@ -82,7 +82,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 - **Inequalities, alongside Algebra 1:** Inequality Shading, Guess My Club, Make a Club, Feasible Region (A-REI.12). They can reuse Half-Plane Land Grab's shading. Slope Fan goes with Which Is Steeper?
 - **Then, to finish Algebra 1:** data (the largest gap), units, and rearranging formulas.
-- **Geometry,** first: No Numbers Allowed, compass and ruler constructions. Its board, checker, Learn page and first three levels of practice (Same length, Cut in half, Square and parallel) are built. Next: levels 4 and 5.
+- **Geometry,** first: No Numbers Allowed, compass and ruler constructions. Its board, checker, Learn page and first four levels of practice (Same length, Cut in half, Square and parallel, Inside a circle) are built. Next: level 5.
 - **Then in Geometry:** moving figures, proof, similarity, right triangles, circles, solids, probability.
 - **Algebra 2:** polynomials, rational and radical expressions, complex numbers, logarithms, trigonometry, statistics, vectors and matrices.
 

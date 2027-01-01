@@ -5,10 +5,15 @@ import type { Start, Step } from "./types";
 /** What things on the board are called, for the list of steps, the choices and screen readers. */
 export function namesFor(start: Start, steps: readonly Step[]) {
   const letter = (id: number) => letterOf(start, steps, id);
+  const angle = ({ corner, sides: [a, b] }: { corner: number; sides: readonly [number, number] }) =>
+    `${letter(a)}${letter(corner)}${letter(b)}`;
   const curve = (made: object) => ("arcs" in made ? "arc" : "circle");
   const shape = (id: number): string => {
-    const made = start.shapes[id - start.points.length] ?? steps[id - givenCount(start)];
+    const given = start.shapes[id - start.points.length] as Start["shapes"][number] | undefined;
+    const made: Step | Start["shapes"][number] | undefined = given ?? steps[id - givenCount(start)];
     if (made?.make === "circle") return `the ${curve(made)} around ${letter(made.center)}`;
+    if (made?.make === "halve") return `the line halfway between ${made.between.map(letter).join(" and ")}`;
+    if (made?.make === "split") return `the line that halves angle ${angle(made)}`;
     if (made?.make !== "line") return "";
     const [a, b] = made.through.map(letter);
     return "extent" in made && made.extent === "segment" ? `segment ${a}${b}` : `line ${a}${b}`;
@@ -27,6 +32,10 @@ export function namesFor(start: Start, steps: readonly Step[]) {
           return `Point ${letter(id)}, where ${crossed(step.of)}`;
         case "line":
           return `Line through ${step.through.map(letter).join(" and ")}`;
+        case "halve":
+          return `Line that cuts ${step.between.map(letter).join(" to ")} in half, at a right angle`;
+        case "split":
+          return `Line that cuts angle ${angle(step)} in half`;
         case "circle":
           return `${"arcs" in step ? "Arc" : "Circle"} around ${letter(step.center)}, as wide as ${step.width.map(letter).join(" to ")}`;
       }

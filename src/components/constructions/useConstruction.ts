@@ -11,7 +11,8 @@ import {
   type XY,
 } from "../../core/constructions";
 
-export type Tool = "point" | "line" | "compass" | "move";
+/** The last two do in one step what a compass and a line can do in several. They show only where they're asked for. */
+export type Tool = "point" | "line" | "compass" | "move" | "halve" | "split";
 
 type Pair = readonly [number, number];
 /** The compass: where its needle is, how wide it's open, and where its pencil is, in turns from where it was set. */
@@ -48,14 +49,20 @@ export function useConstruction(first: Start, already: Already = {}) {
   const [compass, setCompass] = useState(CLOSED);
   /** The first of two points, while the second is being chosen. */
   const [chosen, setChosen] = useState<number | null>(null);
+  /** For an angle, a point on its first side, while the other side is being chosen. */
+  const [side, setSide] = useState<number | null>(null);
   const { start, steps } = history.list[history.at];
+  const letGo = () => {
+    setChosen(null);
+    setSide(null);
+  };
   const count = givenCount(start) + steps.length;
 
   const go = (at: number) => {
     const then = history.list[at];
     const left = givenCount(then.start) + then.steps.length;
     setHistory({ ...history, at });
-    setChosen(null);
+    letGo();
     // It can't stay on a point that's gone.
     const still = (ids: Pair | null) => (ids?.some((id) => id >= left) ? null : ids);
     setCompass(({ center, width, kept, pencil }) =>
@@ -86,7 +93,7 @@ export function useConstruction(first: Start, already: Already = {}) {
     tool,
     setTool: (next: Tool) => {
       setToolOnly(next);
-      setChosen(null);
+      letGo();
     },
     compass,
     /** The number of the circle the compass is drawing. */
@@ -114,7 +121,13 @@ export function useConstruction(first: Start, already: Already = {}) {
       put({ start, steps: steps.with(i, arcs ? { ...whole, arcs } : whole) });
     },
     chosen,
-    setChosen,
+    /** Chooses the first point, or none. Anything chosen after it is let go. */
+    setChosen: (id: number | null) => {
+      setChosen(id);
+      setSide(null);
+    },
+    side,
+    setSide,
     add: (...more: Step[]) => put({ start, steps: [...steps, ...more] }),
     /** Call before a drag, so undo goes back to where it began. */
     hold: () => put({ start, steps }),
@@ -136,7 +149,7 @@ export function useConstruction(first: Start, already: Already = {}) {
       steps !== begun || start !== first
         ? () => {
             put({ start: first, steps: begun });
-            setChosen(null);
+            letGo();
             setCompass(CLOSED);
           }
         : null,

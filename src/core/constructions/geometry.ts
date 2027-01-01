@@ -110,6 +110,25 @@ function makeCircle(figure: Figure, id: number, [i, j]: readonly [number, number
   return center && a && b && gap2(a, b) > 0 ? { kind: "circle", center, r2: gap2(a, b) } : null;
 }
 
+function makeHalf(figure: Figure, [i, j]: readonly [number, number]): Thing | null {
+  const [a, b] = [placeOf(figure, i), placeOf(figure, j)];
+  if (!a || !b || gap2(a, b) === 0) return null;
+  const middle: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const up: XY = [(a[1] - b[1]) / 2, (b[0] - a[0]) / 2];
+  return { kind: "line", a: along(middle, up, -1), b: along(middle, up, 1), extent: "line" };
+}
+function makeSplit(figure: Figure, id: number, [i, j]: readonly [number, number]): Thing | null {
+  const [corner, p, q] = [placeOf(figure, id), placeOf(figure, i), placeOf(figure, j)];
+  if (!corner || !p || !q || gap2(corner, p) === 0 || gap2(corner, q) === 0) return null;
+  const [u, v] = [minus(p, corner), minus(q, corner)];
+  const [far, other] = [Math.sqrt(dot(u, u)), Math.sqrt(dot(v, v))];
+  // One step along each side, together, goes along the middle. In a flat angle they cancel, and the middle is straight up.
+  const way: XY = [u[0] / far + v[0] / other, u[1] / far + v[1] / other];
+  const long = Math.sqrt(dot(way, way));
+  const middle: XY = long < SAME ? [-u[1] / far, u[0] / far] : [way[0] / long, way[1] / long];
+  return { kind: "line", a: corner, b: along(corner, middle, Math.min(far, other)), extent: "line" };
+}
+
 function make(figure: Figure, step: Step): Thing | null {
   let at: XY | null;
   switch (step.make) {
@@ -117,6 +136,10 @@ function make(figure: Figure, step: Step): Thing | null {
       return makeLine(figure, step.through, "line");
     case "circle":
       return makeCircle(figure, step.center, step.width);
+    case "halve":
+      return makeHalf(figure, step.between);
+    case "split":
+      return makeSplit(figure, step.corner, step.sides);
     case "free":
       at = step.at;
       break;
@@ -136,6 +159,11 @@ export function draw(start: Start, steps: readonly Step[]): Figure {
   const figure: (Thing | null)[] = start.points.map((at) => ({ kind: "point", at }));
   for (const s of start.shapes)
     figure.push(s.make === "line" ? makeLine(figure, s.through, s.extent) : makeCircle(figure, s.center, s.width));
+  return redraw(figure, steps);
+}
+/** Carries on from what's already drawn. */
+export function redraw(drawn: Figure, steps: readonly Step[]): Figure {
+  const figure = [...drawn];
   for (const step of steps) figure.push(make(figure, step));
   return figure;
 }
@@ -164,6 +192,10 @@ export function usedBy(step: Step): number[] {
       return [step.of];
     case "line":
       return [...step.through];
+    case "halve":
+      return [...step.between];
+    case "split":
+      return [step.corner, ...step.sides];
     case "circle":
       return [step.center, ...step.width];
     case "cross":

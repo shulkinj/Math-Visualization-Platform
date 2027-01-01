@@ -7,8 +7,9 @@ import {
   useConstruction,
   type Construction,
   type Lens,
+  type Tool,
 } from "../../components/constructions";
-import { givenCount, isPoint, type Start } from "../../core/constructions";
+import { givenCount, isPoint, letterOf, type Start } from "../../core/constructions";
 import { Layout, useBoardSize } from "./Layout";
 import { S } from "./strings";
 import { REACH } from "./tasks";
@@ -20,18 +21,24 @@ export interface WorkbenchWords {
   done: string;
   /** What to do once it's pressed. */
   point: string;
+  /** What to do when there are several to point to, with the letters of those chosen so far. */
+  points?: (chosen: readonly string[]) => string;
 }
 interface Props {
   start: Start;
   words: WorkbenchWords;
+  /** How many points to point to. */
+  count?: number;
+  /** Left out, the basic ones. */
+  tools?: readonly Tool[];
   /** They've pointed to something. Called once each time, when everything it depends on is in the steps. */
-  onAnswer?: (c: Construction, answer: number) => void;
+  onAnswer?: (c: Construction, answer: readonly number[]) => void;
   /** Whether it's finished, so there's nothing left to send. */
-  isDone: (c: Construction, answer: number | null) => boolean;
+  isDone: (c: Construction, answer: readonly number[] | null) => boolean;
   /** Shows while something is being pointed to, right or wrong. Changing the steps takes it away. */
-  verdict?: (c: Construction, answer: number) => ReactNode;
-  outline?: (answer: number) => readonly number[] | undefined;
-  extra?: (c: Construction, answer: number, lens: Lens) => ReactNode;
+  verdict?: (c: Construction, answer: readonly number[]) => ReactNode;
+  outline?: (answer: readonly number[], c: Construction) => readonly number[] | undefined;
+  extra?: (c: Construction, answer: readonly number[], lens: Lens) => ReactNode;
   /** Beside the finished button, such as a way to get a hint. */
   hints?: ReactNode;
   /** What comes after it's done. */
@@ -39,17 +46,31 @@ interface Props {
 }
 
 /** A board to construct something on, in any way that works. The student says it's finished by pointing to it. */
-export function Workbench({ start, words, onAnswer, isDone, verdict, outline, extra, hints, children }: Props) {
+export function Workbench({
+  start,
+  words,
+  count = 1,
+  tools,
+  onAnswer,
+  isDone,
+  verdict,
+  outline,
+  extra,
+  hints,
+  children,
+}: Props) {
   const c = useConstruction(start);
   const size = useBoardSize(2);
-  const [picking, setPicking] = useState(false);
+  /** The points chosen so far, while they're being pointed to. */
+  const [picking, setPicking] = useState<readonly number[] | null>(null);
   /** What was pointed to, with how many steps there were. Changing the steps takes it back. */
-  const [sent, setSent] = useState<{ id: number; steps: number } | null>(null);
-  const answer = sent && sent.steps === c.steps.length && isPoint(c.start, c.steps, sent.id) ? sent.id : null;
+  const [sent, setSent] = useState<{ ids: readonly number[]; steps: number } | null>(null);
+  const answer =
+    sent && sent.steps === c.steps.length && sent.ids.every((id) => isPoint(c.start, c.steps, id)) ? sent.ids : null;
   const done = isDone(c, answer);
 
   const told = useRef<object | null>(null);
-  const tell = useEffectEvent((id: number) => onAnswer?.(c, id));
+  const tell = useEffectEvent((ids: readonly number[]) => onAnswer?.(c, ids));
   useEffect(() => {
     if (answer === null || told.current === sent) return;
     told.current = sent;
@@ -57,9 +78,12 @@ export function Workbench({ start, words, onAnswer, isDone, verdict, outline, ex
   }, [answer, sent]);
 
   const pick = (id: number) => {
+    const was = picking ?? [];
+    const ids = was.includes(id) ? was.filter((n) => n !== id) : [...was, id];
+    if (ids.length < count) return setPicking(ids);
     // Pointing at a crossing makes it a point, which is one more step.
-    setSent({ id, steps: Math.max(c.steps.length, id - givenCount(c.start) + 1) });
-    setPicking(false);
+    setSent({ ids, steps: Math.max(c.steps.length, id - givenCount(c.start) + 1) });
+    setPicking(null);
     c.setTool("move");
   };
   return (
@@ -68,22 +92,23 @@ export function Workbench({ start, words, onAnswer, isDone, verdict, outline, ex
       about={words.about}
       picture={
         <>
-          <Toolbar construction={c} disabled={picking} />
+          <Toolbar construction={c} disabled={picking !== null} tools={tools} />
           <ConstructionBoard
             construction={c}
             size={size}
             reach={REACH}
             label={S.board}
-            outline={answer === null ? undefined : outline?.(answer)}
+            outline={answer === null ? undefined : outline?.(answer, c)}
             extra={done && answer !== null && extra ? (lens) => extra(c, answer, lens) : undefined}
             onPick={picking ? pick : undefined}
+            picked={picking ?? undefined}
           />
         </>
       }
     >
       {picking ? (
         <div className="ruler-next">
-          <p role="status">{words.point}</p>
+          <p role="status">{words.points?.(picking.map((id) => letterOf(c.start, c.steps, id))) ?? words.point}</p>
         </div>
       ) : (
         <NextMove construction={c} />
@@ -95,7 +120,7 @@ export function Workbench({ start, words, onAnswer, isDone, verdict, outline, ex
         <>
           <div className="nna-row">
             {picking ? (
-              <button type="button" onClick={() => setPicking(false)}>
+              <button type="button" onClick={() => setPicking(null)}>
                 {S.keep}
               </button>
             ) : (
@@ -105,7 +130,7 @@ export function Workbench({ start, words, onAnswer, isDone, verdict, outline, ex
                 disabled={!c.undo}
                 onClick={() => {
                   setSent(null);
-                  setPicking(true);
+                  setPicking([]);
                 }}
               >
                 {words.done}

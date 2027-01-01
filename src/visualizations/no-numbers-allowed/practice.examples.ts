@@ -57,6 +57,9 @@ export function isPlace(task: Task, points: readonly XY[], at: XY): boolean {
   );
 }
 
+/** B, turned around A by some of the equal parts of a whole turn. */
+const around = ([a, b]: readonly XY[], turns: readonly number[], parts: number) =>
+  turns.map((n) => out(a, angle(a, b) + (n * 2 * Math.PI) / parts, long(a, b)));
 /** Every right place for each task, or some of them when only the direction matters. */
 export function places(task: Task, points: readonly XY[]): XY[] {
   const [a, b, c, d, e, f] = points;
@@ -101,6 +104,15 @@ export function places(task: Task, points: readonly XY[]): XY[] {
     case "parallel":
     case "parallel-by":
       return [out(c, angle(a, b), long(a, b))];
+    case "hexagon":
+      return around(points, [1, 2, 3, 4, 5], 6);
+    case "third":
+      return around(points, [1, 2], 3);
+    case "square":
+    case "square-by":
+      return around(points, [1, 2, 3], 4);
+    case "eighth":
+      return around(points, [1, -1], 8);
   }
 }
 
@@ -113,8 +125,13 @@ const halved = (a: number, b: number, first: number): Step[] => [
   cross(first, first + 1, 1),
   line(first + 2, first + 3),
 ];
-/** One right way to do each, and the number of the point it ends at. */
-const WAYS: Record<Exclude<BuiltTask, "copy-angle" | "parallel">, { steps: Step[]; answer: number }> = {
+/** The steps, and the number of the point they end at, or of every corner. */
+export interface Way {
+  steps: Step[];
+  answer: number | number[];
+}
+/** One right way to do each. */
+const WAYS: Record<Exclude<BuiltTask, "copy-angle" | "parallel">, Way> = {
   equal: { steps: [circle(1, [0, 1]), circle(0, [0, 1]), cross(3, 4, 0)], answer: 5 },
   copy: { steps: [circle(2, [1, 0]), cross(5, 6, 1)], answer: 7 },
   // The second length first.
@@ -138,11 +155,44 @@ const WAYS: Record<Exclude<BuiltTask, "copy-angle" | "parallel">, { steps: Step[
     steps: [circle(0, [0, 2]), circle(1, [1, 2]), cross(4, 5, { not: 2 }), line(2, 6), cross(3, 7, 0)],
     answer: 8,
   },
+  // Both corners beside B, the one straight across, and both beside that.
+  hexagon: {
+    steps: [
+      line(0, 1),
+      cross(2, 3, { not: 1 }),
+      circle(1, [1, 0]),
+      cross(2, 5, 0),
+      cross(2, 5, 1),
+      circle(4, [4, 0]),
+      cross(2, 8, 0),
+      cross(2, 8, 1),
+    ],
+    answer: [7, 4, 6, 10, 9],
+  },
+  third: {
+    steps: [line(0, 1), cross(2, 3, { not: 1 }), circle(4, [4, 0]), cross(2, 5, 0), cross(2, 5, 1)],
+    answer: [6, 7],
+  },
+  square: {
+    steps: [line(0, 1), cross(2, 3, { not: 1 }), { make: "halve", between: [1, 4] }, cross(2, 5, 0), cross(2, 5, 1)],
+    answer: [4, 6, 7],
+  },
+  eighth: {
+    steps: [
+      line(0, 1),
+      cross(2, 3, { not: 1 }),
+      { make: "halve", between: [1, 4] },
+      cross(2, 5, 0),
+      { make: "split", corner: 0, sides: [1, 6] },
+      cross(2, 7, 1),
+    ],
+    answer: 8,
+  },
 };
 /** Which side of the line from one place to another a third is on: 1 for the left. */
 const sideOf = (from: XY, to: XY, at: XY): 0 | 1 => (Math.sin(angle(from, at) - angle(from, to)) > 0 ? 1 : 0);
 /** The same for the two where the crossing to use depends on where things are. */
-function wayTo(task: BuiltTask, points: readonly XY[]): { steps: Step[]; answer: number } {
+function wayTo(task: BuiltTask, points: readonly XY[]): Way {
   const [, b, c, d, e] = points;
   if (task === "parallel")
     return {
@@ -160,6 +210,8 @@ function wayTo(task: BuiltTask, points: readonly XY[]): { steps: Step[]; answer:
 export function badStep({ task, steps }: ReviewProblem): { step: number; reason: Slip } {
   const eyed = steps.findIndex((s) => "at" in s);
   if (eyed >= 0) return { step: eyed, reason: "by-eye" };
+  if (task === "third") return badTriangle(steps);
+  if (task === "square-by") return badSquareIn(steps);
   if (isHalving(task)) return badHalving(task, steps);
   if (task === "upright-by" || task === "copy-angle" || task === "parallel-by") return badSquare(task, steps);
   const text = (w: Pair) => [...w].sort().join();
@@ -240,14 +292,39 @@ function badSquare(task: Task, steps: readonly Step[]): { step: number; reason: 
   return { step: steps.findLastIndex((s) => s.make === "cross"), reason: "wrong-crossing" };
 }
 
-const built = (points: readonly XY[], steps: Step[], answer: number): Built => ({
+/** The bad step for a triangle in a circle: two circles as wide as AB, and then one as wide as from B to its second corner. */
+function badTriangle(steps: readonly Step[]): { step: number; reason: Slip } {
+  const at = (make: Step["make"]) => steps.flatMap((s, i) => (s.make === make ? [i] : []));
+  const [, second] = at("cross");
+  const last = steps[at("circle")[2]];
+  const wrongTwo = steps[second];
+  // Its second corner has to be on the given circle.
+  if (wrongTwo.make === "cross" && !wrongTwo.of.includes(2)) return { step: second, reason: "wrong-crossing" };
+  if (last.make !== "circle") throw new Error("Not a circle");
+  const two = 3 + second;
+  if (![1, two].includes(last.center)) return { step: at("circle")[2], reason: "wrong-center" };
+  if (![1, two].every((n) => last.width.includes(n))) return { step: at("circle")[2], reason: "changed-width" };
+  return { step: at("cross")[2], reason: "wrong-crossing" };
+}
+/** For a square in a circle: two circles as wide as BC, around B and C, and then one around B as wide as a side. */
+function badSquareIn(steps: readonly Step[]): { step: number; reason: Slip } {
+  const circles = steps.flatMap((s, i) => (s.make === "circle" ? [{ ...s, i }] : []));
+  const astray = circles.find((c) => c.center === 0);
+  if (astray) return { step: astray.i, reason: "wrong-center" };
+  const side = circles[2];
+  // The third corner was marked just before it.
+  if (!side.width.includes(4 + side.i - 1)) return { step: side.i, reason: "changed-width" };
+  return { step: steps.length - 1, reason: "wrong-crossing" };
+}
+
+const built = (points: readonly XY[], steps: Step[], answer: number | readonly number[]): Built => ({
   points: points.map(([x, y]) => [x, y] as const),
   steps,
-  answer: [answer],
+  answer: [answer].flat(),
 });
 
 function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built; mistake: string }[] {
-  const wrong = (mistake: string, steps: Step[], answer: number) => ({
+  const wrong = (mistake: string, steps: Step[], answer: number | readonly number[]) => ({
     mistake,
     response: built(points, steps, answer),
   });
@@ -266,10 +343,21 @@ function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built;
     drop: 4,
     "copy-angle": 8,
     parallel: 4,
+    hexagon: 3,
+    third: 3,
+    square: 3,
+    eighth: 3,
   }[task];
+  const corners = { hexagon: 5, third: 2, square: 3 }[task as "square"] ?? 1;
   const always = [
-    wrong("by-eye", [{ make: "free", at: places(task, points)[0] }], first),
-    wrong("not-that-point", [], 1),
+    wrong(
+      "by-eye",
+      places(task, points)
+        .slice(0, corners)
+        .map((at) => ({ make: "free", at })),
+      Array.from({ length: corners }, (_, i) => first + i),
+    ),
+    ...(corners > 1 ? [] : [wrong("not-that-point", [], 1)]),
   ];
   switch (task) {
     case "copy":
@@ -308,6 +396,40 @@ function wrongBuilds(task: BuiltTask, points: readonly XY[]): { response: Built;
         // Halfway between B and C, though they aren't the same distance from A.
         wrong("uneven-sides", [...halved(1, 2, 5)], 7),
       ];
+    case "hexagon": {
+      const { steps, answer } = WAYS.hexagon;
+      // One corner twice, and the one across from B never.
+      return [...always, wrong("not-those-corners", steps, [(answer as number[])[0], 7, 6, 10, 9])];
+    }
+    case "third":
+      return [
+        ...always,
+        wrong("one-step-corners", [circle(1, [0, 1]), cross(2, 3, 0), cross(2, 3, 1)], [4, 5]),
+        // The last circle went back to being as wide as AB.
+        wrong(
+          "changed-width",
+          [
+            circle(1, [0, 1]),
+            cross(2, 3, 0),
+            circle(4, [0, 1]),
+            cross(2, 5, { not: 1 }),
+            circle(1, [0, 4]),
+            cross(2, 7, { not: 6 }),
+          ],
+          [6, 8],
+        ),
+      ];
+    case "square":
+      return [
+        ...always,
+        wrong(
+          "not-square",
+          [line(0, 1), cross(2, 3, { not: 1 }), circle(1, [0, 1]), cross(2, 5, 0), line(0, 6), cross(2, 7, { not: 6 })],
+          [4, 6, 8],
+        ),
+      ];
+    case "eighth":
+      return [...always, wrong("quarter-not-eighth", WAYS.eighth.steps.slice(0, 4), 6)];
     case "upright":
       return [
         ...always,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crossings, draw, fits, MOST_STEPS, spotsOn, type Step } from "../../core/constructions";
-import examples, { badStep, isPlace, places } from "./practice.examples";
+import examples, { badStep, isPlace, places, type Way } from "./practice.examples";
 import practice, {
   flawIn,
   readProblem,
@@ -12,10 +12,10 @@ import practice, {
 } from "./practice";
 import { placeOf } from "./tasks";
 import { explain, stepSays } from "./say";
-import { isBuilt, LEVELS, type BuiltTask } from "./work";
+import { cornersOf, isBuilt, LEVELS, type BuiltTask } from "./work";
 
 const make = (mode: string, seeds: number) =>
-  [1, 2, 3].flatMap((level) =>
+  [1, 2, 3, 4].flatMap((level) =>
     Array.from({ length: seeds }, (_, seed) => practice.generate({ seed, level, count: 6, mode })).flat(),
   );
 const builds = make("solve", 12) as BuildProblem[];
@@ -24,12 +24,15 @@ const reviews = make("spot", 60) as ReviewProblem[];
 const circle = (center: number, a: number, b: number): Step => ({ make: "circle", center, width: [a, b] });
 const line = (a: number, b: number): Step => ({ make: "line", through: [a, b] });
 const cross = (a: number, b: number, which: 0 | 1 | { not: number }): Step => ({ make: "cross", of: [a, b], which });
-const send = (problem: RulerProblem, steps: Step[], answer: number, points = problem.points) =>
-  practice.check(problem, practice.parseResponse(JSON.parse(JSON.stringify({ points, steps, answer: [answer] })))!);
+const send = (problem: RulerProblem, steps: Step[], answer: number | readonly number[], points = problem.points) =>
+  practice.check(
+    problem,
+    practice.parseResponse(JSON.parse(JSON.stringify({ points, steps, answer: [answer].flat() })))!,
+  );
 
 /** A second way to do each task, unlike the first. */
 const TASKS = LEVELS.flatMap((l) => l.rules.built.filter(isBuilt));
-const ANOTHER: Record<BuiltTask, { steps: Step[]; answer: number }> = {
+const ANOTHER: Record<BuiltTask, Way> = {
   equal: { steps: [circle(0, 0, 1), circle(1, 1, 0), cross(3, 4, 1)], answer: 5 },
   // Euclid's own way to copy a length, for a compass that closes when it's lifted.
   copy: {
@@ -157,6 +160,63 @@ const ANOTHER: Record<BuiltTask, { steps: Step[]; answer: number }> = {
     ],
     answer: 13,
   },
+  // All the way around, one corner after another.
+  hexagon: {
+    steps: [
+      circle(1, 0, 1),
+      cross(2, 3, 1),
+      circle(4, 0, 1),
+      cross(2, 5, { not: 1 }),
+      circle(6, 0, 1),
+      cross(2, 7, { not: 4 }),
+      circle(8, 0, 1),
+      cross(2, 9, { not: 6 }),
+      circle(10, 0, 1),
+      cross(2, 11, { not: 8 }),
+    ],
+    answer: [4, 6, 8, 10, 12],
+  },
+  // Two steps, and then the width from B to there.
+  third: {
+    steps: [
+      circle(1, 0, 1),
+      cross(2, 3, 0),
+      circle(4, 0, 1),
+      cross(2, 5, { not: 1 }),
+      circle(1, 1, 6),
+      cross(2, 7, { not: 6 }),
+    ],
+    answer: [8, 6],
+  },
+  // With only the compass and the line.
+  square: {
+    steps: [
+      line(0, 1),
+      cross(2, 3, { not: 1 }),
+      circle(1, 1, 4),
+      circle(4, 1, 4),
+      cross(5, 6, 0),
+      line(0, 7),
+      cross(2, 8, 0),
+      cross(2, 8, 1),
+    ],
+    answer: [9, 4, 10],
+  },
+  // The corner of a small square on A, B and the big square's next corner. Then the line from A through it.
+  eighth: {
+    steps: [
+      line(0, 1),
+      cross(2, 3, { not: 1 }),
+      { make: "halve", between: [4, 1] },
+      cross(2, 5, 1),
+      circle(1, 0, 1),
+      circle(6, 0, 1),
+      cross(7, 8, { not: 0 }),
+      line(0, 9),
+      cross(2, 10, 1),
+    ],
+    answer: 11,
+  },
 };
 
 describe("building", () => {
@@ -165,18 +225,19 @@ describe("building", () => {
     expect(problems.length).toBeGreaterThan(5);
     for (const p of problems) {
       const usual = examples.solve(p) as { steps: Step[]; answer: number[] };
-      for (const { steps, answer } of [ANOTHER[task], { ...usual, answer: usual.answer[0] }]) {
-        expect(fits(startFor(p), steps, [answer])).toBe(true);
+      for (const { steps, answer } of [ANOTHER[task], usual]) {
+        const ids = [answer].flat();
+        expect(fits(startFor(p), steps, ids)).toBe(true);
         expect(send(p, steps, answer), `${task} ${JSON.stringify(p.points)}`).toMatchObject({ correct: true });
         const moved = p.points.map(([x, y], i) => [x + 0.13 * i, y - 0.07 * i] as const);
         expect(send(p, steps, answer, moved)).toMatchObject({ correct: true });
-        const at = placeOf(draw(startFor(p), steps), answer)!;
-        expect(isPlace(task, p.points, at)).toBe(true);
+        const figure = draw(startFor(p), steps);
+        for (const id of ids) expect(isPlace(task, p.points, placeOf(figure, id)!)).toBe(true);
       }
     }
   });
   it("turns down a point that's right only in the picture", () => {
-    for (const p of builds) {
+    for (const p of builds.filter((p) => cornersOf(p.task) === 1)) {
       const first = p.points.length + startFor(p).shapes.length;
       const at = places(p.task, p.points)[0];
       expect(send(p, [{ make: "free", at }], first)).toMatchObject({ correct: false, mistake: "by-eye" });
@@ -245,6 +306,30 @@ describe("building", () => {
       const right = examples.solve({ ...p, points: across }) as { steps: Step[]; answer: number[] };
       expect(send(p, right.steps, right.answer[0], across)).toMatchObject({ correct: true });
     }
+  });
+  it("takes a shape's corners in any order, and only all of them", () => {
+    for (const p of builds.filter((p) => ["hexagon", "third", "square"].includes(p.task))) {
+      const { steps, answer } = examples.solve(p) as { steps: Step[]; answer: number[] };
+      expect(send(p, steps, answer.toReversed())).toMatchObject({ correct: true });
+      for (const wrong of [
+        answer.slice(1),
+        [...answer, 1],
+        [...answer, answer[0]],
+        answer.with(0, 1),
+        answer.with(0, 0),
+      ])
+        expect(send(p, steps, wrong)).toMatchObject({ correct: false });
+      // One corner counted twice isn't two corners.
+      expect(send(p, steps, answer.with(0, answer[1]))).toMatchObject({ correct: false });
+    }
+  });
+  it("takes the tools that do several steps at once only where they're offered", () => {
+    const halve: Step = { make: "halve", between: [0, 1] };
+    const [middle] = builds.filter((p) => p.task === "middle");
+    expect(send(middle, [halve, cross(2, 3, 0)], 4)).toMatchObject({ correct: false });
+    const [angle] = builds.filter((p) => p.task === "half-angle");
+    const split: Step = { make: "split", corner: 0, sides: [1, 2] };
+    expect(send(angle, [split, circle(0, 0, 1), cross(5, 6, 1)], 7)).toMatchObject({ correct: false });
   });
   it("refuses junk, and answers quickly however long the construction is", () => {
     const [p] = builds;
@@ -348,6 +433,25 @@ describe("the words for level 3", () => {
       expect(left([b[0] + c[0] - a[0], b[1] + c[1] - a[1]])).toBe(-left(a));
       expect(explain(p).fix).toContain("on the other side of line BC from A");
     }
+  });
+});
+
+describe("the words for level 4", () => {
+  it("only say a place isn't another corner when it could have been", () => {
+    let count = 0;
+    for (const p of reviews.filter((p) => p.task === "third" || p.task === "square-by")) {
+      const figure = draw(startFor(p), p.steps);
+      const says = stepSays(p);
+      for (const [i, step] of p.steps.entries()) {
+        if (step.make !== "cross" || typeof step.which !== "object" || !says[i].includes("the place that isn't"))
+          continue;
+        const known = placeOf(figure, step.which.not)!;
+        const both = crossings(figure[step.of[0]], figure[step.of[1]]);
+        expect(both.some((x) => x && Math.hypot(x[0] - known[0], x[1] - known[1]) < 1e-5)).toBe(true);
+        count++;
+      }
+    }
+    expect(count).toBeGreaterThan(50);
   });
 });
 

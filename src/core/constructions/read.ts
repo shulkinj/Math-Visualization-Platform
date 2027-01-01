@@ -55,6 +55,15 @@ function readStep(raw: unknown): Step | null {
       const through = readPair(x.through);
       return through && { make: "line", through };
     }
+    case "halve": {
+      const between = readPair(x.between);
+      return between && { make: "halve", between };
+    }
+    case "split": {
+      const sides = readPair(x.sides);
+      const fine = sides && isId(x.corner) && !sides.includes(x.corner);
+      return fine ? { make: "split", corner: x.corner as number, sides } : null;
+    }
     case "circle": {
       const [width, arcs] = [readPair(x.width), readArcs(x.arcs)];
       if (!width || !isId(x.center) || arcs === null) return null;
@@ -93,6 +102,10 @@ export function fits(start: Start, steps: readonly Step[], answer: readonly numb
           return shape(step.of, at);
         case "line":
           return step.through.every((id) => point(id, at));
+        case "halve":
+          return step.between.every((id) => point(id, at));
+        case "split":
+          return [step.corner, ...step.sides].every((id) => point(id, at));
         case "circle":
           return point(step.center, at) && step.width.every((id) => point(id, at));
         case "cross":

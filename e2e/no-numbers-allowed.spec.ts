@@ -593,6 +593,11 @@ const construct = async (page: Page, problem: RulerProblem, poke: Poke) => {
       for (const id of step.through) await at(id);
       await press(page, "Compass");
     }
+    if (step.make === "halve" || step.make === "split") {
+      await press(page, step.make === "halve" ? "Halve a length" : "Halve an angle");
+      for (const id of step.make === "halve" ? step.between : [step.corner, ...step.sides]) await at(id);
+      await press(page, "Compass");
+    }
     if (step.make !== "circle") continue;
     const [a, b] = step.width;
     if (step.width.includes(step.center)) {
@@ -607,8 +612,8 @@ const construct = async (page: Page, problem: RulerProblem, poke: Poke) => {
     await press(page, WHOLE);
   }
   await press(page, P.done);
-  await expect(page.getByText(P.point)).toBeVisible();
-  await at(answer[0]);
+  await expect(page.getByText(answer.length > 1 ? P.points(answer.length, []) : P.point)).toBeVisible();
+  for (const id of answer) await at(id);
   expect(answer[0]).toBeGreaterThanOrEqual(givenCount(start));
 };
 
@@ -624,6 +629,7 @@ for (const [name, viewport, hasTouch] of [
       [1, 6],
       [2, 4],
       [3, 4],
+      [4, 4],
     ])
       test(`every kind of problem at level ${level} can be built`, async ({ page }) => {
         const seen = watch(page);
@@ -636,11 +642,16 @@ for (const [name, viewport, hasTouch] of [
           // First by eye, in the right place, which isn't enough.
           await press(page, "Point");
           const { steps: right, answer } = examples.solve(p) as Built;
-          const end = draw(startFor(p), right)[answer[0]];
-          if (end?.kind !== "point") throw new Error("Not a point");
-          await poke(page)(await onPage(page, end.at));
+          const ends = answer.map((id) => draw(startFor(p), right)[id]);
+          const tapAll = async () => {
+            for (const end of ends) {
+              if (end?.kind !== "point") throw new Error("Not a point");
+              await poke(page)(await onPage(page, end.at));
+            }
+          };
+          await tapAll();
           await press(page, P.done);
-          await poke(page)(await onPage(page, end.at));
+          await tapAll();
           await expect(verdict(page)).toContainText(practice.mistakes["by-eye"].student!);
           await press(page, "Start over");
           await press(page, "Compass");
@@ -654,7 +665,7 @@ for (const [name, viewport, hasTouch] of [
         expect(seen.errors).toEqual([]);
       });
 
-    for (const level of [1, 2, 3])
+    for (const level of [1, 2, 3, 4])
       test(`the mistake can be found and explained at level ${level}`, async ({ page }) => {
         const seen = watch(page);
         const problems = (await openSet(page, "spot", 4, 3, level)) as ReviewProblem[];
@@ -713,6 +724,37 @@ test("a finished parallel line stays right, and C can't be dragged across the li
   expect(Math.abs(turn(C) - turn(D)) / Math.hypot(B[0] - A[0], B[1] - A[1])).toBeLessThan(2);
 });
 
+/** Uses a page with the keyboard alone. */
+const keys = (page: Page) => {
+  const reach = async (target: Locator, back = false) => {
+    for (let i = 0; i < 60; i++) {
+      if (await target.evaluate((el) => el === document.activeElement)) return;
+      await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+    }
+    throw new Error("The keyboard can't get there");
+  };
+  /** Goes to a place on the page with the arrow keys, and chooses what's there. */
+  const chooseAt = async (where: () => Promise<XY>) => {
+    const inBoard = await page.evaluate(() => document.activeElement?.classList.contains("ruler-spot"));
+    if (!inBoard) await reach(page.locator('.ruler-spot[tabindex="0"]'), true);
+    for (let i = 0; i < 40; i++) {
+      // Measured each time, since reaching a point can scroll the page.
+      const [to, from] = [await where(), await middleOf(page.locator(".ruler-spot:focus"))];
+      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+      if (Math.abs(dx) + Math.abs(dy) < 4) return page.keyboard.press("Enter");
+      const [across, down] = [dx > 0 ? "ArrowRight" : "ArrowLeft", dy > 0 ? "ArrowDown" : "ArrowUp"];
+      await page.keyboard.press(Math.abs(dx) > Math.abs(dy) === i % 4 < 3 ? across : down);
+    }
+    throw new Error("The arrow keys can't get there");
+  };
+  const choose = async (name: string | RegExp) => chooseAt(() => middleOf(spot(page, name).last()));
+  const pressKey = async (name: string | RegExp) => {
+    await reach(page.getByRole("button", { name }));
+    await page.keyboard.press("Enter");
+  };
+  return { choose, chooseAt, pressKey };
+};
+
 test("practice with the keyboard alone, with a hint", async ({ page }) => {
   const first = (seed: number) => practice.generate({ seed, level: 1, count: 1, mode: "solve" })[0].task;
   await openSet(
@@ -721,30 +763,7 @@ test("practice with the keyboard alone, with a hint", async ({ page }) => {
     1,
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].find((n) => first(n) === "copy"),
   );
-  const reach = async (target: Locator, back = false) => {
-    for (let i = 0; i < 60; i++) {
-      if (await target.evaluate((el) => el === document.activeElement)) return;
-      await page.keyboard.press(back ? "Shift+Tab" : "Tab");
-    }
-    throw new Error("The keyboard can't get there");
-  };
-  const choose = async (name: string | RegExp) => {
-    const target = spot(page, name).last();
-    const inBoard = await page.evaluate(() => document.activeElement?.classList.contains("ruler-spot"));
-    if (!inBoard) await reach(page.locator('.ruler-spot[tabindex="0"]'), true);
-    for (let i = 0; i < 40; i++) {
-      const [to, from] = [await middleOf(target), await middleOf(page.locator(".ruler-spot:focus"))];
-      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-      if (Math.abs(dx) + Math.abs(dy) < 1) return page.keyboard.press("Enter");
-      const [across, down] = [dx > 0 ? "ArrowRight" : "ArrowLeft", dy > 0 ? "ArrowDown" : "ArrowUp"];
-      await page.keyboard.press(Math.abs(dx) > Math.abs(dy) === i % 4 < 3 ? across : down);
-    }
-    throw new Error("The arrow keys can't get there");
-  };
-  const pressKey = async (name: string | RegExp) => {
-    await reach(page.getByRole("button", { name }));
-    await page.keyboard.press("Enter");
-  };
+  const { choose, pressKey } = keys(page);
   await pressKey(S.hint);
   await expect(page.getByText(P.tasks.copy.hints[0])).toBeVisible();
   for (const name of ["Point A", "Point B", "Point C"]) await choose(name);
@@ -755,6 +774,28 @@ test("practice with the keyboard alone, with a hint", async ({ page }) => {
   const [c, d] = [await middleOf(spot(page, "Point C")), await middleOf(spot(page, "Point D"))];
   const up = Math.abs(d[1] - c[1]) > Math.abs(d[0] - c[0]);
   await choose(up ? (d[1] < c[1] ? /^Upper: / : /^Lower: /) : d[0] > c[0] ? /^Right: / : /^Left: /);
+  await expect(verdict(page)).toHaveText("Correct!");
+});
+
+test("a square in a circle with the keyboard alone, and the tool that halves a length", async ({ page }) => {
+  const first = (n: number) => practice.generate({ seed: n, level: 4, count: 1, mode: "solve" })[0].task;
+  const seed = Array.from({ length: 40 }, (_, n) => n).find((n) => first(n) === "square");
+  const [p] = await openSet(page, "solve", 1, seed, 4);
+  const { chooseAt, pressKey } = keys(page);
+  const { steps, answer } = examples.solve(p) as Built;
+  const figure = draw(startFor(p), steps);
+  const go = async (id: number) => {
+    const thing = figure[id];
+    if (thing?.kind !== "point") throw new Error("Not a point");
+    await chooseAt(() => onPage(page, thing.at));
+  };
+  for (const step of steps) {
+    if (step.make !== "line" && step.make !== "halve") continue;
+    await pressKey(step.make === "line" ? "Line" : "Halve a length");
+    for (const id of step.make === "line" ? step.through : step.between) await go(id);
+  }
+  await pressKey(P.done);
+  for (const id of answer) await go(id);
   await expect(verdict(page)).toHaveText("Correct!");
 });
 

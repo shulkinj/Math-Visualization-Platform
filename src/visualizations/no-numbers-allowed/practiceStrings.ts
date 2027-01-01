@@ -16,6 +16,11 @@ export const P = {
   letter: letterOf,
   done: "I'm finished",
   point: "Choose the point you found.",
+  /** For a shape with several corners to find. */
+  points: (count: number, chosen: readonly string[]) =>
+    chosen.length === 0
+      ? `Choose the other ${count} corners, in any order.`
+      : `Chosen: ${chosen.join(", ")}. ${count - chosen.length} more to choose. To take one back, choose it again.`,
   drag: "Drag a given point to see that it still works.",
   picture: "The classmate's construction so far",
   tasks: {
@@ -175,6 +180,51 @@ export const P = {
       why: "Your point and C are on the same side of line AB, and exactly the same distance from it. So the two lines never meet.",
       joins: [2],
     },
+    hexagon: {
+      ask: "Make a regular hexagon inside the circle.",
+      about: "All six sides have to match. B is one corner. Find the other five, all on the circle.",
+      hints: [
+        "In a regular hexagon inside a circle, each side is as long as the circle's radius. Which width is that?",
+        "Keep the compass as wide as AB. A circle around B crosses the given circle at the corners on both sides of B.",
+        "Put the needle on each new corner in turn, always as wide as AB. Or draw the line through A and B first, which finds the corner straight across.",
+      ],
+      why: "Every side is as long as the radius, so each one makes an equal-sided triangle with A. Six of those fit exactly around A.",
+      joins: [1],
+    },
+    third: {
+      ask: "Make an equal-sided triangle inside the circle.",
+      about: "B is one corner. Find the other two, both on the circle.",
+      hints: [
+        "The compass, as wide as AB, goes around the circle in exactly six steps. How many of those steps are between two corners of the triangle?",
+        "Start at B and step around with the compass as wide as AB. Skip every other place you land.",
+        "Here's a quicker way. Draw the line through A and B, to find the place straight across from B. A circle around that place, through A, crosses the given circle at both corners.",
+      ],
+      why: "The three corners are evenly spaced around the circle, so the three sides match.",
+      joins: [1],
+    },
+    square: {
+      ask: "Make a square inside the circle.",
+      about: "B is one corner. Find the other three, all on the circle.",
+      hints: [
+        "One corner is straight across from B, through A. Which line finds it?",
+        "The other two are exactly halfway between those, on each side. So you need a line through A at a right angle.",
+        "The Halve a length tool draws that line for you. Use it with B and the corner straight across, and look at where the line crosses the circle.",
+      ],
+      why: "The two lines through A meet at a right angle, so they cut the circle into four equal parts.",
+      joins: [1],
+    },
+    eighth: {
+      ask: "Find the next corner of a regular octagon.",
+      about:
+        "The octagon has eight matching sides, with every corner on the circle. B is one corner. Find a corner right next to it.",
+      hints: [
+        "Eight is twice four. Where would the next corner of a square be?",
+        "For the square, draw the line through A and B, and put a point where it crosses the circle again. Use Halve a length with B and that point. The new line crosses the circle at the square's next corner.",
+        "The octagon's corner is halfway there. Use Halve an angle: choose A first, then B and the square's corner.",
+      ],
+      why: "A square's corners are a quarter of the way around from each other. Half of a quarter is an eighth, so eight of these fit exactly.",
+      joins: [0, 1],
+    },
   } satisfies Record<BuiltTask, TaskWords>,
 
   reviews: {
@@ -217,5 +267,15 @@ export const P = {
       wants: (x: string) =>
         `A classmate wants a line through C that's parallel to line AB, and says the line through C and ${x} is. Their plan is to make C${x} as long as AB, and B${x} as long as AC.`,
     },
-  } satisfies Record<ReviewedTask, { given: string; wants: (x: string) => string }>,
+    third: {
+      given: "The circle around A through B. It's called the given circle.",
+      wants: (x: string, y = "") =>
+        `A classmate wants an equal-sided triangle inside the given circle, and says its corners are B, ${x} and ${y}. Their plan is to take two steps around the circle with the compass as wide as AB, and then use the distance from B to ${x} as the width.`,
+    },
+    "square-by": {
+      given: "The circle around A through B, called the given circle, and the line through A and B.",
+      wants: (x: string, y = "", z = "") =>
+        `A classmate wants a square inside the given circle, and says its corners are B, ${x}, ${y} and ${z}. Their plan is to use matching circles around B and ${x} to find ${y}, and then copy the side from B to ${y}.`,
+    },
+  } satisfies Record<ReviewedTask, { given: string; wants: (x: string, y?: string, z?: string) => string }>,
 };

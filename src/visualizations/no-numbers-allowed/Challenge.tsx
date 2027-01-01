@@ -30,10 +30,10 @@ export function Challenge({ start, seed, goal, words, onRight, outline, extra, c
     <Workbench
       start={start}
       words={words}
-      isDone={(c, answer) => answer !== null && isRight(c, answer)}
-      outline={outline}
-      extra={extra}
-      verdict={(c, answer) => {
+      isDone={(c, answer) => answer !== null && isRight(c, answer[0])}
+      outline={([answer]) => outline?.(answer)}
+      extra={extra && ((c, [answer], lens) => extra(c, answer, lens))}
+      verdict={(c, [answer]) => {
         const right = isRight(c, answer);
         const slip = right ? null : slipIn(c.start, c.steps, [answer], goal, seed);
         return (

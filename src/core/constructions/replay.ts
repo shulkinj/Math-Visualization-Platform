@@ -1,5 +1,5 @@
 import { streamFor } from "../math/random";
-import { behind, crossings, draw, gap2, givenCount, keepsSide, onto, samePlace, sizeOf } from "./geometry";
+import { behind, crossings, draw, gap2, givenCount, keepsSide, onto, redraw, samePlace, sizeOf } from "./geometry";
 import type { Figure, Start, Step, Which, XY } from "./types";
 
 /** Whether the things pointed to are what was asked for, on one figure. */
@@ -150,10 +150,14 @@ export function repairs(
   for (const id of used) {
     const old = steps[id - first];
     const tried = new Set([JSON.stringify(old)]);
+    const before = figure.slice(0, id);
     const attempt = (slip: Slip, step: Step) => {
+      if (!allowed(step)) return;
       const text = JSON.stringify(step);
-      if (tried.has(text) || !allowed(step)) return;
+      if (tried.has(text)) return;
       tried.add(text);
+      // Most changes don't even work as drawn, and only what comes after the change has to be drawn again.
+      if (!goal(redraw(before, [step, ...steps.slice(id - first + 1)]), answer, size)) return;
       if (alwaysHolds(start, steps.with(id - first, step), answer, goal, seed))
         found.push({ at: id - first, slip, step });
     };
@@ -163,7 +167,7 @@ export function repairs(
         if (!same(width) && Math.max(...width) < id) attempt("changed-width", { ...old, width });
       for (let center = 0; center < id; center++)
         if (isPoint(start, steps, center)) attempt("wrong-center", { ...old, center });
-    } else if (old.make !== "line") {
+    } else if (makesPoint(old)) {
       const shapes = Array.from({ length: id }, (_, i) => i).filter((i) => !isPoint(start, steps, i));
       for (const i of shapes)
         for (const j of shapes)
@@ -194,9 +198,11 @@ export function slipIn(
   return [...behind(start, steps, answer)].some(byEye) ? "by-eye" : null;
 }
 
+const makesPoint = (step: Step): step is Extract<Step, { make: "free" | "on" | "cross" }> =>
+  step.make === "free" || step.make === "on" || step.make === "cross";
 /** Whether a number names a point, going by how it was made. */
 export function isPoint(start: Start, steps: readonly Step[], id: number): boolean {
   if (id < start.points.length) return true;
   const step = steps[id - givenCount(start)] as Step | undefined;
-  return step !== undefined && step.make !== "line" && step.make !== "circle";
+  return step !== undefined && makesPoint(step);
 }

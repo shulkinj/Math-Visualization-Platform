@@ -183,6 +183,11 @@ export const SKILLS = {
     needs: ["construct.halves"],
     standards: ["G-CO.12"],
   },
+  "construct.in-circle": {
+    name: "Construct regular shapes inside a circle",
+    needs: ["construct.halves"],
+    standards: ["G-CO.13"],
+  },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",
     needs: [],

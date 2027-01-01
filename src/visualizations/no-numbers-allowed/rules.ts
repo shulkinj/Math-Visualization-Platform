@@ -8,6 +8,12 @@ export interface LevelRules<T extends string> {
   built: readonly T[];
   /** What a classmate constructs, with one bad step. Each can go wrong in all four ways, so it never hints at which. */
   reviewed: readonly T[];
+  /** How many points a student has to point to, when it's more than one. */
+  corners?: Partial<Record<T, number>>;
+  /** Tools that do several steps at once, for students who've already done those steps themselves. */
+  tools?: readonly ("halve" | "split")[];
+  /** The points a classmate says are right, when it's more than the last one they made. `first` is the first number. */
+  claims?: (task: T, steps: readonly Step[], first: number) => number[];
   /** What's on the board besides points, and how many points there are. */
   starts: Readonly<Record<T, { count: number; shapes: Start["shapes"]; side?: Start["side"] }>>;
   goals: Readonly<Record<T, Goal>>;

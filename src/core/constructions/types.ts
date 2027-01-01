@@ -21,6 +21,10 @@ export type Step =
   /** Where two things cross. */
   | { make: "cross"; of: readonly [number, number]; which: Which }
   | { make: "line"; through: readonly [number, number] }
+  /** The line that cuts between two points in half, at a right angle. One step, for students who've built it. */
+  | { make: "halve"; between: readonly [number, number] }
+  /** The line that cuts an angle in half, from its corner and a point on each side. */
+  | { make: "split"; corner: number; sides: readonly [number, number] }
   /**
    * The compass, opened from one point to another, with its needle at a center. `arcs` are the parts drawn, when it
    * isn't the whole circle. They're only for the page: the checker uses the whole circle.

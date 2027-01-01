@@ -17,6 +17,7 @@ import { pick } from "../../core/math/random";
 import type { SkillId } from "../../core/practice";
 import { HALVES, type HalvesTask } from "./halves";
 import { onBoard, turned, type LevelRules } from "./rules";
+import { ROUND, type RoundTask } from "./round";
 import { SAME, type SameTask } from "./same";
 import { SQUARE, type SquareTask } from "./square";
 
@@ -25,11 +26,20 @@ import { SQUARE, type SquareTask } from "./square";
  * Problems hold only the task's name and where the given points are, so nothing about the answer is stored.
  */
 
-export type Task = SameTask | HalvesTask | SquareTask;
+export type Task = SameTask | HalvesTask | SquareTask | RoundTask;
 /** What a classmate constructs. Those with "by" are only ever a classmate's, with a segment to set the compass by. */
 export type ReviewedTask =
-  "join" | "triangle" | "middle-by" | "fair-by" | "half-angle" | "upright-by" | "copy-angle" | "parallel-by";
-export type BuiltTask = Exclude<Task, "middle-by" | "fair-by" | "upright-by" | "parallel-by">;
+  | "join"
+  | "triangle"
+  | "middle-by"
+  | "fair-by"
+  | "half-angle"
+  | "upright-by"
+  | "copy-angle"
+  | "parallel-by"
+  | "third"
+  | "square-by";
+export type BuiltTask = Exclude<Task, "middle-by" | "fair-by" | "upright-by" | "parallel-by" | "square-by">;
 interface Level {
   label: string;
   skill: SkillId;
@@ -45,6 +55,7 @@ export const LEVELS: readonly Level[] = [
   level("Same length", "construct.same-length", SAME),
   level("Cut in half", "construct.halves", HALVES),
   level("Square and parallel", "construct.square-parallel", SQUARE),
+  level("Inside a circle", "construct.in-circle", ROUND),
 ];
 const BY_TASK = new Map(LEVELS.flatMap((l) => (Object.keys(l.rules.starts) as Task[]).map((t) => [t, l] as const)));
 export const isTask = (x: unknown): x is Task => BY_TASK.has(x as Task);
@@ -52,6 +63,8 @@ export const isReviewed = (task: Task): task is ReviewedTask => rulesOf(task).re
 const rulesOf = (task: Task) => BY_TASK.get(task)!.rules;
 export const skillOf = (task: Task) => BY_TASK.get(task)!.skill;
 export const goalOf = (task: Task) => rulesOf(task).goals[task];
+export const cornersOf = (task: Task) => rulesOf(task).corners?.[task] ?? 1;
+export const toolsOf = (task: Task) => rulesOf(task).tools ?? [];
 export const isBuilt = (task: Task): task is BuiltTask => rulesOf(task).built.includes(task);
 
 export function startOf(task: Task, points: readonly XY[]): Start {
@@ -100,9 +113,15 @@ export function makePoints(rand: () => number, task: Task): XY[] | null {
 
 /* ---- a classmate's construction ---- */
 
-/** The point a classmate was after: the last one they made. */
-export const madeFor = (start: Start, steps: readonly Step[]): number =>
-  givenCount(start) + steps.findLastIndex((s) => s.make !== "line" && s.make !== "circle");
+/** What a classmate says is right: the last point they made, or several. */
+export function madeFor(task: Task, start: Start, steps: readonly Step[]): number[] {
+  const first = givenCount(start);
+  return (
+    rulesOf(task).claims?.(task, steps, first) ?? [
+      first + steps.findLastIndex((s) => s.make !== "line" && s.make !== "circle"),
+    ]
+  );
+}
 
 export interface Flaw {
   /** The bad step, from 0. */
@@ -115,12 +134,12 @@ export interface Flaw {
 export function flawOf(task: Task, points: readonly XY[], steps: readonly Step[]): Flaw | null {
   const start = startOf(task, points);
   if (!fits(start, steps)) return null;
-  const answer = madeFor(start, steps);
-  if (alwaysHolds(start, steps, [answer], goalOf(task), 1)) return null;
+  const answer = madeFor(task, start, steps);
+  if (alwaysHolds(start, steps, answer, goalOf(task), 1)) return null;
   const plan = rulesOf(task).plan?.[task];
   const kept = (step: Step) =>
     step.make !== "circle" || !plan || plan.some((width) => width.every((id) => step.width.includes(id)));
-  const found = repairs(start, steps, [answer], goalOf(task), 1, kept).filter((r) =>
+  const found = repairs(start, steps, answer, goalOf(task), 1, kept).filter((r) =>
     steps.with(r.at, r.step).every(kept),
   );
   const eyed = steps.flatMap((s, i) => ("at" in s ? [i] : []));
@@ -151,7 +170,8 @@ export function pickVersion(rand: () => number, task: Task, points: readonly XY[
   const byPlace = new Map<number, Step[][]>();
   const flaws = new Map<string, Flaw | null>();
   for (const steps of rulesOf(task).versions(task, points)) {
-    if (!readable(task, points, steps)) continue;
+    // A mistake is by eye exactly when a step is, so the other versions needn't be worked out.
+    if (steps.some((s) => "at" in s) !== (slip === "by-eye") || !readable(task, points, steps)) continue;
     // Drawing one last line changes nothing about what's wrong, so that's worked out once for both.
     const text = JSON.stringify(steps.at(-1)?.make === "line" ? steps.slice(0, -1) : steps);
     const known = flaws.get(text);

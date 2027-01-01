@@ -16,7 +16,19 @@ export function talk({ task, points, steps }: ReviewProblem) {
     const step = steps[id - first];
     return step?.make === "circle" ? `the circle around ${letter(step.center)}` : "";
   };
-  return { start, first, letter, pair, circle };
+  const circleAt = (id: number) => {
+    const step = steps[id - first] as Step | undefined;
+    return step?.make === "circle" ? step : null;
+  };
+  /** The circle's name for a step. When two are around the same point by then, it takes the width as well. */
+  const around = (id: number, before: number) => {
+    const me = circleAt(id)!;
+    const twin = steps
+      .slice(0, before)
+      .some((s, i) => s.make === "circle" && s.center === me.center && first + i !== id);
+    return `the circle around ${letter(me.center)}${twin ? ` that's as wide as ${pair(me.width).join("")}` : ""}`;
+  };
+  return { start, first, letter, pair, circle, circleAt, around };
 }
 
 export interface Explained {

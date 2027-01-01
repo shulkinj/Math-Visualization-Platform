@@ -28,6 +28,8 @@ interface Props {
   label: string;
   /** The student is pointing to a finished point, instead of using a tool. */
   onPick?: (id: number) => void;
+  /** What's been pointed to so far, when there are several to find. */
+  picked?: readonly number[];
   outline?: readonly number[];
   /** Anything else to draw, over the figure. */
   extra?: (lens: Lens) => ReactNode;
@@ -76,6 +78,7 @@ export function ConstructionBoard({
   reach,
   label,
   onPick,
+  picked = [],
   outline,
   extra,
 }: Props) {
@@ -105,6 +108,8 @@ export function ConstructionBoard({
     const thing = id === null || id === undefined ? null : figure[id];
     return thing?.kind === "point" ? thing.at : null;
   };
+  /** Two points make a line, one way or another. */
+  const joining = !onPick && (tool === "line" || tool === "halve");
   const inHand = !onPick && tool === "compass";
   /** The compass as it's set: its center, and the two ends of its width. */
   const set = (() => {
@@ -140,9 +145,21 @@ export function ConstructionBoard({
   const drawLine = (from: Spot, to: Spot) => {
     if (sameSpot(from, to)) return;
     const { made, also, idOf } = making();
-    also({ make: "line", through: [idOf(from), idOf(to)] });
+    const ends = [idOf(from), idOf(to)] as const;
+    also(tool === "halve" ? { make: "halve", between: ends } : { make: "line", through: ends });
     c.add(...made);
     c.setChosen(null);
+  };
+  /** A point on one side of the angle being cut in half, and then one on the other. */
+  const chooseSide = (spot: Spot, corner: number) => {
+    const { made, also, idOf } = making();
+    const id = idOf(spot);
+    if (id === corner) return c.setChosen(null);
+    if (id === c.side) return c.setSide(null);
+    if (c.side !== null) also({ make: "split", corner, sides: [c.side, id] });
+    if (made.length > 0) c.add(...made);
+    if (c.side !== null) c.setChosen(null);
+    else c.setSide(id);
   };
   /** Goes on with the one meant, asking first if there's more than one. */
   const settle = (found: Spot[], then: (spot: Spot) => void) => {
@@ -157,7 +174,8 @@ export function ConstructionBoard({
     setAsked(null);
     setOver(null);
     setLive(null);
-    if (!onPick && tool === "line" && c.chosen !== null) {
+    if (!onPick && tool === "split" && c.chosen !== null) return chooseSide(spot, c.chosen);
+    if (joining && c.chosen !== null) {
       const from = all.find((s) => s.kind === "point" && s.id === c.chosen);
       if (from && !sameSpot(from, spot)) return drawLine(from, spot);
       return c.setChosen(null);
@@ -215,11 +233,11 @@ export function ConstructionBoard({
   const between = (from: number, to: number) => to - from - Math.round(to - from);
   const planFor = (at: XY, kind: string): Plan | null => {
     const found = near(at, kind);
-    if (onPick || tool === "point") return null;
+    if (onPick || tool === "point" || tool === "split") return null;
     if (tool === "move") return found[0]?.kind === "point" ? { do: "move", id: found[0].id } : null;
     if (set) return distance(at, toPixels(lens, set.center)) <= 20 ? { do: "carry" } : { do: "swing" };
     if (opening) return { do: "open", from: [] };
-    return found.length > 0 ? { do: tool === "line" ? "line" : "open", from: found } : null;
+    return found.length > 0 ? { do: joining ? "line" : "open", from: found } : null;
   };
 
   const down = (e: PointerEvent) => {
@@ -359,9 +377,11 @@ export function ConstructionBoard({
     c.setChosen(c.count);
   };
 
+  const isChosen = (id: number) =>
+    onPick ? picked.includes(id) : inHand ? id === c.compass.center : id === c.chosen || id === c.side;
   const showing = asked ? null : over;
   const waiting = placeOf(c.chosen);
-  const lineFrom = tool === "line" && waiting && showing ? toPixels(lens, waiting) : null;
+  const lineFrom = joining && waiting && showing ? toPixels(lens, waiting) : null;
   const swinging = live?.do === "swing" && set ? live : null;
   const drawn: Arc | null = swinging && [swinging.low, swinging.high];
   // Every crossing the whole circle would make. They show as the pencil gets to them.
@@ -460,7 +480,10 @@ export function ConstructionBoard({
           )}
           {opening && live?.do !== "open" && <Needle at={toPixels(lens, needle)} />}
           {showing && <Around at={toPixels(lens, showing.at)} className="ruler-over" />}
-          {waiting && <Around at={toPixels(lens, waiting)} className="ruler-chosen" />}
+          {[c.chosen, c.side, ...picked].map((id) => {
+            const at = placeOf(id);
+            return at && <Around key={id} at={toPixels(lens, at)} className="ruler-chosen" />;
+          })}
           {asked?.spots.map((s, i) => (
             <Around key={i} at={toPixels(lens, s.at)} className={s === over ? "ruler-chosen" : "ruler-over"} />
           ))}
@@ -474,7 +497,7 @@ export function ConstructionBoard({
               type="button"
               className="ruler-spot"
               tabIndex={i === here ? 0 : -1}
-              aria-pressed={s.kind === "point" && s.id === (inHand ? c.compass.center : c.chosen)}
+              aria-pressed={s.kind === "point" && isChosen(s.id)}
               style={{ left: x, top: y }}
               onFocus={() => setFocus(i)}
               onKeyDown={(e) => key(e, s)}

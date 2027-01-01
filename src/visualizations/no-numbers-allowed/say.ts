@@ -1,8 +1,10 @@
 import { usedBy, type Step } from "../../core/constructions";
 import { flawIn, type ReviewProblem } from "./practice";
+import { explainRound, roundSays } from "./sayRound";
 import { explainSquare, squareSays } from "./saySquare";
 import { drawSays, eyedWhy, talk, wide, type Explained } from "./talk";
 import { SQUARE } from "./square";
+import { ROUND } from "./round";
 
 /*
  * A classmate's steps in words, and why the bad one is bad. The words say what was done, and never that it's wrong:
@@ -10,7 +12,13 @@ import { SQUARE } from "./square";
  */
 
 export const stepSays = (problem: ReviewProblem): string[] =>
-  isSquare(problem) ? squareSays(problem) : isHalving(problem) ? halvesSays(problem) : sameSays(problem);
+  isRound(problem)
+    ? roundSays(problem)
+    : isSquare(problem)
+      ? squareSays(problem)
+      : isHalving(problem)
+        ? halvesSays(problem)
+        : sameSays(problem);
 
 function sameSays(problem: ReviewProblem): string[] {
   const { task, steps } = problem;
@@ -36,7 +44,7 @@ function sameSays(problem: ReviewProblem): string[] {
         return triangle
           ? `Mark ${me} on ${circle(step.of)}, where ${otherSide(problem, me)} looks as long as ${otherSide(problem, "") === "B" ? "EF" : "CD"}.`
           : `Mark ${me} on the line, where ${i === 0 ? `E${me} looks as long as ${missing(problem, i).width.join("")}` : "the second length looks like it ends"}.`;
-      case "free":
+      default:
         return "";
     }
   });
@@ -47,8 +55,15 @@ const otherSide = ({ steps }: ReviewProblem, me: string) =>
 
 /** Why the bad step is bad, and what would fix it. */
 export const explain = (problem: ReviewProblem): Explained =>
-  isSquare(problem) ? explainSquare(problem) : isHalving(problem) ? explainHalves(problem) : explainSame(problem);
+  isRound(problem)
+    ? explainRound(problem)
+    : isSquare(problem)
+      ? explainSquare(problem)
+      : isHalving(problem)
+        ? explainHalves(problem)
+        : explainSame(problem);
 
+const isRound = ({ task }: ReviewProblem) => ROUND.reviewed.some((t) => t === task);
 const isSquare = ({ task }: ReviewProblem) => SQUARE.reviewed.some((t) => t === task);
 
 function explainSame(problem: ReviewProblem): Explained {
@@ -167,7 +182,7 @@ function halvesSays(problem: ReviewProblem): string[] {
         return task === "fair-by"
           ? `Mark ${me} on line EF, where it looks as far from A as from B.`
           : `Mark ${me} on AB, where it looks like the middle.`;
-      case "free":
+      default:
         return "";
     }
   });

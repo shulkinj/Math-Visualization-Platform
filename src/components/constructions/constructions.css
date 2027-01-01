@@ -15,7 +15,7 @@
   /* A finger can still scroll the page, except with the tools that drag. */
   touch-action: pan-y;
 }
-.ruler-board:is(.move, .line, .compass) {
+.ruler-board:is(.move, .line, .halve, .compass) {
   touch-action: none;
 }
 .ruler-board.move {
@@ -305,6 +305,26 @@
   flex-direction: column;
   gap: 1px;
   padding: 5px 2px;
+}
+/* Too many for one row with the names beside the icons, so they go under. In a narrow place it's two rows of three. */
+.ruler-tools.many {
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+.ruler-tools.many button {
+  flex: 1 1 calc((345px - 100%) * 999);
+  flex-direction: column;
+  gap: 2px;
+  max-width: 32%;
+  padding: 5px 2px;
+  font-size: 0.85em;
+  line-height: 1.15;
+  white-space: normal;
+}
+.stage.tall .ruler-tools.many button {
+  flex: 1 1 calc((345px - 100%) * 999);
+  font-size: 0.78em;
 }
 .ruler-steps {
   margin: 0;

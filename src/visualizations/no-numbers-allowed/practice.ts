@@ -19,6 +19,7 @@ import { checkSpotted, parseSpotted, puzzleModeOf, puzzleModes, SPOT_MISTAKES, t
 import { ALL_FLAWS, FLAW_NAMES, LIKE } from "./flaws";
 import {
   almostRight,
+  cornersOf,
   flawOf,
   goalOf,
   isBuilt,
@@ -31,6 +32,7 @@ import {
   pointsFit,
   skillOf,
   startOf,
+  toolsOf,
   type BuiltTask,
   type Flaw,
   type ReviewedTask,
@@ -70,25 +72,35 @@ type Marked = Omit<Checked, "skills">;
 
 function checkBuilt({ task, points: given }: BuildProblem, { points, steps, answer }: Built): Marked {
   // Given points can be dragged, so the same number of them can be anywhere.
-  if (points.length !== given.length || answer.length !== 1) return { correct: false };
+  if (points.length !== given.length || answer.length !== cornersOf(task)) return { correct: false };
+  // Tools that do several steps at once are only for the levels that have them.
+  const tools = toolsOf(task);
+  if (steps.some((s) => (s.make === "halve" || s.make === "split") && !tools.includes(s.make)))
+    return { correct: false };
   const start = startOf(task, points);
   if (!fits(start, steps, answer)) return { correct: false };
   const figure = draw(start, steps);
-  if (figure[answer[0]]?.kind !== "point") return { correct: false };
-  const detail = saysWhat(start, steps, answer[0]);
+  if (answer.some((id) => figure[id]?.kind !== "point")) return { correct: false };
+  const detail = answer.length > 1 ? saysWhich(start, steps, answer) : saysWhat(start, steps, answer[0]);
   const goal = goalOf(task);
   if (alwaysHolds(start, steps, answer, goal, 1)) return { correct: true, detail };
   const almost = almostRight(task, start, steps, answer);
   if (almost) return { correct: false, detail, mistake: almost };
-  return { correct: false, detail, mistake: slipIn(start, steps, answer, goal, 1) ?? "not-that-point" };
+  return {
+    correct: false,
+    detail,
+    mistake: slipIn(start, steps, answer, goal, 1) ?? (answer.length > 1 ? "not-those-corners" : "not-that-point"),
+  };
 }
 
+const countOf = (steps: readonly Step[]) => `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
+const saysWhich = (start: Start, steps: readonly Step[], answer: readonly number[]) =>
+  `Pointed to ${answer.map((id) => letterOf(start, steps, id)).join(", ")} (${countOf(steps)})`;
 /** What was pointed to, for a teacher. */
 function saysWhat(start: Start, steps: readonly Step[], id: number): string {
   const step = steps[id - givenCount(start)] as Step | undefined;
   if (!step) return `Pointed to ${letterOf(start, steps, id)}, which was already there`;
-  const count = `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
-  return `Pointed to ${namesFor(start, steps).step(step, id).replace("Point ", "")} (${count})`;
+  return `Pointed to ${namesFor(start, steps).step(step, id).replace("Point ", "")} (${countOf(steps)})`;
 }
 
 export default definePractice<RulerProblem, RulerResponse>({
@@ -135,6 +147,24 @@ export default definePractice<RulerProblem, RulerResponse>({
     "across-not-on-line": {
       teacher: "Found a place straight across from C, but not the one on the line",
       student: "The line from C to that point does make a right angle. But the point has to be on the line itself.",
+    },
+    "one-step-corners": {
+      teacher: "Used the hexagon's next corners for the triangle",
+      student:
+        "Those corners are only one compass step from B, like a hexagon's. How many steps apart are a triangle's corners?",
+    },
+    "not-square": {
+      teacher: "Made a four-sided shape with right angles, but sides that don't match",
+      student:
+        "Those corners make a rectangle, but its sides don't all match. What's exactly halfway between B and the corner across from it?",
+    },
+    "quarter-not-eighth": {
+      teacher: "Found a square's next corner, not an octagon's",
+      student: "That's the next corner of a square. An octagon has one more corner exactly halfway there.",
+    },
+    "not-those-corners": {
+      teacher: "Pointed to corners that aren't the ones asked for",
+      student: "Those aren't the corners asked for. Every side has to be the same length, all the way around.",
     },
     "not-that-point": {
       teacher: "Pointed to a point that isn't the one asked for",
@@ -224,6 +254,10 @@ const QUICK: Record<BuiltTask, number> = {
   drop: 6,
   "copy-angle": 9,
   parallel: 6,
+  hexagon: 10,
+  third: 7,
+  square: 8,
+  eighth: 8,
 };
 
 const ABOUT: Record<Task, string> = {
@@ -245,6 +279,11 @@ const ABOUT: Record<Task, string> = {
   parallel: "a parallel line through a point",
   "upright-by": "a right angle at a point on a line",
   "parallel-by": "a parallel line through a point",
+  hexagon: "a hexagon inside a circle",
+  third: "an equal-sided triangle inside a circle",
+  square: "a square inside a circle",
+  eighth: "the next corner of an octagon inside a circle",
+  "square-by": "a square inside a circle",
 };
 
 /* ---- share links ---- */

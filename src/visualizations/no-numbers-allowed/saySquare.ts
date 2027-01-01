@@ -1,4 +1,3 @@
-import type { Step } from "../../core/constructions";
 import { flawIn, type ReviewProblem } from "./practice";
 import { drawSays, eyedWhy, talk, wide, type Explained } from "./talk";
 
@@ -6,19 +5,7 @@ import { drawSays, eyedWhy, talk, wide, type Explained } from "./talk";
 
 function squaring(problem: ReviewProblem) {
   const { task, steps } = problem;
-  const { first, letter, pair } = talk(problem);
-  const circleAt = (id: number) => {
-    const step = steps[id - first] as Step | undefined;
-    return step?.make === "circle" ? step : null;
-  };
-  /** The circle's name for a step. When two are around the same point by then, it takes the width as well. */
-  const around = (id: number, before: number) => {
-    const me = circleAt(id)!;
-    const twin = steps
-      .slice(0, before)
-      .some((s, i) => s.make === "circle" && s.center === me.center && first + i !== id);
-    return `the circle around ${letter(me.center)}${twin ? ` that's as wide as ${pair(me.width).join("")}` : ""}`;
-  };
+  const { first, letter, circleAt, around } = talk(problem);
   /** The given line that points get marked on, by its number. */
   const given = (id: number) => (task !== "copy-angle" ? "line AB" : id === first - 1 ? "side DE" : "side AC");
   /** The letter of the first point marked on a given line. */
@@ -63,7 +50,7 @@ export function squareSays(problem: ReviewProblem): string[] {
           ? `Mark ${me} on ${at}, where the new angle looks as big as the angle at A.`
           : `Mark ${me} on ${at}, where ${at === "side AC" ? "A" : "D"}${me} looks as long as AB.`;
       }
-      case "free":
+      default:
         return "";
     }
   });
