@@ -1,196 +1,147 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import { FxStage, play, SoundButton } from "../../components/fx";
-import { MultiStage3D, type StageViewport } from "../../components/stage3d";
+import { useEffect, useState } from "react";
+import { FxStage, SoundButton } from "../../components/fx";
 import type { HostScreenProps } from "../../multiplayer/game";
-import { PodMixer } from "./audio";
-import { Moves, Results } from "./Moves";
-import { Seats, usePodViewport } from "./PodStage";
-import { lookOf } from "./scene";
-import { type CueData, dramaOf, newsOf } from "./reveal";
+import { play } from "./run";
 import type { Choice } from "./rules";
-import type { HostView, PodNow } from "./views";
+import { Stage, useRun } from "./Stage";
+import type { HostView } from "./views";
 import "./styles.css";
 
-type PodView = HostView["pods"][number];
 type Props = HostScreenProps<HostView>;
-const numberOf = (viewport: string) => Number(viewport.slice(3));
+type Send = (c: Choice) => void;
 
-/** Hooks can't run in a loop, so there's always room for four. */
-function useViewports(pods: readonly PodView[], focus: number | null): StageViewport[] {
-  const [a, b, c, d] = [0, 1, 2, 3].map((i) => pods[i] ?? pods[0]);
-  // Names would cover a small board in the strip, and the words around each panel need some room.
-  const look = (p: PodView) => ({ names: focus === null || p.info.id === focus, margin: 0.2 });
-  const all = [
-    usePodViewport(a.info, a.now, a.last, look(a)),
-    usePodViewport(b.info, b.now, b.last, look(b)),
-    usePodViewport(c.info, c.now, c.last, look(c)),
-    usePodViewport(d.info, d.now, d.last, look(d)),
-  ];
-  return all.slice(0, pods.length);
-}
-
-export default function HostScreen(props: Props) {
-  const { view: v, choose } = props;
-  const send = (c: Choice) => choose?.(c);
+export default function HostScreen({ view: v, choose }: Props) {
+  const send: Send = (c) => choose?.(c);
   return (
     <FxStage calm={v.calm} className="bp">
       <div className="bp-top">
         <strong>
-          Round {v.level} of {v.levels}
-          {v.finals && ": Finals"}
+          Board {v.round} of {v.rounds}
         </strong>
         <span className="spacer" />
         {v.phase === "play" && <button onClick={() => send({ do: "endRound" })}>End round now</button>}
+        {v.phase === "show" && (
+          <>
+            <button aria-pressed={!!v.outcome?.answer} onClick={() => send({ do: "answer", on: !v.outcome?.answer })}>
+              {v.outcome?.answer ? "Hide the answer" : "Show an answer"}
+            </button>
+            <button className="primary" onClick={() => send({ do: "next" })}>
+              {v.round < v.rounds ? "Next board" : "Finish"}
+            </button>
+          </>
+        )}
         <button aria-pressed={v.calm} onClick={() => send({ do: "calm", on: !v.calm })}>
           Calm
         </button>
         <SoundButton />
       </div>
-      {v.crowns && (
-        <div className="bp-break" role="status">
-          {v.crowns.finals.length > 0 && <h2>👑 Finals Champion: {v.crowns.finals.join(" and ")}</h2>}
-          {v.crowns.season.length > 0 && <h2>👑 Season leader: {v.crowns.season.join(" and ")}</h2>}
-        </div>
+      {v.phase === "show" ? (
+        <Show key={v.round} v={v} />
+      ) : v.phase === "over" ? (
+        <Top v={v} title="Final scores" />
+      ) : (
+        <Now v={v} />
       )}
-      <div className="bp-main">
-        <div className="bp-show">
-          {v.crowns && v.results && <Results results={v.results} />}
-          {v.phase === "break" && <Moves key={`moves${v.level}`} v={v} send={send} />}
-          {v.pods.length > 0 && !v.crowns && <Pods key={`pods${v.level}`} {...props} send={send} />}
-        </div>
-        <Leaderboard v={v} />
-      </div>
     </FxStage>
   );
 }
 
-function Pods({ view: v, clock, send }: Props & { send: (c: Choice) => void }) {
-  // The Finals open on the championship. Esc shows everyone.
-  const final = v.pods.find((p) => p.info.championship)?.info.id ?? null;
-  const [focus, setFocus] = useState<number | null>(v.pods.length > 1 ? final : null);
-  const [over, setOver] = useState<number | null>(null);
-  const mixer = useRef(new PodMixer());
-  const ids = v.pods.map((p) => p.info.id);
-  const chosen = focus !== null && ids.includes(focus) ? focus : null;
-  const viewports = useViewports(v.pods, chosen);
-  const [, tick] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const timer = setInterval(tick, 500);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    const press = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest?.("input, select, textarea")) return;
-      if (e.key === "Escape") setFocus(null);
-      else if (/^[1-4]$/.test(e.key)) setFocus(Number(e.key));
-    };
-    addEventListener("keydown", press);
-    return () => removeEventListener("keydown", press);
-  }, []);
-
-  const panel = ({ info, now, last }: PodView) => {
-    const left = now.endsAt === null || !clock ? null : Math.max(0, Math.ceil((now.endsAt - clock()) / 1000));
-    const choosing = now.seats.filter((s) => s.choosing);
-    const drama = last && dramaOf(last);
-    return (
-      <div
-        className={`bp-panel ${info.championship ? "bp-final" : ""}`}
-        onPointerEnter={() => setOver(info.id)}
-        onPointerLeave={() => setOver(null)}
-      >
-        {drama && <div key={last.turn} className={`bp-flash bp-${drama}`} />}
-        <div className="bp-chip">
-          <button onClick={() => setFocus(chosen === info.id ? null : info.id)}>
-            {info.championship ? "🏆 Championship" : info.name}
-          </button>
-          {v.phase === "play" && (
-            <span>
-              {!now.over && <Ring now={now} />}
-              {now.over
-                ? "Done"
-                : `Turn ${now.turn}/${info.cap} · ${choosing.filter((s) => s.ready).length}/${choosing.length} ready`}
-              {left !== null && ` · ${left}s`}
-            </span>
-          )}
-          {v.phase === "play" && !now.over && (
-            <>
-              <button onClick={() => send({ do: now.paused ? "resume" : "pause", pod: info.id })}>
-                {now.paused ? "Resume" : "Pause"}
-              </button>
-              <button onClick={() => send({ do: "resolve", pod: info.id })}>Resolve now</button>
-            </>
-          )}
-        </div>
-        <div className="bp-foot">
-          <Seats pod={info} now={now} />
-          {last && (
-            <span className="bp-news">
-              {newsOf(last, (i) => info.seats[i].name)
-                .slice(0, 2)
-                .join(" · ")}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  };
+/** While teams meet and plan: the board they all have, and how each is doing. Never how they're doing it. */
+function Now({ v }: { v: HostView }) {
+  const board = useRun("board", v.board, null);
+  const solo = v.mode === "clockwork";
+  const status = (t: HostView["teams"][number]) =>
+    t.running ? "Rolling…" : t.waiting ? "About to run" : t.turns !== null ? `Home in ${t.turns}` : t.bumps ? `${t.bumps} ${t.bumps === 1 ? "bump" : "bumps"} so far` : "Planning"; // prettier-ignore
   return (
-    <div className="bp-stage">
-      <MultiStage3D
-        viewports={viewports.map((p, i) => ({ ...p, overlay: panel(v.pods[i]) }))}
-        layout={chosen === null ? "grid" : { focus: `pod${chosen}` }}
-        calm={v.calm}
-        label="Every pod's board"
-        onPress={(id) => setFocus(numberOf(id))}
-        onCue={(id, name, cue) => {
-          const h = mixer.current.hear(name, numberOf(id), chosen ?? over, ids, performance.now());
-          if (h) play(h.sound, (cue.data as CueData | undefined)?.wave ?? 0, h);
-        }}
-      />
+    <div className="bp-main">
+      <Stage viewports={[board]} calm={v.calm} label="The board everyone has" />
+      <div className="bp-side bp-wide">
+        <h2>
+          {v.phase === "meet"
+            ? "Find your team"
+            : solo
+              ? "Get home past the gray blocks"
+              : "Get every block home together"}
+        </h2>
+        <ul className={`bp-cards ${v.teams.length > 12 ? "bp-many" : ""}`}>
+          {v.teams.map((t) => (
+            <li key={t.id} className={t.done ? "done" : ""}>
+              <strong>{t.name}</strong> {v.phase === "play" && <span>{status(t)}</span>}
+              {!solo && <small>{t.members.join(", ")}</small>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
-/** One arc for each player with a move to make, solid once they've planned one. */
-function Ring({ now }: { now: PodNow }) {
-  const seats = now.seats.flatMap((s, slot) => (s.choosing ? [{ slot, ready: s.ready }] : []));
-  const part = 100 / Math.max(1, seats.length);
+/** The best runs side by side, or an answer. */
+function Show({ v }: { v: HostView }) {
+  const [take, setTake] = useState(0);
+  const [focus, setFocus] = useState<string | null>(null);
+  const answer = v.outcome?.answer ? play(v.board, v.outcome.answer) : null;
+  const [a, b, c, d] = v.replays;
+  // Hooks can't run in a loop, so there's always room for four.
+  const all = [
+    useRun("run0", v.board, a?.run ?? null, take, 0.12),
+    useRun("run1", v.board, b?.run ?? null, take, 0.12),
+    useRun("run2", v.board, c?.run ?? null, take, 0.12),
+    useRun("run3", v.board, d?.run ?? null, take, 0.12),
+  ];
+  const solved = useRun("answer", v.board, answer, take);
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocus(null);
+      else if (/^[1-4]$/.test(e.key)) setFocus(`run${Number(e.key) - 1}`);
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
+  const best = v.outcome?.best;
+  const label = (words: string) => <div className="bp-label">{words}</div>;
+  const viewports = answer
+    ? [{ ...solved, overlay: label(`An answer: home in ${best}`) }]
+    : v.replays.length
+      ? v.replays.map((r, i) => ({
+          ...all[i],
+          overlay: label(`${r.name}: home in ${r.run.turns} · ${r.points} points`),
+        }))
+      : [all[0]];
+  const shown = viewports.some((x) => x.id === focus) ? focus : null;
+  const home = v.teams.filter((t) => t.turns !== null).length;
   return (
-    <svg className="bp-ring" viewBox="-10 -10 20 20" aria-hidden="true">
-      {seats.map(({ slot, ready }, i) => (
-        <circle
-          key={slot}
-          r={7}
-          fill="none"
-          pathLength={100}
-          stroke={lookOf(slot).edge}
-          strokeWidth={ready ? 5 : 1.5}
-          strokeDasharray={`${part - 5} ${105 - part}`}
-          strokeDashoffset={-i * part}
-        />
-      ))}
-    </svg>
+    <div className="bp-main">
+      <Stage
+        viewports={viewports}
+        calm={v.calm}
+        label={answer ? "An answer" : "The best runs"}
+        focus={shown}
+        loud={shown ?? undefined}
+        onPress={(id) => viewports.length > 1 && setFocus(shown === id ? null : id)}
+      />
+      <div className="bp-side">
+        <p>
+          {home} of {v.teams.length} got {v.mode === "convoy" ? "every block " : ""}home. The fewest turns is {best}.
+        </p>
+        {(answer || v.replays.length > 0) && <button onClick={() => setTake(take + 1)}>Play again</button>}
+        <Top v={v} title="Points" />
+      </div>
+    </div>
   );
 }
 
-function Leaderboard({ v }: { v: HostView }) {
-  const moving = v.phase === "break";
-  const nameOf = (id: number | null) => v.pods.find((p) => p.info.id === id)?.info.name ?? "Watching";
+function Top({ v, title }: { v: HostView; title: string }) {
   return (
-    <aside className="bp-side">
-      <ol className="bp-seats">
-        {v.board.map((r) => (
-          <li key={r.id}>
-            {r.rank}. {r.name} <strong>{r.total}</strong>{" "}
-            {r.gained !== 0 && <span>{r.gained > 0 ? `▲${r.gained}` : `▼${-r.gained}`}</span>}{" "}
-            <span className="hint">
-              {nameOf(r.pod)}
-              {moving && r.moved === "up" && " ↑"}
-              {moving && r.moved === "down" && " ↓"}
-            </span>
+    <div className="bp-words">
+      <h2>{title}</h2>
+      <ol>
+        {v.top.map((t, i) => (
+          <li key={i} value={t.rank}>
+            {t.name} <strong>{t.total}</strong>
           </li>
         ))}
       </ol>
-    </aside>
+    </div>
   );
 }

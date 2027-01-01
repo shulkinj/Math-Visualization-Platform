@@ -13,7 +13,7 @@ export const Home = () => (
   </p>
 );
 
-/** One person's game against bots, from start to finish. */
+/** One person's game, alone or against bots, from start to finish. */
 export function Playing({
   solo,
   title,
@@ -90,25 +90,30 @@ function Screen({ solo }: { solo: SoloGame }) {
 function Result({ solo, again, leave }: { solo: SoloGame; again: () => void; leave: () => void }) {
   const { standings, me } = solo;
   const mine = standings.find((s) => s.id === me)!;
+  const alone = standings.length === 1;
   const top = standings[0].score;
   const tied = standings.filter((s) => s.score === top).length > 1;
   return (
     <div className="center-message mp-touch">
-      <h1>{mine.score < top ? `You scored ${mine.score}.` : tied ? "You tied for first!" : "You won!"}</h1>
-      <Podium top={standings.slice(0, 3).map((s) => (s.id === me ? { ...s, name: `${s.name} (you)` } : s))} />
-      <table className="mp-table mp-solo">
-        <tbody>
-          {standings.map((s) => (
-            <tr key={s.id}>
-              <td>
-                {s.name}
-                {s.id === me && " (you)"}
-              </td>
-              <td>{s.score}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h1>{alone || mine.score < top ? `You scored ${mine.score}.` : tied ? "You tied for first!" : "You won!"}</h1>
+      {!alone && (
+        <>
+          <Podium top={standings.slice(0, 3).map((s) => (s.id === me ? { ...s, name: `${s.name} (you)` } : s))} />
+          <table className="mp-table mp-solo">
+            <tbody>
+              {standings.map((s) => (
+                <tr key={s.id}>
+                  <td>
+                    {s.name}
+                    {s.id === me && " (you)"}
+                  </td>
+                  <td>{s.score}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
       <div className="row mp-actions">
         <button className="primary mp-big" onClick={again}>
           Play again

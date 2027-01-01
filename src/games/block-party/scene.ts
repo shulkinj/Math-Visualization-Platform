@@ -1,29 +1,32 @@
-/** A pod's board as a 3D scene: plain data, worked out from what a screen was sent. */
+/** The board as a 3D scene, and its moves as animation. All plain data, worked out from what a screen was sent. */
 import { FLOORS, TILE } from "../../components/stage3d/look";
-import { type Box, cellToWorld, type Entity, type Mark, rollBox, type Scene, solidFrom, standingBox, type TileKind, type TilesEntity } from "../../core/engine3d"; // prettier-ignore
+import { type Box, bump, cellToWorld, cue, delay, dock, type Entity, hingeToward, type Mark, parallel, rollAndSettle, rollBox, type Scene, solidFrom, standingBox, type TileKind, type Timeline, timeline } from "../../core/engine3d"; // prettier-ignore
 import { C, MANIM } from "../../theme/colors";
-import { type Block, type BoardMap, floorOf, follow, type Move, roll, sameCell, standing } from "./board";
-import type { Trace } from "./pod";
+import { type Block, type Board, DIRECTION, floorOf, roll, sameCell } from "./board";
+import { LEAD_MS, TAIL_MS, TURN_MS } from "./rules";
+import { type Mover, moversOf, type Run } from "./run";
 
 /**
- * One for each seat: a color and a picture, so nobody has to tell colors apart. Each picture looks the same after a
+ * One for each block: a color and a picture, so nobody has to tell colors apart. Each picture looks the same after a
  * quarter turn, so a block's face never jumps between one turn and the next.
  */
-export const LOOKS: readonly { name: string; color: string; edge: string; mark: Mark }[] = [
-  { name: "Blue", color: "#2F6FB5", edge: MANIM.BLUE_B, mark: "circle" },
-  { name: "Red", color: "#B53A55", edge: MANIM.RED_B, mark: "square" },
-  { name: "Green", color: "#33804A", edge: MANIM.GREEN_B, mark: "plus" },
-  { name: "Purple", color: "#7D52B8", edge: MANIM.PURPLE_B, mark: "diamond" },
+const LOOKS: readonly { name: string; color: string; edge: string; mark: Mark; sign: string }[] = [
+  { name: "Blue", color: "#2F6FB5", edge: MANIM.BLUE_B, mark: "circle", sign: "●" },
+  { name: "Red", color: "#B53A55", edge: MANIM.RED_B, mark: "square", sign: "■" },
+  { name: "Green", color: "#33804A", edge: MANIM.GREEN_B, mark: "plus", sign: "✚" },
+  { name: "Purple", color: "#7D52B8", edge: MANIM.PURPLE_B, mark: "diamond", sign: "◆" },
 ];
-const DRONE = { name: "Drone", color: "#565B73", edge: "#A6ACC6", mark: "hatch" as Mark };
-export const lookOf = (slot: number, drone = false) => (drone ? DRONE : LOOKS[slot % LOOKS.length]);
+const GRAY = { color: "#565B73", edge: "#A6ACC6", mark: "hatch" as Mark, sign: "▨" };
 
-export const blockId = (slot: number) => `block${slot}`;
-export const goalId = (slot: number) => `goal${slot}`;
-export const arrowId = (slot: number) => `arrow${slot}`;
-export const scoreId = (slot: number) => `score${slot}`;
+/** `mover` counts the students' blocks first, then the gray ones. */
+export function lookOf(board: Board, mover: number) {
+  const n = board.blocks.length;
+  if (mover < n) return LOOKS[mover];
+  return { ...GRAY, name: board.loops.length > 1 ? `Gray ${mover - n + 1}` : "Gray" };
+}
 
-const IDENTITY = [0, 0, 0, 1] as const;
+const blockId = (i: number) => `block${i}`;
+const goalId = (i: number) => `goal${i}`;
 
 /** The engine's box for a block. */
 export function boxOf({ x, y, orient }: Block): Box {
@@ -31,142 +34,133 @@ export function boxOf({ x, y, orient }: Block): Box {
   return orient === "lieX" ? rollBox(standingBox({ x: x - 1, y }), "east") : rollBox(standingBox({ x, y: y - 1 }), "north"); // prettier-ignore
 }
 
-export interface SceneSeat {
-  name: string;
-  drone: boolean;
-  at: Block | null;
-}
 export interface SceneInput {
-  map: BoardMap;
-  seats: readonly SceneSeat[];
-  /** The turn that led here, so what fell or docked is there to be animated. */
-  last?: Trace | null;
-  /** The seat this screen belongs to. Its goal stands out, and the others' fade back. */
-  mine?: number | null;
-  /** The moves planned for `mine`, drawn as a line of ghosts. */
-  plan?: readonly Move[];
-  /** Small panels leave out the names. */
-  names?: boolean;
+  board: Board;
+  routes: readonly string[];
+  /** Show everything as it is after this many turns. */
+  turn: number;
+  /** The block being planned. It stands out, and so does the rest of its route. */
+  chosen?: number | null;
+  /** These ran into something. */
+  bumped?: readonly number[];
 }
 
-export function podScene({ map, seats, last, mine = null, plan = [], names = true }: SceneInput): Scene {
-  const goalAt = (c: { x: number; y: number }) =>
-    map.slots.findIndex((s, i) => !seats[i]?.drone && sameCell(s.goal, c));
-  const kinds: Record<string, TileKind> = { plain: FLOORS.plain, fragile: FLOORS.fragile };
-  map.slots.forEach((_, i) => {
-    const { edge, mark, name } = lookOf(i);
-    const faint = mine !== null && mine !== i;
-    kinds[`goal${i}`] = { ...TILE, edge, edgeStrength: faint ? 0.4 : 1, mark, markColor: edge, label: `${name} goal`, ...(faint && { markColor: "#7C86AE" }) }; // prettier-ignore
+export function boardScene({ board, routes, turn, chosen = null, bumped = [] }: SceneInput): Scene {
+  const kinds: Record<string, TileKind> = { plain: FLOORS.plain };
+  board.blocks.forEach((_, i) => {
+    const { edge, mark, name } = LOOKS[i];
+    kinds[`goal${i}`] = { ...TILE, edge, mark, markColor: edge, label: `${name} goal` };
   });
-  const floor: TilesEntity = {
-    id: "floor",
-    kind: "tiles",
-    kinds,
-    tiles: floorOf(map).map(({ x, y, fragile }) => {
-      const goal = goalAt({ x, y });
-      return { x, y, kind: goal >= 0 ? `goal${goal}` : fragile ? "fragile" : "plain" };
-    }),
+  const scene: Entity[] = [
+    {
+      id: "floor",
+      kind: "tiles",
+      kinds,
+      tiles: floorOf(board).map((c) => {
+        const goal = board.blocks.findIndex((b) => sameCell(b.goal, c));
+        return { ...c, kind: goal < 0 ? "plain" : `goal${goal}` };
+      }),
+    },
+  ];
+  const movers = moversOf(board, routes);
+  const center = (b: Block, height: number): [number, number, number] => {
+    const [x, , z] = boxOf(b).center;
+    return [x, height, z];
   };
 
-  const scene: Entity[] = [floor];
-  seats.forEach((seat, slot) => {
-    const look = lookOf(slot, seat.drone);
-    const me = slot === mine;
-    const step = last?.steps.find((s) => s.slot === slot);
-    if (!seat.drone) {
-      const faint = mine !== null && !me;
-      scene.push({
-        id: goalId(slot),
-        kind: "beacon",
-        radius: 0.42,
-        height: me ? 2.6 : faint ? 0.05 : 0.8,
-        transform: { position: cellToWorld(map.slots[slot].goal) },
-        material: { color: look.edge, emissive: me ? 0.7 : faint ? 0.3 : 0.45 },
-      });
-    }
-    // Off the board now, but it may be seen falling or docking on the way out.
-    const place = seat.at ?? step?.to ?? null;
-    if (place) {
-      const box = boxOf(place);
-      const { color, edge, mark } = look;
-      scene.push(
-        solidFrom(blockId(slot), box, {
-          color,
-          edge: me ? C.WHITE : edge,
-          edgeStrength: me ? 1.3 : 0.9,
-          mark,
-          ...(!seat.at && { opacity: 0 }),
-        }),
-      );
-      if (names && !seat.drone)
-        scene.push({
-          id: `name${slot}`,
-          kind: "label",
-          text: me ? "You" : seat.name,
-          size: me ? 17 : 13,
-          attachTo: blockId(slot),
-          transform: { position: [0, 2.1, 0] },
-          material: { color: me ? C.YELLOW : C.WHITE },
-        });
-    }
-    if (step?.from && step.roll) {
-      const from = boxOf(step.from).center;
-      const to = boxOf(roll(step.from, step.roll)).center;
-      scene.push({
-        id: arrowId(slot),
-        kind: "path",
-        points: [
-          [from[0], 0.08, from[2]],
-          [to[0], 0.08, to[2]],
-        ],
-        arrow: true,
-        width: 0.24,
-        material: { color: look.edge, emissive: 0.8, opacity: 0 },
-      });
-    }
-    if (step?.points)
-      scene.push({
-        id: scoreId(slot),
-        kind: "label",
-        text: `+${step.points}`,
-        size: 26,
-        transform: { position: cellToWorld(map.slots[slot].goal, 1) },
-        material: { color: C.YELLOW, opacity: 0 },
-      });
+  // Where the gray blocks go, round and round.
+  board.loops.forEach(({ route }, i) => {
+    const m = movers[board.blocks.length + i];
+    scene.push({
+      id: `loop${i}`,
+      kind: "path",
+      points: Array.from({ length: route.length + 1 }, (_, t) => center(m.at(t)!, 0.1 + 0.02 * i)),
+      width: 0.16,
+      material: { color: GRAY.edge, emissive: 0.7, opacity: 0.85 },
+    });
   });
 
-  if (mine !== null && plan.length) scene.push(...planned(map, mine, seats[mine].at, plan));
+  movers.forEach((m, i) => {
+    const look = lookOf(board, i);
+    const student = i < board.blocks.length;
+    const at = m.at(turn);
+    if (student)
+      scene.push({
+        id: goalId(i),
+        kind: "beacon",
+        radius: 0.42,
+        height: i === chosen ? 2.4 : 0.5,
+        transform: { position: cellToWorld(board.blocks[i].goal) },
+        material: { color: look.edge, emissive: i === chosen ? 0.7 : 0.4 },
+      });
+    // One that has just got home is still there to be animated.
+    const place = at ?? (student ? { ...board.blocks[i].goal, orient: "stand" as const } : null);
+    if (!place) return;
+    const wrong = bumped.includes(i);
+    scene.push(
+      solidFrom(blockId(i), boxOf(place), {
+        color: look.color,
+        edge: wrong ? C.YELLOW : i === chosen ? C.WHITE : look.edge,
+        edgeStrength: wrong || i === chosen ? 1.4 : 0.9,
+        mark: look.mark,
+        ...(!at && { opacity: 0 }),
+      }),
+    );
+  });
+
+  if (chosen !== null && routes[chosen]?.length > turn) {
+    const m = movers[chosen];
+    const points = Array.from({ length: routes[chosen].length - turn + 1 }, (_, i) => center(m.at(turn + i)!, 0.12));
+    const moving = points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[2] !== points[i - 1][2]);
+    if (moving.length > 1)
+      scene.push({ id: "ahead", kind: "path", points: moving, arrow: true, width: 0.16, material: { color: LOOKS[chosen].edge, emissive: 0.8, opacity: 0.8 } }); // prettier-ignore
+  }
   return scene;
 }
 
-/**
- * The next stop as a ghost of the block, and the ones after as bright outlines on the floor, each with its number.
- * Waits don't show, since they don't go anywhere.
- */
-function planned(map: BoardMap, slot: number, at: Block | null, plan: readonly Move[]): Entity[] {
-  const { start, goal } = map.slots[slot];
-  const { color, edge, mark } = lookOf(slot);
-  const out: Entity[] = [];
-  let first = true;
-  follow(map, at ?? standing(start), plan, goal).forEach(({ move, at: to, end }, i) => {
-    if (move === "wait") return;
-    const bad = end === "falls";
-    const box = boxOf(to);
-    const [x, , z] = box.center;
-    const lift = 0.05 + i * 0.03;
-    const flat: Box = { center: [x, lift, z], quaternion: IDENTITY, size: [to.orient === "lieX" ? 1.9 : 0.9, 0.08, to.orient === "lieY" ? 1.9 : 0.9] }; // prettier-ignore
-    const look = bad ? { color: "#C0283F", edge: C.RED } : { color: edge, edge: end === "docks" ? C.YELLOW : C.WHITE };
-    out.push(solidFrom(`mark${i}`, flat, { ...look, edgeStrength: 1.3, opacity: bad ? 0.6 : 0.45 }));
-    if (first) out.push(solidFrom(`ghost${i}`, box, bad ? { ...look, edgeStrength: 1.2, opacity: 0.45 } : { color, edge: C.WHITE, edgeStrength: 0.8, mark, opacity: 0.45 })); // prettier-ignore
-    out.push({
-      id: `step${i}`,
-      kind: "label",
-      text: bad ? "This will fall" : end === "docks" ? `${i + 1} Goal!` : `${i + 1}`,
-      size: bad ? 16 : 20,
-      transform: { position: [x, first ? 2 * box.center[1] + 0.35 : 0.3, z] },
-      material: { color: bad ? "#FF9BAA" : C.YELLOW },
-    });
-    first = false;
-  });
-  return out;
+// ---------- Animation ----------
+
+/** Everyone's moves on one turn, together. */
+function turnOf(movers: readonly Mover[], turn: number, blocks: number, stopped: readonly number[]): Timeline {
+  return parallel(
+    ...movers.flatMap((m, i) => {
+      const [from, to, move] = [m.at(turn - 1), m.at(turn), m.move(turn)];
+      if (!from || !to || move === "-") return [];
+      const box = boxOf(from);
+      const way = DIRECTION[move];
+      if (stopped.includes(i)) {
+        const { pivot } = hingeToward(box, way);
+        return [
+          bump(blockId(i), box, way, turn * 8 + i),
+          timeline({
+            effects: [{ type: "burst", t: 0.12, duration: 0.45, position: [pivot[0], 0.6, pivot[2]], color: C.YELLOW, count: 14, speed: 2.5, seed: i + 1 }], // prettier-ignore
+          }),
+        ];
+      }
+      const over = rollAndSettle(blockId(i), box, way);
+      // It's out of the way from the next turn on.
+      const home = i < blocks && !m.at(turn + 1);
+      return home ? [over, delay(dock(blockId(i), boxOf(roll(from, move)), { beacon: goalId(i), color: LOOKS[i].edge, seed: i + 1 }), over.duration)] : [over]; // prettier-ignore
+    }),
+  );
+}
+
+/** One turn, for looking ahead a step at a time. */
+export const stepTimeline = (board: Board, routes: readonly string[], turn: number): Timeline => {
+  const movers = moversOf(board, routes);
+  // Nobody docks while they're only looking.
+  return turnOf(movers, turn, 0, []);
+};
+
+/** A whole run, taking exactly as long as the rules allow for watching it. */
+export function runTimeline(board: Board, run: Run): Timeline {
+  const movers = moversOf(board, run.routes);
+  const turns = Array.from(
+    { length: run.turns },
+    (_, i) =>
+    delay(turnOf(movers, i + 1, board.blocks.length, i + 1 === run.turns ? run.bumped : []), (LEAD_MS + i * TURN_MS) / 1000), // prettier-ignore
+  );
+  // A block that got home stays hidden until the end.
+  const all = parallel(...turns, timeline({ duration: (LEAD_MS + run.turns * TURN_MS + TAIL_MS) / 1000 }));
+  return run.bumped.length ? parallel(all, delay(cue("stopped"), (LEAD_MS + run.turns * TURN_MS) / 1000)) : all;
 }

@@ -25,7 +25,7 @@ const GROUPS: {
     name: "On your own",
     color: "Arithmetic",
     has: (g) => !!g.solo,
-    card: (g) => ({ to: `/solo/${g.id}`, facts: ["1 player, with bots", minutes(g)], action: "Play alone" }),
+    card: (g) => ({ to: `/solo/${g.id}`, facts: [g.solo!.bots > 0 ? "1 player, with bots" : "1 player", minutes(g)], action: "Play alone" }),
   },
 ];
 
@@ -57,7 +57,7 @@ export default function PlayPage() {
       things="games"
       intro={
         <>
-          <p className="hint section-intro">Play live with a class, or on your own against bots. No accounts needed.</p>
+          <p className="hint section-intro">Play live with a class, or on your own. No accounts needed.</p>
           <CodeForm heading="h2" className="join-box mp-touch" />
         </>
       }

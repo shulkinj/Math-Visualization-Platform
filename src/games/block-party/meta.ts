@@ -3,17 +3,19 @@ import { defineGameMeta } from "../../multiplayer/game";
 export default defineGameMeta({
   id: "block-party",
   title: "Block Party",
-  blurb: "Roll your block to your goal while everyone else is rolling theirs. All moves happen at once.",
+  blurb: "Plan a route for every block, then roll them all at once. One bump and you start again.",
   subject: "Algebra",
   topic: "Logic puzzle",
   minPlayers: 1,
-  // The whole class shares one game, which makes its own pods and new ones every round.
+  // The whole class shares one game and one board. The game makes its own teams.
   maxPlayersPerPod: 40,
   estimatedMinutes: 25,
+  // Nobody to play against: it's you and the puzzle.
+  solo: { bots: 0, show: ["mode", "difficulty", "rounds"], config: { mode: "clockwork", minutes: 0, teamSize: "3" } },
   debriefPrompts: [
-    "When was it worth waiting a turn?",
-    "How did you guess where someone else would roll?",
-    "Did anyone find a second way to their goal? When was it better?",
-    "What changed when you could see that someone needed the same tiles as you?",
+    "How could you tell there'd be a bump before you ran it?",
+    "Whose route had to change so that everyone could get home? Why that one?",
+    "When was it better to wait, and when was it better to go around?",
+    "How do you know nobody can do it in fewer turns?",
   ],
 });

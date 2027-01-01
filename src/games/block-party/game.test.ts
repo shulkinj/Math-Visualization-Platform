@@ -1,370 +1,410 @@
 import { describe, expect, it } from "vitest";
+import { mulberry32, pick, streamFor } from "../../core/math";
 import { defaultsOf } from "../../core/params";
+import type { GameEvent } from "../../multiplayer/game";
 import { LIMITS } from "../../multiplayer/protocol";
+import { findLeak } from "../../multiplayer/testing/leaks";
 import { playThrough } from "../../multiplayer/testing/playthrough";
-import { DIRECTIONS } from "./board";
+import { sample } from "../../core/engine3d";
+import { MOVES } from "./board";
+import { DIFFICULTIES, LIBRARY } from "./boards";
+import { chooseAction } from "./bots";
 import game from "./index";
-import { GRACE_MS, REVEAL_MS, WAITS } from "./pod";
-import { BREAK_MS, parseAction, parseChoice } from "./rules";
-import { checkLeaks, emptyReport, playGame } from "./sim";
-import { champions } from "./state";
-import { Table } from "./table";
+import {
+  type Action,
+  type Choice,
+  IDLE_MS,
+  MEET_MS,
+  parseAction,
+  parseChoice,
+  puzzleFor,
+  VOTE_MS,
+  watchMs,
+} from "./rules";
+import { isRoute, play } from "./run";
+import { boardScene, runTimeline } from "./scene";
+import { pointsFor, teamOf } from "./state";
 
-const late = REVEAL_MS + 20_000;
-const podSizes = (t: Table) => t.state.pods.map((p) => p.seats.filter((s) => s.player !== null).length);
-const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+class Table {
+  now = 0;
+  state;
+  constructor(players = 4, config: object = {}, seed = 1) {
+    this.state = game.init({
+      config: { ...defaultsOf(game.config), ...config } as never,
+      players: Array.from({ length: players }, (_, i) => ({ id: `p${i + 1}`, name: `Name ${i + 1}` })),
+      now: 0,
+      rng: streamFor("init", seed),
+    });
+  }
+  send(e: GameEvent<Action>) {
+    this.state = game.reduce(this.state, e, { now: this.now, rng: () => 0 }).state;
+    return this;
+  }
+  act(playerId: string, action: Action) {
+    return this.send({ type: "action", playerId, action });
+  }
+  wait(ms: number) {
+    this.now += ms;
+    return this.send({ type: "tick" });
+  }
+  skip() {
+    return this.send({ type: "host", command: "skip" });
+  }
+  choose(choice: Choice) {
+    return this.send({ type: "host", command: "choose", choice });
+  }
+  team(id = "p1") {
+    return teamOf(this.state, id)!;
+  }
+  view(id = "p1") {
+    return game.viewForPlayer(this.state, id);
+  }
+  /** Sets every block's route, by whoever may. */
+  plan(routes: readonly string[], id = "p1") {
+    routes.forEach((route, block) => {
+      const by = this.team(id).owners[block] ?? id;
+      this.act(by, { type: "route", round: this.state.round, block, route });
+    });
+    return this;
+  }
+  run(id = "p1") {
+    for (const m of this.team(id).members) this.act(m, { type: "run", round: this.state.round, on: true });
+    return this;
+  }
+  watch(id = "p1") {
+    return this.wait(watchMs(this.team(id).running!.run));
+  }
+}
+const solo = (config: object = {}, seed = 1) => new Table(1, { mode: "clockwork", minutes: 0, ...config }, seed);
 
-describe("a season", () => {
-  it("starts with everyone finding their pod, then plays, and does it again", () => {
-    const t = new Table(16);
-    expect(t.state.phase).toBe("break");
-    expect(podSizes(t)).toEqual([4, 4, 4, 4]);
-    expect(t.view("p1").slot).not.toBeNull();
-    t.wait(BREAK_MS);
-    expect(t.state.phase).toBe("play");
-    expect(t.state.pods.every((p) => p.turn === 1)).toBe(true);
-    t.choose({ do: "endRound" });
-    expect([t.state.phase, t.state.level]).toEqual(["break", 2]);
-    t.skip().choose({ do: "endRound" }).skip().choose({ do: "endRound" });
-    expect(t.state.phase).toBe("results");
-    t.skip();
-    expect(game.isFinished(t.state)).toBe(true);
-  });
-
-  it("uses a two-seat map for one or two players, and four seats for more", () => {
-    expect(new Table(2).state.pods.map((p) => p.seats.length)).toEqual([2]);
-    expect(new Table(3).state.pods[0].seats.map((s) => s.player)).toEqual(["p1", "p2", "p3", null]);
-    // One student gets a bot for company.
-    expect(new Table(1).state.pods[0].seats.map((s) => s.player)).toEqual(["p1", "bot-1"]);
-  });
-
-  it("gives each pod its own map and the players a new seat each round", () => {
-    const t = new Table(4);
-    const seat = () => t.pod("p1").seats.findIndex((s) => s.player === "p1");
-    const seen = [seat()];
-    for (let i = 0; i < 2; i++) {
-      t.skip().choose({ do: "endRound" });
-      seen.push(seat());
+describe("teams", () => {
+  it("have a place for everyone, up to a class of 40, all on one board", () => {
+    for (const [n, teamSize, blocks] of [
+      [1, "4", 4],
+      [5, "4", 4],
+      [7, "3", 3],
+      [30, "2", 4],
+      [40, "4", 4],
+    ] as const) {
+      const t = new Table(n, { teamSize });
+      expect(t.state.teams.flatMap((x) => x.members)).toHaveLength(n);
+      for (const x of t.state.teams) {
+        expect(x.owners).toHaveLength(blocks);
+        const each = x.members.map((m) => x.owners.filter((o) => o === m).length);
+        expect(new Set(each).size).toBe(1);
+        expect(each[0]).toBeGreaterThan(0);
+      }
     }
-    expect(seen).toEqual([0, 1, 2]);
-    expect(new Set(new Table(16).state.pods.map((p) => p.map.id)).size).toBe(4);
+    expect(new Table(40, { mode: "clockwork" }).state.teams).toHaveLength(40);
   });
 
-  it("adds up points over rounds, and only the round's own while it's on", () => {
-    const report = emptyReport();
-    const s = playGame({ players: 8, seed: 3, skill: "sharp" }, report);
-    expect(s.players.some((p) => p.total > 10)).toBe(true);
-    expect(game.scores(s)).toEqual(Object.fromEntries(s.players.map((p) => [p.id, p.total])));
+  it("meet first, unless there's nobody to find", () => {
+    const t = new Table(8);
+    expect(t.state.phase).toBe("meet");
+    expect(t.wait(MEET_MS).state.phase).toBe("play");
+    expect(new Table(4).state.phase).toBe("play");
+    expect(solo().state.phase).toBe("play");
   });
 
-  it("gives every pod one more turn when the round is out of time", () => {
-    const t = new Table(8, { roundMinutes: 2 }).skip();
-    t.now += 120_000;
-    t.wait(0);
-    expect(t.state.phase).toBe("break");
-    expect(t.state.history[0].pods).toHaveLength(2);
+  it("stay the same or change every round, as the teacher likes", () => {
+    const teams = (t: Table) => t.state.teams.map((x) => [...x.members].sort().join());
+    const same = new Table(16).skip();
+    const before = teams(same);
+    expect(teams(same.choose({ do: "endRound" }).choose({ do: "next" }))).toEqual(before);
+    expect(same.state.phase).toBe("play");
+    const mixed = new Table(16, { mix: true }).skip().choose({ do: "endRound" }).choose({ do: "next" });
+    expect(mixed.state.phase).toBe("meet");
+    const met = new Set(new Table(16, { mix: true }).state.teams.flatMap((x) => x.members.flatMap((a) => x.members.map((b) => a + b)))); // prettier-ignore
+    expect(mixed.state.teams.every((x) => x.members.every((a) => x.members.every((b) => a === b || !met.has(a + b))))).toBe(true); // prettier-ignore
   });
 
-  it("ends early with what's been played so far", () => {
-    const t = new Table(8).skip().send({ type: "host", command: "end" });
-    expect(game.isFinished(t.state)).toBe(true);
-    expect(t.state.history).toHaveLength(1);
-  });
-});
-
-describe("pods", () => {
-  it("go on without each other", () => {
-    const t = new Table(8).skip();
-    const [one, two] = t.state.pods;
-    for (const s of one.seats) t.plan(s.player!, "wait");
-    t.wait(GRACE_MS);
-    expect(t.state.pods.map((p) => p.turn)).toEqual([2, 1]);
-    expect(t.state.pods[1]).toBe(two);
-  });
-
-  it("can each be paused, resumed or hurried by the teacher", () => {
-    const t = new Table(8).skip();
-    t.choose({ do: "pause", pod: 1 }).wait(late);
-    expect(t.state.pods.map((p) => p.turn)).toEqual([1, 2]);
-    t.choose({ do: "resume", pod: 1 }).choose({ do: "resolve", pod: 1 });
-    expect(t.state.pods.map((p) => p.turn)).toEqual([2, 2]);
-    const waits = t.state.pods[0].seats.map((s) => s.waits);
-    expect(waits).toEqual([2, 2, 2, 2]);
-  });
-
-  it("ignore a move meant for another pod, round or plan", () => {
-    const t = new Table(8).skip();
-    const me = t.state.pods[0].seats[0].player!;
-    const before = t.state;
-    const send = (over: object) => t.send({ type: "action", playerId: me, action: { type: "add", pod: 1, level: 1, run: 0, move: "wait", ...over } }).state; // prettier-ignore
-    expect(send({ pod: 2 })).toBe(before);
-    expect(send({ level: 2 })).toBe(before);
-    expect(send({ run: 1 })).toBe(before);
-    expect(send({})).not.toBe(before);
-  });
-});
-
-describe("the bracket", () => {
-  const finished = () => playGame({ players: 16, seed: 11, config: { podMode: "bracket" } }, emptyReport());
-
-  it("puts the leaders in Gold, and crowns the Finals winner and the season leader", () => {
-    const s = finished();
-    const [, second, last] = s.history;
-    expect(second.pods.map((p) => p.name)).toEqual(["Gold", "Silver", "Bronze", "Copper"]);
-    const first = new Map(s.history[0].pods.flatMap((p) => p.rows.map((r) => [r.player, r.points] as const)));
-    const points = second.pods.map((p) => p.rows.map((r) => first.get(r.player)!));
-    for (let i = 0; i < 3; i++) expect(Math.min(...points[i])).toBeGreaterThanOrEqual(Math.max(...points[i + 1]));
-    expect(last.pods.map((p) => p.championship)).toEqual([true, false, false, false]);
-    const { finals, season } = champions(s);
-    expect(last.pods[0].rows.filter((r) => r.place === 1).map((r) => r.player)).toEqual(finals);
-    const best = Math.max(...s.players.map((p) => p.total));
-    expect(s.players.filter((p) => p.total === best).map((p) => p.id)).toEqual(season);
-  });
-
-  it("shows who climbed", () => {
-    const t = new Table(8, { podMode: "bracket", levels: 4 });
+  it("find room for a late student, and free the blocks of one who leaves", () => {
+    const t = new Table(7).skip();
+    t.send({ type: "join", player: { id: "new", name: "New" }, back: false });
+    expect(t.team("new").members).toHaveLength(4);
+    expect(t.team("new").owners).toContain("new");
+    t.send({ type: "join", player: { id: "ninth", name: "Ninth" }, back: false });
+    expect(t.team("ninth").members).toEqual(["ninth"]);
+    t.send({ type: "leave", playerId: "new", gone: true });
+    expect(t.state.teams.flatMap((x) => x.owners)).not.toContain("new");
     t.skip().choose({ do: "endRound" });
-    // Nobody was on the ladder in round 1.
-    expect(t.host.board.every((r) => r.moved === null)).toBe(true);
-    const [gold, silver] = t.state.pods.map((p) => p.seats[0].player!);
-    t.skip().choose({ do: "endRound" }).choose({ do: "move", player: silver, to: 1, swap: gold });
-    const moved = new Map(t.host.board.map((r) => [r.id, r]));
-    for (const id of [gold, silver]) {
-      const r = moved.get(id)!;
-      expect(r.moved).toBe(r.pod! < r.before! ? "up" : r.pod! > r.before! ? "down" : "same");
+    // Nobody is left on their own if there's a team with room.
+    if (t.state.phase === "show") t.choose({ do: "next" });
+    expect(t.state.teams.map((x) => x.members.length).sort()).toEqual([4, 4]);
+  });
+});
+
+describe("planning", () => {
+  it("lets each student change only their own block", () => {
+    const t = new Table(4);
+    const [mine, theirs] = [t.team().owners.indexOf("p1"), t.team().owners.indexOf("p2")];
+    const route = (block: number) => MOVES.slice(0, 4).find((m) => isRoute(t.state.puzzle, block, m))!;
+    t.act("p1", { type: "route", round: 1, block: mine, route: route(mine) });
+    t.act("p1", { type: "route", round: 1, block: theirs, route: route(theirs) });
+    expect(t.team().routes[mine]).toBe(route(mine));
+    expect(t.team().routes[theirs]).toBe("");
+    expect(t.view("p2").team!.routes).toEqual(t.team().routes);
+  });
+
+  it("opens a block to the team when its owner has gone quiet or dropped off, and gives it back", () => {
+    const t = new Table(4);
+    const block = t.team().owners.indexOf("p2");
+    const mine = () => t.view("p1").team!.blocks[block].mine;
+    expect(mine()).toBe(false);
+    t.send({ type: "leave", playerId: "p2", gone: false });
+    expect(mine()).toBe(true);
+    t.send({ type: "join", player: { id: "p2", name: "Name 2" }, back: true });
+    expect(mine()).toBe(false);
+    t.wait(IDLE_MS);
+    expect(mine()).toBe(true);
+    t.act("p2", { type: "route", round: 1, block, route: "-" });
+    expect(mine()).toBe(false);
+  });
+
+  it("refuses routes off the board, past home, for another round, or during a run", () => {
+    const t = solo();
+    const { answer } = t.state.puzzle;
+    t.act("p1", { type: "route", round: 2, block: 0, route: answer[0] });
+    t.act("p1", { type: "route", round: 1, block: 0, route: answer[0] + "-" });
+    t.act("p1", { type: "route", round: 1, block: 3, route: "-" });
+    expect(t.team().routes).toEqual([""]);
+    t.plan(answer).run();
+    t.act("p1", { type: "route", round: 1, block: 0, route: "-" });
+    expect(t.team().routes).toEqual(answer);
+  });
+});
+
+describe("running", () => {
+  const four = () => {
+    const t = new Table(4);
+    return t.plan(t.state.puzzle.answer);
+  };
+  it("starts when everyone agrees, or a little after the first one asks", () => {
+    const t = four().act("p1", { type: "run", round: 1, on: true });
+    expect([t.team().running, t.view("p2").team!.asked]).toEqual([null, true]);
+    for (const p of ["p2", "p3", "p4"]) t.act(p, { type: "run", round: 1, on: true });
+    expect(t.team().running!.run.done).toBe(true);
+    const u = four().act("p1", { type: "run", round: 1, on: true });
+    expect(u.wait(VOTE_MS - 1).team().running).toBeNull();
+    expect(u.wait(1).team().running).not.toBeNull();
+  });
+
+  it("doesn't wait for anyone who isn't there, and stops if a route changes", () => {
+    const t = four();
+    t.send({ type: "leave", playerId: "p2", gone: false });
+    for (const p of ["p1", "p3", "p4"]) t.act(p, { type: "run", round: 1, on: true });
+    expect(t.team().running).not.toBeNull();
+    const u = four().act("p1", { type: "run", round: 1, on: true });
+    u.act("p2", { type: "route", round: 1, block: u.team().owners.indexOf("p2"), route: "" });
+    expect(u.wait(VOTE_MS).team().running).toBeNull();
+    const w = four().act("p1", { type: "run", round: 1, on: true }).act("p1", { type: "run", round: 1, on: false });
+    expect(w.wait(VOTE_MS).team().running).toBeNull();
+  });
+
+  it("scores the fewest turns, less a point for each extra turn and each bump", () => {
+    expect([pointsFor(8, 8, 0), pointsFor(10, 8, 1), pointsFor(8, 8, 9), pointsFor(24, 8, 9)]).toEqual([10, 7, 7, 4]);
+    const t = four().run();
+    expect(t.view().team!.points).toBe(0);
+    t.watch();
+    // That's the best there is, and theirs is the only team, so the round is over.
+    expect(t.state.phase).toBe("show");
+    expect(game.scores(t.state)).toEqual({ p1: 10, p2: 10, p3: 10, p4: 10 });
+  });
+
+  it("counts a bump once it's been seen, and lets them go for more", () => {
+    const t = solo();
+    const p = t.state.puzzle;
+    // A route with a bump in it.
+    const rng = mulberry32(1);
+    let bad = "";
+    while (!play(p, [bad]).bumped.length) {
+      const next = pick(rng, MOVES.filter((m) => isRoute(p, 0, bad + m))); // prettier-ignore
+      bad = next && bad.length < 20 ? bad + next : "";
     }
+    t.plan([bad]).run().watch();
+    expect(t.view().team).toMatchObject({ bumps: 1, runs: 1, turns: null });
+    // Home, but slowly.
+    const slow = `${p.answer[0]}`;
+    const loop = p.loops[0].route.length;
+    const late = "-".repeat(loop) + slow;
+    if (play(p, [late]).done) {
+      t.plan([late]).run().watch();
+      expect(t.view()).toMatchObject({ best: p.best, team: { turns: p.best + loop, done: false } });
+    }
+    t.plan(p.answer).run().watch();
+    expect(t.state.phase).toBe("show");
+    expect(game.scores(t.state)).toEqual({ p1: 9 });
+  });
+
+  it("gives a point for each block home to a team that runs out of time", () => {
+    const t = new Table(4, { minutes: 5 });
+    const { answer } = t.state.puzzle;
+    const alone = answer.findIndex((r, i) => play(t.state.puzzle, answer.map((_, j) => (i === j ? r : ""))).home.length); // prettier-ignore
+    if (alone >= 0) t.plan(answer.map((r, i) => (i === alone ? r : ""))).run();
+    expect(t.wait(5 * 60_000).state.phase).toBe("show");
+    expect(game.scores(t.state).p1).toBe(alone >= 0 ? 1 : 0);
   });
 });
 
-describe("the bench", () => {
-  it("takes turns, and can look at any pod", () => {
-    const t = new Table(18);
-    const benched = () => t.host.board.filter((r) => r.pod === null).map((r) => r.id);
-    const first = benched();
-    expect(first).toHaveLength(2);
-    t.skip();
-    const [id] = first;
-    expect(t.view(id)).toMatchObject({ slot: null, plan: null });
-    t.send({ type: "action", playerId: id, action: { type: "watch", pod: 3 } });
-    expect(t.view(id).pod?.id).toBe(3);
-    // Someone with a game of their own can't look around.
-    const busy = t.pod("p" + (first.includes("p1") ? 2 : 1)).seats[0].player!;
-    const before = t.state;
-    expect(t.send({ type: "action", playerId: busy, action: { type: "watch", pod: 2 } }).state).toBe(before);
-    t.choose({ do: "endRound" });
-    expect(benched().some((x) => first.includes(x))).toBe(false);
-  });
-});
-
-describe("coming and going", () => {
-  it("lets a late student watch, then play from the next round", () => {
-    const t = new Table(6).skip();
-    t.send({ type: "join", player: { id: "new", name: "New" }, back: false });
-    expect(t.view("new")).toMatchObject({ slot: null, phase: "play" });
-    expect(t.view("new").pod).not.toBeNull();
-    t.choose({ do: "endRound" });
-    expect(t.view("new").slot).not.toBeNull();
-    expect(podSizes(t)).toEqual([4, 3]);
-  });
-
-  it("gives a drone's seat to someone who comes during a break", () => {
-    const t = new Table(6);
-    t.send({ type: "join", player: { id: "new", name: "New" }, back: false });
-    expect(podSizes(t)).toEqual([4, 3]);
-  });
-
-  it("keeps a plan through a refresh in the middle of a turn", () => {
-    const t = new Table(4).skip().plan("p1", "east", "wait");
-    const { plan } = t.view("p1");
-    expect(plan).toMatchObject({ moves: ["east", "wait"], run: 0 });
-    t.send({ type: "leave", playerId: "p1", gone: false });
-    expect(t.view("p1").plan).toEqual(plan);
-    t.send({ type: "join", player: { id: "p1", name: "Name 1" }, back: true });
-    expect(t.view("p1").plan).toEqual(plan);
-    expect(t.seat("p1").away).toBe(false);
-  });
-
-  it("doesn't hold up a pod for someone who's gone, and seats nobody there next time", () => {
-    const t = new Table(4).skip().send({ type: "leave", playerId: "p4", gone: true });
-    for (const id of ["p1", "p2", "p3"]) t.plan(id, "wait");
-    t.wait(GRACE_MS);
-    expect(t.state.pods[0].turn).toBe(2);
-    t.choose({ do: "endRound" });
-    expect(podSizes(t)).toEqual([3]);
-  });
-
-  it("closes a pod everyone has left", () => {
+describe("a round", () => {
+  it("ends when every team is happy, without waiting for one nobody is at", () => {
     const t = new Table(8).skip();
-    for (const s of t.state.pods[1].seats) t.send({ type: "leave", playerId: s.player!, gone: true });
-    expect(t.state.pods.map((p) => p.over)).toEqual([false, true]);
-  });
-});
-
-describe("moving players between rounds", () => {
-  it("swaps two, moves one where there's room, and uses the bench", () => {
-    const t = new Table(7);
-    const [a, b] = t.state.pods.map((p) => p.seats.find((s) => s.player)!.player!);
-    t.choose({ do: "move", player: a, to: 2, swap: b });
-    expect([t.pod(a).id, t.pod(b).id]).toEqual([2, 1]);
-    t.choose({ do: "move", player: b, to: 2 });
-    expect(podSizes(t)).toEqual([3, 4]);
-    const full = t.state;
-    expect(t.choose({ do: "move", player: t.state.pods[0].seats.find((s) => s.player)!.player!, to: 2 }).state).toBe(full); // prettier-ignore
-    t.choose({ do: "move", player: a, to: 0 });
-    expect(t.host.board.find((r) => r.id === a)?.pod).toBeNull();
-  });
-
-  it("changes the size of the map when it has to, and never while a round is on", () => {
-    const t = new Table(4, { podCount: "2" });
-    expect(podSizes(t)).toEqual([2, 2]);
-    const id = t.state.pods[0].seats[0].player!;
-    t.choose({ do: "move", player: id, to: 2 });
-    expect(t.state.pods.map((p) => p.map.slots.length)).toEqual([2, 4]);
-    const last = t.state.pods[0].seats.find((s) => s.player)!.player!;
-    const before = t.state;
-    expect(t.choose({ do: "move", player: last, to: 2 }).state).toBe(before);
-    t.skip();
-    const playing = t.state;
-    expect(t.choose({ do: "move", player: id, to: 1 }).state).toBe(playing);
-  });
-});
-
-describe("what each screen is told", () => {
-  it("shows a student only their own pod", () => {
-    const t = new Table(16).skip();
-    for (const id of ids(16)) {
-      const v = t.view(id);
-      expect(v.pod?.seats.some((s) => s.player === id)).toBe(true);
-      const others = t.state.pods.filter((p) => p.id !== v.pod!.id).flatMap((p) => p.seats.map((s) => s.player));
-      const text = JSON.stringify(v);
-      for (const o of others) expect(text).not.toContain(`"${o}"`);
-    }
-  });
-
-  it("is the same whatever someone else has planned", () => {
-    // Stronger than searching for the move: nothing at all may depend on it, except that they've planned something.
-    const strip = (x: unknown) => JSON.stringify(x);
-    {
-      const seen = [...DIRECTIONS.map((d) => [d]), ["wait", "east", "north"] as const].map((moves) => {
-        const t = new Table(8).skip().plan("p1", ...moves);
-        checkLeaks(t.state, ids(8));
-        return strip([
-          t.host,
-          ...ids(8)
-            .slice(1)
-            .map((id) => t.view(id)),
-        ]);
-      });
-      expect(new Set(seen).size).toBe(1);
-    }
-  });
-
-  it("offers highlights and other pods once their own is done", () => {
-    const t = new Table(8).skip();
-    const [one] = t.state.pods;
-    const me = one.seats[0].player!;
-    for (let i = 0; i < one.cap; i++) t.choose({ do: "resolve", pod: 1 });
+    const other = t.state.teams.find((x) => !x.members.includes("p1"))!.members;
+    t.plan(t.state.puzzle.answer).run().watch();
     expect(t.state.phase).toBe("play");
-    const v = t.view(me);
-    expect([v.slot, v.pod?.id]).toEqual([null, 2]);
-    if (v.best) expect(v.best.pod.id).toBe(1);
+    expect(t.view().waiting).toBe(1);
+    for (const playerId of other) t.send({ type: "leave", playerId, gone: false });
+    expect(t.state.phase).toBe("show");
   });
 
-  it("has a clock for each student's own turn", () => {
-    const t = new Table(8).skip();
-    const [one, two] = t.state.pods.map((p) => p.seats[0].player!);
-    t.now = 7000;
-    t.choose({ do: "resolve", pod: 2 });
-    expect(game.phase(t.state, one).endsAt).toBe(late);
-    expect(game.phase(t.state, two).endsAt).toBe(7000 + late);
-    expect(game.phase(t.state).endsAt).toBe(9 * 60_000);
-  });
-});
-
-describe("messages", () => {
-  it("accepts only what the screens send", () => {
-    const good = { type: "add", pod: 1, level: 1, run: 3, move: "east" };
-    expect(parseAction({ ...good, extra: 1 })).toEqual(good);
-    expect(parseAction({ type: "undo", pod: 1, level: 1, run: 0 })?.type).toBe("undo");
-    for (const bad of [
-      null,
-      5,
-      "add",
-      {},
-      { ...good, move: "up" },
-      { ...good, move: null },
-      { ...good, run: 1.5 },
-      { ...good, pod: "1" },
-      { type: "watch" },
-    ])
-      // prettier-ignore
-      expect(parseAction(bad)).toBeNull();
-    for (const bad of [null, {}, { do: "pause" }, { do: "move", player: "a" }, { do: "calm", on: 1 }])
-      expect(parseChoice(bad)).toBeNull();
-    expect(parseChoice({ do: "move", player: "a", to: 0 })).toEqual({ do: "move", player: "a", to: 0 });
-  });
-});
-
-describe("the setup page", () => {
-  const notes = (players: number, over = {}) => game.setupNotes!({ ...defaultsOf(game.config), ...over } as never, players); // prettier-ignore
-  it("says what will happen as students arrive", () => {
-    expect(notes(1)).toEqual(["With one student, a bot plays too."]);
-    expect(notes(7)).toEqual(["7 players: 2 pods of 4 or 3."]);
-    expect(notes(30).at(-1)).toBe("Stage 2's 8-slot maps or Team Steering handle bigger classes.");
-    expect(notes(Infinity)).toHaveLength(1);
-  });
-});
-
-describe("whole games", () => {
-  it.each([
-    [2, {}],
-    [7, { podMode: "bracket" }],
-    [16, { podMode: "bracket", levels: 2 }],
-    [21, { levels: 2 }],
-  ])(
-    "%i players",
-    (players, config) => {
-      const a = playThrough(game, { seed: 4, players, config });
-      expect(a.biggestView).toBeLessThan(LIMITS.messageBytes - 1024);
-      expect(playThrough(game, { seed: 4, players, config }).state).toEqual(a.state);
-    },
-    60_000,
-  );
-});
-
-describe("bots", () => {
-  it("play a practice game against one person who does nothing but wait and be nudged", () => {
-    const t = new Table(1, { practice: true, bots: 7, levels: 1 }).skip();
-    expect(podSizes(t)).toEqual([4, 4]);
-    for (let i = 0; i < 4000 && t.state.phase === "play"; i++) t.wait(250);
-    expect(t.state.phase).toBe("results");
-    const bots = t.state.players.filter((p) => p.bot);
-    expect(bots.some((b) => b.total > 0)).toBe(true);
-    expect(Object.keys(game.scores(t.state))).toEqual(["p1"]);
-  });
-
-  it("take a while to choose, and less once the student has", () => {
-    const t = new Table(1, { practice: true, bots: 3 }).skip();
+  it("isn't held up by a student who does nothing", () => {
+    const t = new Table(4);
+    t.wait(IDLE_MS - 1000);
+    for (const p of ["p1", "p2", "p3"]) t.act(p, { type: "run", round: 1, on: false });
     t.wait(1000);
-    expect(t.state.pods[0].seats.some((s) => s.plan.length)).toBe(false);
-    t.plan("p1", "wait");
-    for (let i = 0; i < 12; i++) t.wait(250);
-    expect(t.state.pods[0].turn).toBe(2);
+    t.state.puzzle.answer.forEach((route, block) => {
+      const owner = t.team().owners[block]!;
+      t.act(owner === "p4" ? "p1" : owner, { type: "route", round: 1, block, route });
+    });
+    for (const p of ["p1", "p2", "p3"]) t.act(p, { type: "run", round: 1, on: true });
+    expect(t.watch().state.phase).toBe("show");
   });
 
-  it("never fall, and do better the sharper they are", () => {
-    const report = emptyReport();
-    for (let seed = 0; seed < 25; seed++) playGame({ players: 12, seed, config: { levels: 2 } }, report);
-    const { novice, average, sharp } = report.skills;
-    expect(novice.falls + average.falls + sharp.falls).toBe(0);
-    expect(novice.points / novice.plays).toBeGreaterThan(0);
-    expect(average.points / average.plays).toBeGreaterThan(novice.points / novice.plays);
-    expect(sharp.points / sharp.plays).toBeGreaterThan(novice.points / novice.plays);
+  it("keeps the answer to itself until the round is over and someone asks", () => {
+    const t = new Table(4);
+    const { answer } = t.state.puzzle;
+    const secret = JSON.stringify(answer).slice(1, -1);
+    const seen = () => JSON.stringify([t.view(), game.viewForHost(t.state)]);
+    expect(seen()).not.toContain(secret);
+    expect(seen()).not.toMatch(/"best":\d/);
+    t.choose({ do: "answer", on: true }).choose({ do: "endRound" });
+    expect(seen()).not.toContain(secret);
+    t.act("p1", { type: "answer", round: 1 });
+    expect(seen()).not.toContain(secret);
+    expect(t.choose({ do: "answer", on: true }).view().outcome!.answer).toEqual(answer);
+  });
+
+  it("lets someone on their own go at their own speed", () => {
+    const t = solo({ rounds: 2 }).wait(3_600_000);
+    expect(t.state.phase).toBe("play");
+    t.plan(t.state.puzzle.answer).run().watch();
+    expect(t.view().outcome!.best).toBe(t.state.puzzle.best);
+    t.act("p1", { type: "next", round: 1 });
+    expect([t.state.round, t.state.phase]).toEqual([2, "play"]);
+    t.skip().act("p1", { type: "answer", round: 2 });
+    expect(t.view().outcome!.answer).not.toBeNull();
+    expect(game.isFinished(t.act("p1", { type: "next", round: 2 }).state)).toBe(true);
+  });
+
+  it("never brings back a board, and gets harder on the way", () => {
+    for (const mode of ["convoy", "clockwork"] as const)
+      for (const difficulty of ["climb", ...DIFFICULTIES] as const)
+        for (let seed = 0; seed < 20; seed++) {
+          const s = { mode, difficulty, rounds: 6, teamSize: 4, mix: false, roundMs: null } as const;
+          const ids = [1, 2, 3, 4, 5, 6].map((r) => puzzleFor(s, r, seed).id);
+          expect(new Set(ids).size).toBe(6);
+          if (difficulty === "climb") expect([ids[0], ids[5]].map((x) => x.split("-")[1])).toEqual(["easy", "hard"]);
+        }
+  });
+});
+
+describe("the platform", () => {
+  it.each([
+    [1, { mode: "clockwork" }],
+    [1, {}],
+    [2, { teamSize: "2" }],
+    [7, { teamSize: "3", mix: true }],
+    [17, {}],
+    [40, { mode: "clockwork", rounds: 2 }],
+    [40, { rounds: 2 }],
+  ])("plays through with %i players and %o", (players, config) => {
+    const r = playThrough(game, { seed: 5, players, config, maxSteps: 20_000 });
+    expect(r.biggestView).toBeLessThan(LIMITS.messageBytes / 2);
+    if (players < 40) expect(Math.max(...Object.values(r.scores))).toBeGreaterThan(5);
+  }, 60_000); // prettier-ignore
+
+  it("survives a chaotic class: drops, late students, junk and an impatient teacher", () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const rng = mulberry32(seed);
+      const players = 1 + Math.floor(rng() * 14);
+      const t = new Table(players, { mode: pick(rng, ["convoy", "clockwork"]), mix: rng() < 0.5, teamSize: pick(rng, ["2", "3", "4"]), rounds: 3 }, seed); // prettier-ignore
+      const ids = t.state.players.map((p) => p.id);
+      for (let i = 0; i < 1500 && !game.isFinished(t.state); i++) {
+        const id = pick(rng, ids);
+        const n = rng();
+        if (n < 0.5) {
+          const known = t.state.players.find((p) => p.id === id)!;
+          const a = known.gone || known.away ? null : chooseAction(t.view(id), rng);
+          if (a) t.act(id, a);
+        } else if (n < 0.6) {
+          const junk = { type: pick(rng, ["route", "run", "done", "next", "answer", "x"]), round: pick(rng, [t.state.round, 0, 99, -1, "1"]), block: pick(rng, [0, 1, 3, 4, 50, null]), route: pick(rng, ["", "nnnn", "-", "zz", "e".repeat(30), 5]), on: pick(rng, [true, false, 1]) }; // prettier-ignore
+          const a = parseAction(junk);
+          if (a) t.act(id, a);
+        } else if (n < 0.63) t.send({ type: "leave", playerId: id, gone: rng() < 0.3 });
+        else if (n < 0.68) t.send({ type: "join", player: { id, name: id }, back: true });
+        else if (n < 0.685 && ids.length < 20) {
+          ids.push(`late${ids.length}`);
+          t.send({ type: "join", player: { id: ids.at(-1)!, name: ids.at(-1)! }, back: false });
+        } else if (n < 0.69)
+          t.choose(pick(rng, [{ do: "endRound" }, { do: "next" }, { do: "calm", on: true }, { do: "answer", on: true }])); // prettier-ignore
+        else t.wait(rng() * 4000);
+
+        const { teams, players: all, puzzle, phase } = t.state;
+        const seated = teams.flatMap((x) => x.members);
+        expect(new Set(seated).size).toBe(seated.length);
+        if (phase === "play" || phase === "meet")
+          expect([...seated].sort()).toEqual(all.filter((p) => !p.gone).map((p) => p.id).sort()); // prettier-ignore
+        for (const x of teams) {
+          expect(x.owners.every((o) => o === null || x.members.includes(o))).toBe(true);
+          expect(x.routes.every((r, b) => isRoute(puzzle, b, r))).toBe(true);
+          if (x.finish) expect(x.finish.turns).toBeGreaterThanOrEqual(puzzle.best);
+        }
+        if (i % 25) continue;
+        for (const viewer of [null, ...seated]) {
+          const view = JSON.stringify(viewer === null ? game.viewForHost(t.state) : t.view(viewer));
+          expect(findLeak(game, t.state, seated, viewer, view)).toBeNull();
+        }
+      }
+    }
   }, 60_000);
 
-  it("wait for a paused pod", () => {
-    const t = new Table(1, { practice: true, bots: 3 }).skip().choose({ do: "pause", pod: 1 });
-    t.wait(60_000);
-    expect(t.state.pods[0].seats.every((s) => !s.plan.length && s.waits === WAITS)).toBe(true);
+  it("ignores messages that make no sense", () => {
+    for (const x of [
+      null,
+      1,
+      "run",
+      {},
+      { type: "run" },
+      { type: "run", round: 1 },
+      { type: "route", round: 1, block: 0, route: "nnx" },
+      { type: "route", round: 1, block: -1, route: "n" },
+    ])
+      // prettier-ignore
+      expect(parseAction(x)).toBeNull();
+    for (const x of [null, {}, { do: "calm" }, { do: "move" }]) expect(parseChoice(x)).toBeNull();
+  });
+});
+
+describe("what's drawn", () => {
+  it("animates every run from its start to where the scene says it ended", () => {
+    for (const library of Object.values(LIBRARY))
+      for (const d of DIFFICULTIES)
+        for (const p of library[d]) {
+          const run = play(p, p.answer);
+          const tl = runTimeline(p, run);
+          expect(tl.duration * 1000).toBeCloseTo(watchMs(run), 5);
+          expect(tl.cues.filter((c) => c.name === "dock")).toHaveLength(p.blocks.length);
+          const end = sample(tl, tl.duration).overrides;
+          const scene = boardScene({ board: p, routes: p.answer, turn: p.best + 1 });
+          p.blocks.forEach((_, i) => {
+            expect(end.get(`block${i}`)!.opacity).toBe(0);
+            expect(scene.find((e) => e.id === `block${i}`)!.material!.opacity).toBe(0);
+          });
+          p.loops.forEach((_, i) => {
+            const id = `block${p.blocks.length + i}`;
+            const at = boardScene({ board: p, routes: p.answer, turn: p.best }).find((e) => e.id === id)!.transform!.position!; // prettier-ignore
+            end.get(id)?.position?.forEach((n, k) => expect(n).toBeCloseTo(at[k], 5));
+          });
+        }
   });
 });

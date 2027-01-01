@@ -19,7 +19,7 @@ const LEVELS: { key: BotLevel; name: string; hint: string }[] = [
   { key: "hard", name: "Hard", hint: "They think about what everyone else will do, too." },
 ];
 
-/** `#/solo` and `#/solo/:gameId`: one person against bots, with no room and no server. */
+/** `#/solo` and `#/solo/:gameId`: one person alone or against bots, with no room and no server. */
 export default function SoloApp() {
   const { gameId } = useParams();
   const games = listGames().filter((g) => g.solo);
@@ -28,7 +28,7 @@ export default function SoloApp() {
   if (!id)
     return (
       <div className="mp-page">
-        <h1>Play against bots</h1>
+        <h1>Play on your own</h1>
         <div className="cards">
           {games.map((g) => (
             <Link key={g.id} className="card" to={`/solo/${g.id}`}>
@@ -56,8 +56,9 @@ function OneGame({ gameId }: { gameId: string }) {
 
   const values = resolveParams(def.config as ParamSchema, config) as Record<string, unknown>;
   const most = maxPodSize(def, values) - 1;
+  const withBots = suggested > 0;
   const fewest = Math.max(1, def.meta.minPlayers - 1);
-  const count = Math.max(fewest, Math.min(most, bots));
+  const count = withBots ? Math.max(fewest, Math.min(most, bots)) : 0;
   const start = () =>
     setSolo(new SoloGame({ def, config: values, bots: count, level, seed: hashString(randomId(16)) }));
 
@@ -80,7 +81,9 @@ function OneGame({ gameId }: { gameId: string }) {
   );
   return (
     <div className="mp-page">
-      <h1>{def.meta.title}: play against bots</h1>
+      <h1>
+        {def.meta.title}: {withBots ? "play against bots" : "play on your own"}
+      </h1>
       <p className="mp-lead">{def.meta.blurb}</p>
       <form
         className="mp-panel mp-solo"
@@ -89,26 +92,36 @@ function OneGame({ gameId }: { gameId: string }) {
           start();
         }}
       >
-        <fieldset>
-          <legend>Bots</legend>
-          <div className="mp-levels">
-            {LEVELS.map((l) => (
-              <button key={l.key} type="button" aria-pressed={level === l.key} onClick={() => setLevel(l.key)}>
-                {l.name}
-              </button>
-            ))}
-          </div>
-          <p className="hint" role="status">
-            {LEVELS.find((l) => l.key === level)!.hint} They only see what you'd see in their place.
-          </p>
-        </fieldset>
-        <label className="control">
-          <div className="control-label">
-            <span>How many bots</span>
-            <span className="control-value">{count}</span>
-          </div>
-          <input type="range" min={fewest} max={most} value={count} onChange={(e) => setBots(Number(e.target.value))} />
-        </label>
+        {withBots && (
+          <>
+            <fieldset>
+              <legend>Bots</legend>
+              <div className="mp-levels">
+                {LEVELS.map((l) => (
+                  <button key={l.key} type="button" aria-pressed={level === l.key} onClick={() => setLevel(l.key)}>
+                    {l.name}
+                  </button>
+                ))}
+              </div>
+              <p className="hint" role="status">
+                {LEVELS.find((l) => l.key === level)!.hint} They only see what you'd see in their place.
+              </p>
+            </fieldset>
+            <label className="control">
+              <div className="control-label">
+                <span>How many bots</span>
+                <span className="control-value">{count}</span>
+              </div>
+              <input
+                type="range"
+                min={fewest}
+                max={most}
+                value={count}
+                onChange={(e) => setBots(Number(e.target.value))}
+              />
+            </label>
+          </>
+        )}
         {controls(true)}
         <button className="primary mp-big" type="submit">
           Start

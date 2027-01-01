@@ -1,55 +1,80 @@
-/** The whole class: who's here, their points so far, and the pods of the round being played. */
-import type { Movement, PodCount, PodMode, PodRound, Tier } from "../../multiplayer/pods";
-import type { Skill } from "./bots";
-import type { Pod } from "./pod";
-
-export const MAX_POD = 4;
-
-export interface Settings {
-  levels: number;
-  mode: PodMode;
-  finals: boolean;
-  podCount: PodCount;
-  preferredPodSize: number;
-  turnMs: number;
-  roundMs: number;
-}
+/** The whole class: who's here, their points so far, and every team's go at the board they all share. */
+import type { Difficulty, Puzzle } from "./boards";
+import type { Run } from "./run";
 
 /**
- * `break`: the last round's results, then everyone moves to their next pod. `play`: every pod plays its own game.
- * `results`: the end, still on screen. `over`: finished.
+ * `convoy`: a team plans one block each and runs them all together. `clockwork`: everyone has a team of their own, and
+ * one block to get past the gray ones.
  */
-export type Phase = "break" | "play" | "results" | "over";
+export type Mode = "convoy" | "clockwork";
+
+export interface Settings {
+  mode: Mode;
+  rounds: number;
+  /** `climb` goes from easy to hard. */
+  difficulty: Difficulty | "climb";
+  teamSize: 2 | 3 | 4;
+  /** Make new teams every round. */
+  mix: boolean;
+  /** Null for no limit. */
+  roundMs: number | null;
+}
+
+/** `meet`: everyone finds their team. `play`: plan and run. `show`: the best runs, once the round is over. */
+export type Phase = "meet" | "play" | "show" | "over";
 
 export interface Player {
   id: string;
   name: string;
-  /** In the order they joined. */
-  seat: number;
-  bot?: Skill;
   /** Points from finished rounds. */
   total: number;
   /** Left for good. */
   gone: boolean;
   /** Lost their connection. */
   away: boolean;
-  /** The first round they could have been put in a pod. */
-  since: number;
-  /** The pod they're looking at while they have no game of their own. */
-  watch: number | null;
+  /** When they last did something. */
+  acted: number;
+  /** They've done nothing for a while, so their team can plan their block too. */
+  idle: boolean;
 }
 
-export interface PodRecord {
-  id: number;
-  name: string;
-  tier: Tier | null;
-  championship: boolean;
-  rows: { player: string; points: number; docks: number; place: number }[];
+export interface Finish {
+  turns: number;
+  points: number;
+  routes: string[];
+  /** On the game's clock. */
+  at: number;
 }
-export interface LevelRecord {
-  level: number;
-  pods: PodRecord[];
-  bench: string[];
+
+export interface Team {
+  id: number;
+  /** Player ids. */
+  members: string[];
+  /** Who plans each block. Null means anyone on the team. */
+  owners: (string | null)[];
+  /** One for each block. */
+  routes: string[];
+  /** Who has asked to run. Any change to a route clears it. */
+  votes: string[];
+  /** When the run starts by itself, once someone has asked. */
+  goAt: number | null;
+  /** The run on screen, and when it's been seen. Routes can't change until then. */
+  running: { run: Run; until: number } | null;
+  last: Run | null;
+  runs: number;
+  /** Runs that ended in a bump. */
+  bumps: number;
+  /** The most blocks that got home in a run, for a team that never gets them all there. */
+  most: number;
+  /** Its best run that got everyone home. */
+  finish: Finish | null;
+  /** Happy with what they have. The round is over once every team is. */
+  done: boolean;
+}
+
+export interface RoundRecord {
+  puzzle: string;
+  teams: { members: string[]; points: number }[];
 }
 
 export interface State {
@@ -58,64 +83,47 @@ export interface State {
   calm: boolean;
   phase: Phase;
   endsAt: number | null;
-  /** The round being played, or the next one during a break. From 1. */
-  level: number;
+  /** From 1. */
+  round: number;
   players: Player[];
-  /** During a break, the next round's, not started. */
-  pods: Pod[];
-  history: LevelRecord[];
+  puzzle: Puzzle;
+  teams: Team[];
+  /** Whether the answer is on show, once the round is over. */
+  answer: boolean;
+  history: RoundRecord[];
 }
 
+/** For getting everyone home in the fewest turns, without a bump on the way. */
+export const FULL_MARKS = 10;
+/** The least a team gets for getting everyone home. */
+export const HOME_POINTS = 4;
+/** Bumps cost a point each, up to this many. */
+export const BUMP_COST = 3;
+
+export const pointsFor = (turns: number, best: number, bumps: number) =>
+  Math.max(HOME_POINTS, FULL_MARKS - (turns - best) - Math.min(BUMP_COST, bumps));
+
+/** What a team's round is worth so far. Without a finish, it's a point for each block they got home together. */
+export const pointsOf = (t: Team) => t.finish?.points ?? Math.min(HOME_POINTS - 1, t.most);
+
 export const playerOf = (s: State, id: string) => s.players.find((p) => p.id === id);
-export const podOf = (s: State, id: string) => s.pods.find((p) => p.seats.some((x) => x.player === id));
-export const roundsOf = (s: State): PodRound[] =>
-  s.history.map((r) => ({ pods: r.pods.map((p) => p.rows.map((x) => x.player)), bench: r.bench }));
+export const teamOf = (s: State, id: string) => s.teams.find((t) => t.members.includes(id));
 
 /** Points so far, with the round being played. */
 export function totalOf(s: State, p: Player): number {
-  if (s.phase !== "play") return p.total;
-  return p.total + (podOf(s, p.id)?.seats.find((x) => x.player === p.id)?.points ?? 0);
+  const team = s.phase === "play" ? teamOf(s, p.id) : undefined;
+  return p.total + (team ? pointsOf(team) : 0);
 }
 
-export interface Rank {
-  player: Player;
-  total: number;
-  rank: number;
-  /** Places gained since the round began, or over the last round during a break. */
-  gained: number;
+/** Whether someone may change a block's route: it's theirs, or nobody's, or its owner isn't doing anything. */
+export function mayPlan(s: State, t: Team, player: string, block: number): boolean {
+  const owner = t.owners[block];
+  if (owner === undefined) return false;
+  if (owner === null || owner === player) return true;
+  const o = playerOf(s, owner);
+  return !o || o.away || o.idle;
 }
 
-/** Everyone still here, best first. Equal points share a rank. */
-export function ranking(s: State): Rank[] {
-  const here = s.players.filter((p) => !p.gone);
-  const last = s.phase === "play" ? undefined : s.history.at(-1);
-  const lately = new Map(last?.pods.flatMap((p) => p.rows.map((r) => [r.player, r.points] as const)));
-  const now = here.map((p) => totalOf(s, p));
-  const then = here.map((p) => p.total - (lately.get(p.id) ?? 0));
-  const place = (all: number[], n: number) => 1 + all.filter((x) => x > n).length;
-  return here
-    .map((player, i) => {
-      const rank = place(now, now[i]);
-      return { player, total: now[i], rank, gained: place(then, then[i]) - rank };
-    })
-    .sort((a, b) => a.rank - b.rank || a.player.seat - b.player.seat);
-}
-
-/** Up or down the ladder since the last round. Null unless both rounds were on it. */
-export function movementIn(s: State, id: string): Movement | null {
-  const now = podOf(s, id);
-  const before = (s.phase === "play" || s.phase === "break" ? s.history.at(-1) : s.history.at(-2))?.pods.find((p) =>
-    p.rows.some((r) => r.player === id),
-  );
-  if (!now?.tier || !before?.tier) return null;
-  return now.id < before.id ? "up" : now.id > before.id ? "down" : "same";
-}
-
-/** Whoever won the championship pod, and whoever has the most points overall. Several if they tie, none for 0. */
-export function champions(s: State): { finals: string[]; season: string[] } {
-  const final = s.history.at(-1)?.pods.find((p) => p.championship);
-  return {
-    finals: (s.phase === "results" || s.phase === "over" ? final?.rows : undefined)?.filter((r) => r.place === 1 && r.points > 0).map((r) => r.player) ?? [], // prettier-ignore
-    season: ranking(s).filter((r) => r.rank === 1 && r.total > 0).map((r) => r.player.id), // prettier-ignore
-  };
-}
+/** The finished teams, best first: most points, then fewest turns, then whoever got there first. */
+export const finishers = (s: State) =>
+  s.teams.filter((t) => t.finish).sort((a, b) => b.finish!.points - a.finish!.points || a.finish!.turns - b.finish!.turns || a.finish!.at - b.finish!.at); // prettier-ignore

@@ -9,6 +9,8 @@ import { isPractice, maxPodSize, type AnyGame, type BotLevel } from "../../multi
 function botOptions(def: AnyGame, values: Record<string, unknown>): ParamSchema {
   const { solo, minPlayers } = def.meta;
   if (!solo) return {};
+  if (solo.bots === 0)
+    return { practice: { type: "boolean", label: "Try it yourself", default: false, hint: "Play without a class." } };
   return {
     practice: { type: "boolean", label: "Practice with bots", default: false, hint: "Try the game without a class." },
     bots: {
@@ -72,7 +74,7 @@ export function setupOf(def: AnyGame, chosen: Record<string, unknown> = {}, join
     values,
     botSchema: joined ? {} : withPlatform ? all : solo ? { practice: all.practice } : {},
     practicing: withPlatform || (!joined && isPractice(config, plain)),
-    bots: withPlatform ? (bot.bots as number) : 0,
-    level: withPlatform ? (bot.botLevel as BotLevel) : "medium",
+    bots: withPlatform ? ((bot.bots as number | undefined) ?? 0) : 0,
+    level: withPlatform ? ((bot.botLevel as BotLevel | undefined) ?? "medium") : "medium",
   };
 }

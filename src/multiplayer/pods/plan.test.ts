@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shuffle, streamFor } from "../../core/math";
-import { deal, movementOf, planPods, podAdvice, podSizes, podsFor, roundPlan, seatsOf, type PlanInput, type PodPlan, type PodRound, type PodSettings } from "./plan"; // prettier-ignore
+import { deal, mixTeams, movementOf, planPods, podAdvice, podSizes, podsFor, roundPlan, seatsOf, type PlanInput, type PodPlan, type PodRound, type PodSettings } from "./plan"; // prettier-ignore
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${String(i + 1).padStart(2, "0")}`);
 const plan = (n: number, over: Partial<PlanInput> = {}) =>
@@ -162,5 +162,25 @@ describe("what the setup page says", () => {
     expect(podAdvice(7, settings)).toEqual(["7 players: 2 pods of 4 or 3."]);
     expect(podAdvice(17, settings)[0]).toBe("17 players: 4 pods of 4, and 1 watching each round, taking turns.");
     expect(podAdvice(12, { ...settings, podCount: 1 })).toHaveLength(3);
+  });
+});
+
+describe("teams with a place for everyone", () => {
+  it("are as even as can be, up to 40 players", () => {
+    for (let n = 1; n <= 40; n++)
+      for (const size of [2, 3, 4]) {
+        const teams = mixTeams(ids(n), size, [], n);
+        const sizes = teams.map((t) => t.length);
+        expect(teams.flat().sort()).toEqual(ids(n));
+        expect(Math.max(...sizes)).toBeLessThanOrEqual(size);
+        expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+      }
+  });
+
+  it("don't repeat a pair while there's another way", () => {
+    const history: PodRound[] = [];
+    for (let i = 0; i < 4; i++) history.push({ pods: mixTeams(ids(40), 4, history, 7), bench: [] });
+    const pairs = history.flatMap((r) => r.pods.flatMap((t) => t.flatMap((a) => t.filter((b) => a < b).map((b) => a + b)))); // prettier-ignore
+    expect(new Set(pairs).size).toBe(pairs.length);
   });
 });

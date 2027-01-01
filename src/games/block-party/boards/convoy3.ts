@@ -1,0 +1,227 @@
+import type { Library } from "./index";
+
+/** Three blocks. None has a goal the others can ignore. */
+export const CONVOY_3: Library = {
+  easy: [
+    {
+      id: "convoy3-easy-1",
+      rows: [".......", "....##.", "...#...", ".......", "......."],
+      blocks: [
+        { start: { x: 2, y: 3 }, goal: { x: 5, y: 4 } },
+        { start: { x: 6, y: 0 }, goal: { x: 0, y: 0 } },
+        { start: { x: 1, y: 0 }, goal: { x: 3, y: 0 } },
+      ],
+      loops: [],
+      best: 6,
+      answer: ["wneee", "wwwnsw", "nwsee"],
+    },
+    {
+      id: "convoy3-easy-2",
+      rows: ["...#...", ".......", ".......", "..##...", "......."],
+      blocks: [
+        { start: { x: 4, y: 2 }, goal: { x: 4, y: 4 } },
+        { start: { x: 6, y: 3 }, goal: { x: 2, y: 0 } },
+        { start: { x: 0, y: 3 }, goal: { x: 4, y: 3 } },
+      ],
+      loops: [],
+      best: 6,
+      answer: ["--ennw", "swsww", "senee"],
+    },
+    {
+      id: "convoy3-easy-3",
+      rows: [".......", ".......", "......#", "#......", ".......", "..#...."],
+      blocks: [
+        { start: { x: 4, y: 4 }, goal: { x: 2, y: 3 } },
+        { start: { x: 0, y: 4 }, goal: { x: 6, y: 2 } },
+        { start: { x: 3, y: 1 }, goal: { x: 1, y: 5 } },
+      ],
+      loops: [],
+      best: 7,
+      answer: ["sen-wsw", "eessene", "nenwnw"],
+    },
+    {
+      id: "convoy3-easy-4",
+      rows: ["..#...#", "......#", ".......", "....##.", ".......", "......."],
+      blocks: [
+        { start: { x: 3, y: 2 }, goal: { x: 4, y: 3 } },
+        { start: { x: 5, y: 5 }, goal: { x: 1, y: 2 } },
+        { start: { x: 0, y: 1 }, goal: { x: 0, y: 5 } },
+      ],
+      loops: [],
+      best: 7,
+      answer: ["nwwsene", "swwwws", "enwnn"],
+    },
+    {
+      id: "convoy3-easy-5",
+      rows: ["#......", ".......", ".....##", ".......", ".......", "..#...."],
+      blocks: [
+        { start: { x: 1, y: 4 }, goal: { x: 4, y: 1 } },
+        { start: { x: 1, y: 2 }, goal: { x: 5, y: 2 } },
+        { start: { x: 3, y: 0 }, goal: { x: 5, y: 4 } },
+      ],
+      loops: [],
+      best: 7,
+      answer: ["eess", "nenssee", "nwnene"],
+    },
+    {
+      id: "convoy3-easy-6",
+      rows: ["##.....", ".......", ".......", ".......", "#......"],
+      blocks: [
+        { start: { x: 3, y: 4 }, goal: { x: 4, y: 2 } },
+        { start: { x: 4, y: 1 }, goal: { x: 6, y: 0 } },
+        { start: { x: 6, y: 4 }, goal: { x: 1, y: 2 } },
+      ],
+      loops: [],
+      best: 8,
+      answer: ["swwsene", "nwsese", "swwnwssw"],
+    },
+  ],
+  medium: [
+    {
+      id: "convoy3-medium-1",
+      rows: ["#...#", ".....", ".#...", ".....", "#...."],
+      blocks: [
+        { start: { x: 1, y: 4 }, goal: { x: 1, y: 0 } },
+        { start: { x: 3, y: 0 }, goal: { x: 0, y: 3 } },
+        { start: { x: 3, y: 3 }, goal: { x: 2, y: 2 } },
+      ],
+      loops: [],
+      best: 8,
+      answer: ["esessww", "-nnww", "swnsnesw"],
+    },
+    {
+      id: "convoy3-medium-2",
+      rows: ["......", "......", ".....#", "...#..", "......", "...#.."],
+      blocks: [
+        { start: { x: 0, y: 1 }, goal: { x: 4, y: 5 } },
+        { start: { x: 0, y: 3 }, goal: { x: 1, y: 4 } },
+        { start: { x: 3, y: 5 }, goal: { x: 2, y: 3 } },
+      ],
+      loops: [],
+      best: 8,
+      answer: ["nenene", "newesenw", "swsw-ne"],
+    },
+    {
+      id: "convoy3-medium-3",
+      rows: ["....#", ".#..#", ".....", ".....", "....#"],
+      blocks: [
+        { start: { x: 1, y: 0 }, goal: { x: 2, y: 2 } },
+        { start: { x: 3, y: 0 }, goal: { x: 3, y: 1 } },
+        { start: { x: 2, y: 1 }, goal: { x: 2, y: 3 } },
+      ],
+      loops: [],
+      best: 9,
+      answer: ["ennwsen", "nn-ss-wne", "wsenn"],
+    },
+    {
+      id: "convoy3-medium-4",
+      rows: ["......#", "..#....", ".......", "#....#.", ".......", "...#..."],
+      blocks: [
+        { start: { x: 1, y: 0 }, goal: { x: 6, y: 4 } },
+        { start: { x: 5, y: 3 }, goal: { x: 1, y: 2 } },
+        { start: { x: 3, y: 2 }, goal: { x: 4, y: 4 } },
+      ],
+      loops: [],
+      best: 9,
+      answer: ["neennsene", "nws-wsw", "-nneswsen"],
+    },
+    {
+      id: "convoy3-medium-5",
+      rows: [".......", ".....#.", ".#.....", ".......", "....#..", "##....."],
+      blocks: [
+        { start: { x: 3, y: 1 }, goal: { x: 1, y: 1 } },
+        { start: { x: 5, y: 1 }, goal: { x: 1, y: 4 } },
+        { start: { x: 5, y: 3 }, goal: { x: 0, y: 2 } },
+      ],
+      loops: [],
+      best: 10,
+      answer: ["wneneswsw", "nwnse-wnww", "wnnwse-sww"],
+    },
+    {
+      id: "convoy3-medium-6",
+      rows: ["#....", ".....", ".....", "...#.", ".#...", "....."],
+      blocks: [
+        { start: { x: 1, y: 4 }, goal: { x: 0, y: 0 } },
+        { start: { x: 0, y: 2 }, goal: { x: 2, y: 3 } },
+        { start: { x: 4, y: 4 }, goal: { x: 2, y: 4 } },
+      ],
+      loops: [],
+      best: 10,
+      answer: ["s-wn-eswss", "nssnenenws", "wwsen"],
+    },
+  ],
+  hard: [
+    {
+      id: "convoy3-hard-1",
+      rows: [".....", ".....", ".###.", ".....", ".....", "....#"],
+      blocks: [
+        { start: { x: 3, y: 4 }, goal: { x: 3, y: 0 } },
+        { start: { x: 0, y: 0 }, goal: { x: 4, y: 2 } },
+        { start: { x: 4, y: 1 }, goal: { x: 0, y: 2 } },
+      ],
+      loops: [],
+      best: 10,
+      answer: ["wwss-ese", "nesenne", "wnws-n-swn"],
+    },
+    {
+      id: "convoy3-hard-2",
+      rows: [".....", "...#.", "...#.", "...#.", "....."],
+      blocks: [
+        { start: { x: 3, y: 4 }, goal: { x: 2, y: 0 } },
+        { start: { x: 2, y: 3 }, goal: { x: 1, y: 4 } },
+        { start: { x: 0, y: 1 }, goal: { x: 2, y: 2 } },
+      ],
+      loops: [],
+      best: 10,
+      answer: ["we-wswsees", "wnessnwn", "enwseen"],
+    },
+    {
+      id: "convoy3-hard-3",
+      rows: ["##....", "......", "..#...", "......", "......"],
+      blocks: [
+        { start: { x: 2, y: 1 }, goal: { x: 0, y: 1 } },
+        { start: { x: 3, y: 4 }, goal: { x: 2, y: 0 } },
+        { start: { x: 1, y: 3 }, goal: { x: 5, y: 2 } },
+      ],
+      loops: [],
+      best: 11,
+      answer: ["eenwwsww", "se-nseswsw", "-en-eseswne"],
+    },
+    {
+      id: "convoy3-hard-4",
+      rows: ["...#..", "......", "......", "...#..", "#..#.."],
+      blocks: [
+        { start: { x: 0, y: 4 }, goal: { x: 4, y: 1 } },
+        { start: { x: 3, y: 2 }, goal: { x: 5, y: 2 } },
+        { start: { x: 2, y: 1 }, goal: { x: 1, y: 0 } },
+      ],
+      loops: [],
+      best: 11,
+      answer: ["seensees", "we-wwneesee", "w-nn-esws"],
+    },
+    {
+      id: "convoy3-hard-5",
+      rows: ["....##", "......", "......", ".#.#..", "......"],
+      blocks: [
+        { start: { x: 5, y: 3 }, goal: { x: 3, y: 3 } },
+        { start: { x: 0, y: 2 }, goal: { x: 5, y: 1 } },
+        { start: { x: 1, y: 3 }, goal: { x: 2, y: 2 } },
+      ],
+      loops: [],
+      best: 12,
+      answer: ["wswnwwsene", "e-ne-wnesees", "-eesenwsw"],
+    },
+    {
+      id: "convoy3-hard-6",
+      rows: ["#.....", "...#..", "......", "..#...", "......"],
+      blocks: [
+        { start: { x: 2, y: 3 }, goal: { x: 2, y: 4 } },
+        { start: { x: 5, y: 1 }, goal: { x: 4, y: 0 } },
+        { start: { x: 3, y: 1 }, goal: { x: 5, y: 2 } },
+      ],
+      loops: [],
+      best: 13,
+      answer: ["wsee-ewsennww", "nnss-wse--nws", "enwsennes"],
+    },
+  ],
+};

@@ -141,7 +141,7 @@ export function Lobby({ session, gameId }: { session: HostSession; gameId: strin
   const { minPlayers } = def.meta;
   // Once a student has joined, it's a class game. A game's own bots then play along.
   const joined = session.players.size > 0;
-  const { values: config, practicing: alone } = setupOf(def, configs[gameId], joined);
+  const { values: config, practicing: alone, bots } = setupOf(def, configs[gameId], joined);
   const pods = splitIntoPods(named, maxPodSize(def, config)).map((p) => p.length);
   if (solo)
     return <Playing key={solo.id} solo={solo} title={def.meta.title} again={play} leave={leave} practice={ownBots} />;
@@ -150,7 +150,7 @@ export function Lobby({ session, gameId }: { session: HostSession; gameId: strin
     <div className="mp-lobby">
       {alone ? (
         <section className="mp-join">
-          <h2>Practicing with bots</h2>
+          <h2>{bots > 0 || ownBots ? "Practicing with bots" : "Trying it yourself"}</h2>
           <p>You'll play as a student, right here. There's nothing to join.</p>
           <button className="primary mp-big" onClick={play}>
             Play

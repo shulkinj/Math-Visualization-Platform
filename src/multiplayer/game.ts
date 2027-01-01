@@ -18,14 +18,14 @@ export interface GameMeta {
   estimatedMinutes: number;
   /** The teacher may split the class into teams. Each player's `teamId` is then their team's name. */
   supportsTeams?: boolean;
-  /** Set this to let one person play against bots, with no room or server. Best along with `soloAction`. */
+  /** Set this to let one person play, against bots or alone, with no room or server. Best along with `soloAction`. */
   solo?: SoloSetup;
   /** Discussion questions the teacher can put on the screen. */
   debriefPrompts: string[];
 }
 
 export interface SoloSetup {
-  /** How many bots to suggest. */
+  /** How many bots to suggest. 0 for a game that one person plays with no bots at all, such as a puzzle. */
   bots: number;
   /** Options to show up front. The others are folded away. */
   show?: string[];

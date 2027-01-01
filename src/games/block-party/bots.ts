@@ -1,63 +1,39 @@
-/**
- * Bots for practice, for the simulator, and for a class with one student. Each is a function of the board everyone in
- * its pod can see and some seeded chance, so it knows no more than a student would. None ever chooses to fall.
- */
-import { mulberry32, pick } from "../../core/math";
-import { type Block, type BoardMap, type Cell, footprint, type Move, overlaps, roll, safeRolls, sizeOf } from "./board";
-import type { Trace } from "./pod";
-import { distances, placeId } from "./solve";
+/** A stand-in for a student, for the simulator and the tests. It sees only what a student is sent. */
+import { pick } from "../../core/math";
+import { getsHome, loopOf, moverOf, play } from "./run";
+import type { Action } from "./rules";
+import { periodOf, wayAround } from "./solve";
+import type { PlayerView } from "./views";
 
-export const SKILLS = ["novice", "average", "sharp"] as const;
-export type Skill = (typeof SKILLS)[number];
+/** Null to wait. */
+export function chooseAction(v: PlayerView, rng: () => number): Action | null {
+  const { team, board, round, phase } = v;
+  if (phase !== "play" || !team || team.running || team.done) return null;
+  if (team.turns !== null) return { type: "done", round, on: true };
+  const { routes, blocks } = team;
+  const home = routes.map((r, i) => getsHome(board, i, r));
+  const loops = board.loops.map((_, i) => loopOf(board, i));
+  const route = (block: number, around: number[]): Action | null => {
+    const others = [...around.map((i) => moverOf(board, i, routes[i])), ...loops];
+    const settled = Math.max(0, ...around.map((i) => routes[i].length));
+    const way = wayAround(board, block, others, { settled, period: periodOf(board) });
+    return way && way !== routes[block] ? { type: "route", round, block, route: way } : null;
+  };
 
-/** How often each rolls anywhere safe instead of toward its goal. */
-const STRAYS: Record<Skill, number> = { novice: 0.3, average: 0.1, sharp: 0 };
-
-/** Skills go round the seats, so any few bots are a mix. */
-export const skillOf = (seat: number, seed: number): Skill =>
-  SKILLS[(seat + Math.floor(mulberry32(seed)() * 3)) % SKILLS.length];
-
-/** What a bot looks at: all public in its pod. */
-export interface BotSight {
-  map: BoardMap;
-  /** Where every block is, by slot. */
-  blocks: readonly (Block | null)[];
-  last: Pick<Trace, "steps"> | null;
-}
-
-const near = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1;
-
-/** Null if it's off the board and has nothing to choose. */
-export function chooseMove(
-  { map, blocks, last }: BotSight,
-  slot: number,
-  skill: Skill,
-  rng: () => number,
-): Move | null {
-  const at = blocks[slot];
-  if (!at) return null;
-  const safe = safeRolls(map, at);
-  if (!safe.length) return "wait";
-  if (rng() < STRAYS[skill]) return pick(rng, safe);
-
-  const { width } = sizeOf(map);
-  let extra: ((b: Block) => number) | undefined;
-  if (skill === "sharp") {
-    // Places beside other blocks cost more, and so does the one it just bounced off, so it finds a way around.
-    const others = blocks.flatMap((b, i) => (b && i !== slot ? footprint(b) : []));
-    const mine = last?.steps.find((s) => s.slot === slot);
-    const refused = mine?.end === "bounced" && mine.roll && mine.from ? roll(mine.from, mine.roll) : null;
-    extra = (b) =>
-      (footprint(b).some((c) => others.some((o) => near(c, o))) ? 1 : 0) + (refused && overlaps(b, refused) ? 2 : 0);
+  const mine = blocks.flatMap((b, i) => (b.mine ? [i] : []));
+  const missing = mine.filter((i) => !home[i]);
+  // The first try is often a hasty one, as a student's might be.
+  const planned = (not: number) => (rng() < 0.4 ? [] : routes.flatMap((_, i) => (i !== not && home[i] ? [i] : [])));
+  if (missing.length) {
+    const block = pick(rng, missing);
+    return route(block, planned(block)) ?? route(block, []);
   }
-  const far = distances(map, map.slots[slot].goal, extra);
-  const cost = (b: Block) => (far.get(placeId(b, width)) ?? Infinity) + (extra?.(b) ?? 0);
-  const best = Math.min(...safe.map((d) => cost(roll(at, d))));
-  return pick(rng, safe.filter((d) => cost(roll(at, d)) === best)); // prettier-ignore
-}
-
-/** How long a practice bot takes to choose. Never at once, and a good one isn't always first. */
-export function thinkMs(skill: Skill, rng: () => number): number {
-  const slow = { novice: 1.15, average: 1, sharp: 0.9 }[skill];
-  return Math.round(slow * (1200 + 2400 * (rng() + rng())));
+  if (!home.every(Boolean)) return null;
+  const { bumped } = play(board, routes);
+  const ready = team.members.find((m) => m.id === v.me.id)?.voted;
+  if (!bumped.length || rng() < 0.1) return ready ? null : { type: "run", round, on: true };
+  const trouble = mine.filter((i) => bumped.includes(i));
+  if (!trouble.length || rng() < 0.4) return null;
+  const block = pick(rng, trouble);
+  return route(block, routes.flatMap((_, i) => (i === block ? [] : [i]))) ?? route(block, planned(block)); // prettier-ignore
 }

@@ -24,6 +24,12 @@ describe("practicing with bots from the setup page", () => {
     expect(setupOf(def, { practice: true, timer: "60" }).values.timer).toBe("60");
   });
 
+  it("has no bots to choose in a game one person plays alone", async () => {
+    const s = setupOf(await loadGame("block-party"), { practice: true });
+    expect(s).toMatchObject({ practicing: true, bots: 0, values: { mode: "clockwork", minutes: 0 } });
+    expect(Object.keys(s.botSchema)).toEqual(["practice"]);
+  });
+
   it("goes back to a class game once a student has joined", async () => {
     const s = setupOf(await loadGame("slope-snipers"), { practice: true }, true);
     expect(s).toMatchObject({ practicing: false, bots: 0, botSchema: {}, values: { timer: "120" } });

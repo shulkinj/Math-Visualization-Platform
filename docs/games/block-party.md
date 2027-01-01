@@ -1,98 +1,86 @@
 # Block Party
 
-Everyone rolls a 1×1×2 block to their own goal, on the same board, at the same time. Everyone in a pod secretly plans up to 3 moves ahead. Each turn, everyone's next move happens at the same time. Blocks bump, block each other and fall. Stand your block on your goal to dock, score, and set off again for another lap.
+Roll 1×1×2 blocks to their goals by planning whole routes first, then running every route at once. Everything is in the open and nothing is left to chance, so you can work out the whole run before you press the button. One bump and it stops.
 
-This is the first version. It's a logic puzzle and doesn't teach a standard.
+There are two games, which share one planner:
+
+- **Convoy** is for a class. A team of 2 to 4 gets all its blocks home together, in as few turns as it can.
+- **Clockwork** is for one person. Get one block past gray blocks that repeat a loop. A whole class can play it too, each on their own.
+
+It's a logic puzzle and doesn't teach a standard.
 
 - [Teacher guide](#teacher-guide)
 - [Rules](#rules)
-- [Pods](#pods)
 - [Every option](#every-option)
 - [Work on the code](#work-on-the-code)
 - [Left for later](#left-for-later)
 
 ## Teacher guide
 
-**Players:** 1 to 40. Up to 16 play at once, and in a bigger class some watch each round and take turns. **Time:** about 13 minutes for 3 rounds, going by simulated games. It hasn't been timed with a real class.
+**Players:** 1 to 40, and everyone plays every round. **Time:** 4 rounds of up to 6 minutes each, plus time to talk about the best runs. It hasn't been timed with a real class.
 
-1. Open `#/host` and pick **Block Party**. The setup page lists the rounds, and the lobby says how the class will be split.
-2. To try it alone, turn on **Practice with bots** and press **Play**. Turned on in a room, the bots join your students.
+1. Open `#/host` and pick **Block Party**. The lobby says how many teams there'll be.
+2. Students get a moment to find their team. Teammates need to talk, so let them sit together.
+3. The whole class has the same board. Your screen shows it and how each team is doing, but never anyone's routes.
+4. When every team is done, or time is up, your screen replays up to 4 different best runs side by side. Click one, or press 1 to 4, to see it bigger, and Esc to see them all.
 
-| You want to                 | Do this                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| See one pod bigger          | Click it, or press 1 to 4. Esc shows them all                                         |
-| Hold or hurry one pod       | **Pause** or **Resolve now** on its panel. Anyone with nothing planned is out of time |
-| Finish the round            | **End round now**                                                                     |
-| Hurry every pod by one turn | **Next step**, while a round is on                                                    |
-| Move a student              | Between rounds, drag a name to a pod, or onto another name to swap                    |
-| Need more time for that     | **Pause**, in the bar at the top                                                      |
+| You want to                       | Do this                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| Finish the round                  | **End round now**                                                          |
+| Show a way to do it in the fewest | **Show an answer**, once the round is over                                 |
+| Go on                             | **Next board**. Nothing moves on by itself after a round                   |
+| Try it yourself first             | Turn on **Try it yourself** on the setup page, or use `#/solo/block-party` |
 
-Students tap up to 3 arrows and see where each roll would take their block. **Undo** takes back the last one and **Clear** takes back them all. Keys work too: arrows or WASD, space to wait, Backspace to undo and Esc to clear. A student whose pod is done, or who is sitting out, can watch any other pod.
+**If a student does nothing for a minute, or drops off,** their teammates can plan that block too. It goes back to its owner as soon as they do something. A block nobody owns, in a team smaller than the board, can be planned by anyone on the team.
 
-Sound is off until you press the sound button. The pod in focus, or under the pointer, is heard in full and the others quietly.
+**If one student is planning for everyone,** remember that they can't change a block whose owner is active. Ask each student to explain their own block's route.
 
 ## Rules
 
-- **Plans** hold up to 3 moves. The first happens this turn and the rest wait their turn. You can add, undo or clear until then. Only you see your plan. The others see just that you're ready.
-- **Turns** go as soon as everyone in the pod has something planned and the last turn has been seen, or when time runs out. The last person to plan has a moment to change their mind. Being first earns nothing.
-- **A bump, a fall or a dock clears your plan.** While your block is off the board, you can plan its next lap.
-- **Bumps:** two blocks heading for the same tile both bounce back. So do two that would trade places, and one that runs into a block that isn't moving. A bounce can stop the block behind it. Following a block that really moves away is fine.
-- **Falling:** over a gap, off the edge, or standing up on a cracked tile. Lying across cracked tiles is safe. A block that falls comes back at its start the next turn. A bounce comes first, so a block that bounces doesn't fall.
-- **Docking** takes standing up on your own goal. Another player's goal is a plain tile to you.
-- **Waits:** 3 for each round. Running out of time uses one. With none left, the block is nudged: a safe roll, chosen by chance.
-- **Points:** 3 for each dock. For each lap, the first in the pod gets 2 more and the second 1 more. Ties share, and the next place is skipped.
-- **A round** lasts twice the shortest path plus 6 turns, so there's time for about two laps.
-- **Drones** fill empty seats. They roll about by chance, bump like anyone, and never score.
+- **A route** is a list of moves: rolls, and waits. It can have up to 24.
+- **Every turn,** all the blocks make their next move at once. A block whose route has ended stays where it is.
+- **Home** is standing up on your own goal. A block that's home is out of the way from the next turn on. Another block's goal is a plain tile to you.
+- **A bump** is two blocks ending a turn on the same tile, or trading places. Following a block that moves away is fine. A bump stops the run, and everyone goes back to the start with their routes kept.
+- **Look ahead:** the slider shows where every block will be on any turn. A roll from there replaces the rest of that block's route. A wait goes in between, and pushes the rest back a turn.
+- **To run,** someone presses **Run**. It goes as soon as everyone who's active agrees, or 10 seconds later. Changing any route calls it off.
+- **Points:** 10 for getting every block home in the fewest turns possible, less 1 for each extra turn and 1 for each bump before it (3 at most). Getting home is always worth at least 4. A team that doesn't make it gets 1 for each block it got home in its best run, up to 3. Everyone on the team gets the same.
+- A team that's home can try again for more. Only its best counts.
 
-## Pods
-
-Each pod plays at its own speed and never waits for another. New ones are made every round:
-
-- **Shuffle** mixes the class so students meet as few of the same opponents as possible.
-- **Bracket** is a ladder. After a random first round, the leaders play in Gold, then Silver, Bronze and Copper. Everyone plays every round. With the Finals on, Gold in the last round is the championship.
-
-With more than 16 students, nobody sits out twice in a row unless there are more than 32. Students who sit out more often have fewer chances to score, so for a big class choose enough rounds for turns to even out.
+Keys: arrows or WASD to roll, space to wait, Backspace to undo, `,` and `.` to go back and on a turn, and 1 to 4 to choose a block.
 
 ## Every option
 
-| Option                | Starts at | Notes                                                  |
-| --------------------- | --------- | ------------------------------------------------------ |
-| Rounds                | 3         | 1 to 8                                                 |
-| Pods                  | Shuffle   | Or bracket                                             |
-| End with the Finals   | On        | Bracket only                                           |
-| Number of pods        | Automatic | Or 1 to 4                                              |
-| Players in a pod      | 4         | 2 to 4. What automatic aims for                        |
-| Most time for a turn  | 20 s      | The clock also allows 2.5 s for watching the last turn |
-| Most time for a round | 9 min     | Each pod still finishes the turn it's on               |
-| Practice with bots    | Off       | Up to 12, at three skills or a mix                     |
+| Option                | Starts at    | Notes                                                      |
+| --------------------- | ------------ | ---------------------------------------------------------- |
+| Game                  | Convoy       | Clockwork, when playing alone                              |
+| Boards                | Easy to hard | Or all easy, medium or hard. None comes up twice in a game |
+| Rounds                | 4            | 1 to 6                                                     |
+| Team size             | Up to 4      | Pairs have two blocks each. Teams of 3 get boards with 3   |
+| New teams every round | Off          | On, students are kept from meeting the same people again   |
+| Most time for a round | 6 min        | 0 for no limit, which is what playing alone uses           |
 
 ## Work on the code
 
-| File                    | Job                                                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `board.ts`              | Rolls, tiles, and turning or flipping a map                                                                |
-| `resolve.ts`            | One turn: who bounces, falls, docks and comes back. Returns a trace, pass by pass                          |
-| `solve.ts`              | Shortest paths                                                                                             |
-| `maps/`                 | The maps, and `check.ts`, which says what's wrong with one                                                 |
-| `pod.ts`                | One pod's game. It can't name another pod, so pods can't affect each other                                 |
-| `state.ts`, `rules.ts`  | The season: rounds, breaks, late joiners and the teacher's controls                                        |
-| `views.ts`              | What each student and the projector are sent. A plan goes only to its owner                                |
-| `scene.ts`, `reveal.ts` | A board as a 3D scene, and a trace as an animation, both as plain data for the [3D engine](../ENGINE3D.md) |
-| `audio.ts`              | Which pod is heard, how loud, and from which side                                                          |
-| `bots.ts`, `sim.ts`     | Bots and the simulator                                                                                     |
+| File                       | Job                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `board.ts`                 | Rolls, tiles, and turning or flipping a board                                                 |
+| `run.ts`                   | What happens when a set of routes is run                                                      |
+| `solve.ts`                 | The fewest turns a board can be done in, by trying everything                                 |
+| `boards/`                  | The 54 boards, and `check.ts`, which says what's wrong with one                               |
+| `state.ts`, `rules.ts`     | Teams, rounds, points, late students and the teacher's controls                               |
+| `views.ts`                 | What each student and the projector are sent. Routes go only to the team until the round ends |
+| `scene.ts`                 | A board and a run as plain data for the [3D engine](../ENGINE3D.md)                           |
+| `Planner.tsx`, `Stage.tsx` | Planning routes and looking ahead, and drawing the board                                      |
+| `bots.ts`                  | A stand-in for a student, for the simulator and tests                                         |
 
-Pods are planned by `planPods` in `src/multiplayer/pods/`, which any game can use.
+**To add a board,** put it in one of the files in `boards/` with its `best` and an `answer`, and run `npm test`. The tests prove that nobody can do it in fewer turns, that the shortest routes alone don't work, and that the blocks really get in each other's way.
 
-**To add a map,** put it in `maps/two.ts` or `maps/four.ts` and run `npm test`. It must look the same after a half turn (two seats) or a quarter turn (four seats), take 9 to 12 rolls, have goals that can be entered two ways, make the players' paths meet, and have no spot where one parked block shuts someone out.
-
-**To check balance:**
+**To play a whole class with bots:**
 
 ```bash
-npm run sim -- block-party --players 16 --pods 4 --pod-mode bracket
+npm run sim -- block-party --players 30 --mode convoy
 ```
-
-In 20 games of 16 bots, each player averaged 1.4 docks and 2.9 bounces a round, and 7% of rounds went by without a dock. Average points a round were 3.5 for novice bots, 6.6 for average ones and 8.6 for sharp ones. Bots never choose to fall and always plan in time, so the simulator's falls and nudges are always 0.
 
 ## Left for later
 
-Boards for 8 players, teams, hints, a rule for standoffs, replays, awards and a richer look are planned for the next versions.
+Moving a student to another team, bots as teammates, boards for more than 4 blocks, special tiles, and students making boards for each other.

@@ -11,7 +11,13 @@
 }
 .bp button[aria-pressed="true"] {
   border-color: var(--cyan);
-  color: var(--cyan);
+}
+.bp h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.bp p {
+  margin: 0;
 }
 .bp-top {
   display: flex;
@@ -23,17 +29,6 @@
 .bp-top .spacer {
   flex: 1;
 }
-.bp-break {
-  text-align: center;
-  padding: 0.4rem;
-}
-.bp-break h2 {
-  margin: 0.2rem;
-}
-.bp-break ol {
-  display: inline-block;
-  text-align: left;
-}
 .bp-main {
   flex: 1;
   min-height: 0;
@@ -42,263 +37,246 @@
 .bp-stage {
   flex: 1;
   min-width: 0;
-  min-height: 260px;
+  min-height: 220px;
 }
 .bp-side {
-  width: 260px;
+  width: 340px;
+  box-sizing: border-box;
   padding: 0.6rem;
   overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
-.bp-seats {
+.bp-wide {
+  width: min(46%, 640px);
+}
+.bp-words {
+  padding: 0.4rem;
+}
+.bp-words ol {
+  display: inline-block;
+  margin: 0.4rem 0;
+  text-align: left;
+}
+.bp-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.9;
+}
+.bp-news {
+  min-height: 2.8em;
+  color: var(--butter);
+}
+.bp-news.bad {
+  color: var(--peach);
+}
+.bp-hint {
+  min-height: 2.6em;
+}
+
+/* One row for each block's route. */
+.bp-routes {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
-}
-.bp-side .bp-seats {
   flex-direction: column;
+  gap: 4px;
 }
-.bp-news {
-  height: 4.2em;
-  overflow: hidden;
-  margin: 0;
-  color: var(--butter);
+.bp-routes button,
+.bp-loop {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 0.2rem 0.6rem;
+  text-align: left;
+}
+.bp-routes button[aria-pressed="true"] {
+  background: var(--glass);
+}
+.bp-routes small {
+  color: var(--fg-dim);
+}
+.bp-chips {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.bp-chips i {
+  width: 1.35em;
+  line-height: 1.4;
+  border-radius: 4px;
+  text-align: center;
+  font-style: normal;
+}
+.bp-chips i.now {
+  background: var(--cyan);
+  color: #0b1230;
+}
+.bp-chips i.bad {
+  outline: 2px solid var(--peach);
+  outline-offset: -2px;
+}
+
+.bp-look {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bp-look label {
+  flex: 1;
+  font-size: 0.85rem;
+}
+.bp-look input {
+  display: block;
+  width: 100%;
+}
+.bp-look button {
+  width: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.bp-controls {
+  display: flex;
+  gap: 0.6rem;
 }
 .bp-pad {
   display: grid;
-  grid-template-columns: repeat(3, 64px);
-  grid-auto-rows: 64px;
-  gap: 6px;
-  justify-content: center;
+  grid-template-columns: repeat(3, 50px);
+  grid-auto-rows: 48px;
+  gap: 4px;
 }
 .bp .bp-pad button {
   padding: 0;
   text-align: center;
-  font-size: 1.7rem;
+  font-size: 1.6rem;
 }
-.bp-north {
+.bp-n {
   grid-area: 1 / 2;
 }
-.bp-west {
+.bp-w {
   grid-area: 2 / 1;
 }
-.bp-east {
+.bp-e {
   grid-area: 2 / 3;
 }
-.bp-south {
+.bp-s {
   grid-area: 3 / 2;
 }
-.bp-plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.7rem;
+.bp-wait {
+  grid-area: 2 / 2;
 }
-.bp-plan > span {
-  flex-basis: 100%;
-  height: 1.4em;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.bp-plan ol {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bp-plan li {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  color: var(--fg-dim);
-}
-.bp-plan li.set,
-.bp-plan li.docks {
-  border: 1px solid var(--cyan);
-  color: var(--cyan);
-  font-size: 1.2rem;
-}
-.bp-plan li.docks {
-  background: var(--glass);
-  border-color: var(--butter);
-  color: var(--butter);
-}
-.bp-plan li.falls {
-  border: 1px solid var(--red);
-  color: var(--red);
-  font-size: 1.2rem;
+.bp .bp-pad .bp-wait {
+  font-size: 0.85rem;
 }
 .bp-edit {
+  flex: 1;
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 6px;
 }
 .bp-edit button {
   flex: 1;
+  text-align: center;
 }
-.bp-panel {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.bp-chip,
-.bp-foot {
+.bp-done {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.85rem;
 }
-.bp-flash {
-  position: absolute;
-  inset: 0;
-  border: 4px solid var(--butter);
-  opacity: 0;
-  animation: bp-flash 1.2s ease-out 0.8s;
+
+/* How every team is doing, on the projector. */
+.bp-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
 }
-.bp-flash.bp-fall {
-  border-color: var(--red);
-}
-.bp-flash.bp-cascade {
-  border-color: var(--cyan);
-}
-.fx-calm .bp-flash {
-  animation: none;
-}
-@keyframes bp-flash {
-  20% {
-    opacity: 1;
-  }
-}
-.bp-show {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.bp-moves {
-  padding: 0 0.8rem;
-  max-height: 62%;
-  overflow: auto;
-  font-size: 0.9rem;
-}
-.bp-moves h3 {
-  margin: 0 0 0.3rem;
-  font-size: 0.95rem;
-  color: var(--cyan);
-  font-weight: 600;
-}
-.bp-moves p {
-  margin: 0.2rem;
-}
-.bp-row {
-  display: flex;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-}
-.bp-row section {
-  flex: 1;
-  min-width: 0;
+.bp-cards li {
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
-.bp-new {
-  background: var(--glass);
+.bp-cards li.done {
+  border-color: var(--mint);
 }
-.bp button.bp-who {
-  min-height: 32px;
-  margin: 2px;
-  padding: 0.15rem 0.6rem;
-  cursor: grab;
+.bp-cards span {
+  color: var(--butter);
 }
-.bp-up {
-  color: var(--mint);
+.bp-cards small {
+  display: block;
+  color: var(--fg-dim);
 }
-.bp-down {
-  color: var(--peach);
+.bp-many {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  font-size: 0.85rem;
 }
-.bp-ring {
-  width: 26px;
-  height: 26px;
-  vertical-align: middle;
-  margin-right: 0.4rem;
-  transform: rotate(-90deg);
+.bp-many li {
+  padding: 0.2rem 0.5rem;
 }
-.bp-final {
-  box-shadow: inset 0 0 0 3px var(--butter);
+.bp-label {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.4rem;
 }
-.bp-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.bp-panel {
-  container-type: size;
-}
-@container (max-width: 330px) {
-  .bp-foot,
-  .bp-chip button + span ~ button {
-    display: none;
-  }
-  .bp-chip {
-    gap: 0.2rem;
-    padding: 0.2rem;
-    font-size: 0.75rem;
-  }
-}
+
 @media (max-width: 760px) {
   .bp-main {
     flex-direction: column;
   }
-  .bp-side {
+  .bp-side,
+  .bp-wide {
     width: auto;
+    flex: none;
+    max-height: 66%;
     padding: 0.3rem 0.6rem;
+    gap: 0.3rem;
   }
-  .bp-side > p {
-    margin: 0;
+  .bp-stage {
+    min-height: 180px;
   }
-  .bp-side .bp-seats {
-    flex-direction: row;
+  .bp-top {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  /* Two to a row, with the names left out: the signs and colors say which is which. */
+  .bp-routes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .bp-routes button,
+  .bp-loop {
+    padding: 0.1rem 0.4rem;
+    font-size: 0.8rem;
+  }
+  .bp-routes .bp-far {
+    display: none;
+  }
+  .bp-chips {
+    gap: 0;
+  }
+  .bp-news,
+  .bp-hint {
+    min-height: 1.4em;
     font-size: 0.85rem;
   }
-  .bp-controls {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto 1fr 1fr;
-    align-items: stretch;
-  }
-  .bp-plan {
-    grid-column: 1 / 3;
-  }
-  .bp-plan > span {
-    flex: 1;
-  }
-  .bp-news {
-    height: 1.4em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
   .bp-pad {
-    grid-row: 2 / 4;
-    grid-template-columns: repeat(3, 50px);
-    grid-auto-rows: 50px;
-    gap: 4px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bp-flash {
-    animation: none;
+    grid-template-columns: repeat(3, 48px);
+    grid-auto-rows: 44px;
   }
 }

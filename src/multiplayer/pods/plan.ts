@@ -128,6 +128,17 @@ function mix(players: readonly string[], sizes: readonly number[], history: read
   return best;
 }
 
+/** Splits everyone into teams of up to `size`, as even as possible, keeping apart those who've been together before. */
+export function mixTeams(
+  players: readonly string[],
+  size: number,
+  history: readonly PodRound[],
+  seed: number,
+): string[][] {
+  const sizes = podSizes(players.length, Math.ceil(players.length / size), size);
+  return mix(players, sizes, history, streamFor(`teams:${history.length}`, seed));
+}
+
 /**
  * Who sits out. Nobody does it twice in a row if that can be helped, then those who have done it least, then chance.
  * In the finals the leaders come before chance, so the championship isn't missing them by bad luck.
