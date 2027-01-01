@@ -195,7 +195,7 @@ The design is called Moonrise. It should make students feel smart and welcome: p
 
 - **Background:** night purple, `#12101E`. Stage is 16:9 and letterboxed.
 - **Palette** (`theme/colors.ts` and `theme/theme.css`): cyan `#7BDFF2`, peach `#FFAE96`, green `#86DF9C`, lilac `#C8A2F8`, buttercream `#FCE38A`, red `#FF6480`, text `#EAE6F5`. The constants keep Manim's names (`BLUE_C`, `GOLD_D`), with _A–E_ shades of each.
-- **Every color has one job:** peach is what to press next, cyan is the math and what's chosen, green is right (always with a tick or a word), red is not yet, buttercream is a hint or something worth noticing.
+- **Every color has one job:** peach is what to press next, cyan is the math and what's chosen, green is right (always with a tick or a word), red is not yet, buttercream is a hint or something worth noticing. Green and red are only for the student's answer: in Spot the mistake, the bad step is flagged in buttercream, never green.
 - **Conventions:** î = cyan, ĵ = peach, generic vectors buttercream, tangents peach, grid lines faint, axes in the text color. Use `ROLE`, not a color by name.
 - **Type:** KaTeX for all math, Young Serif for titles, Figtree for everything else.
 - **Glow:** only on what's under the mouse or reached with the keyboard. Moments in a game are the exception.

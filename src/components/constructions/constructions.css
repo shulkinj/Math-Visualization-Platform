@@ -1,0 +1,333 @@
+/* The construction board: paper, tools and steps. */
+.ruler-wrap {
+  position: relative;
+  flex: none;
+}
+.ruler-board {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+  background: var(--bg);
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A finger can still scroll the page, except with the tools that drag. */
+  touch-action: pan-y;
+}
+.ruler-board:is(.move, .line, .halve, .compass) {
+  touch-action: none;
+}
+.ruler-board.move {
+  cursor: grab;
+}
+.ruler-board svg,
+.ruler-which svg {
+  display: block;
+  fill: none;
+  stroke-linecap: round;
+}
+.ruler-given line {
+  stroke: var(--fg);
+  stroke-width: 3.5;
+}
+.ruler-line line {
+  stroke: var(--lilac);
+  stroke-width: 3;
+}
+.ruler-line .past,
+.ruler-given .past {
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+/* A given line is only there to work along, so no part of it looks like a length that matters. */
+.ruler-given.whole line {
+  stroke-width: 2;
+  opacity: 0.8;
+}
+.ruler-circle {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+}
+.ruler-circle.lit,
+.ruler-line.lit line:not(.past) {
+  stroke-width: 5.5;
+}
+.ruler-lit {
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+.ruler-width {
+  stroke: var(--butter);
+  stroke-width: 5;
+  stroke-dasharray: 1 9;
+}
+.ruler-outline {
+  fill: color-mix(in srgb, var(--cyan) 14%, transparent);
+  stroke: var(--fg);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.ruler-same line {
+  stroke: var(--butter);
+  stroke-width: 5;
+}
+.ruler-same line + line {
+  stroke-width: 3;
+}
+.ruler-square {
+  stroke: var(--butter);
+  stroke-width: 2.5;
+}
+.ruler-point text,
+.ruler-number text {
+  fill: var(--fg);
+  stroke: var(--bg);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: 650 17px var(--font-ui);
+  text-anchor: middle;
+}
+.ruler-point .dot {
+  fill: var(--fg);
+}
+.ruler-point .ring {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+.ruler-point.by-eye .dot {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  stroke-linecap: butt;
+}
+.ruler-needle circle {
+  stroke: var(--butter);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.5 5.35;
+}
+.ruler-needle .pin,
+.ruler-mark {
+  fill: var(--butter);
+  stroke: none;
+}
+.ruler-compass path {
+  stroke: var(--butter);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+.ruler-compass .lead {
+  stroke: var(--cyan);
+  stroke-width: 5;
+  opacity: 1;
+}
+.ruler-compass .hinge {
+  fill: var(--bg);
+  stroke: var(--butter);
+  stroke-width: 3;
+}
+/* A small ring: somewhere exact, that isn't a point yet. */
+.ruler-crossing {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ruler-found 0.35s ease-out;
+}
+@keyframes ruler-found {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ruler-crossing {
+    animation: none;
+  }
+}
+.ruler-preview {
+  stroke: var(--fg-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 6;
+}
+.ruler-over {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+.ruler-chosen {
+  stroke: var(--butter);
+  stroke-width: 3;
+}
+/* For keyboards and screen readers. Taps go to the board, which works out what was meant. */
+.ruler-board .ruler-spot {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  margin: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.ruler-board .ruler-spot:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: -4px;
+}
+
+.ruler-which {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 12px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+  background: var(--panel);
+  box-shadow: 0 8px 30px #0009;
+}
+.ruler-which svg {
+  flex: none;
+  border-radius: var(--r-s);
+  background: var(--bg);
+}
+.ruler-which > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ruler-which button {
+  min-height: 44px;
+  line-height: 1.3;
+  text-align: left;
+}
+.ruler-number circle {
+  fill: var(--butter);
+}
+.ruler-number text {
+  fill: var(--bg);
+  stroke: none;
+  font-size: 15px;
+}
+.ruler-place {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  min-height: 44px;
+  font-size: 0.85em;
+}
+.ruler-place:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ruler-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.ruler-tools {
+  display: flex;
+  gap: 6px;
+}
+.ruler-tools button {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.ruler-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ruler-tools button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: var(--blue-fill);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.ruler-tools button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ruler-next {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 1.5em;
+}
+/* Room for the width, so nothing jumps when it's set. */
+.ruler-next.compass {
+  min-height: calc(1.5em + 50px);
+}
+.ruler-next p {
+  margin: 0;
+  color: var(--butter);
+  line-height: 1.45;
+}
+.ruler-set {
+  align-items: center;
+}
+.ruler-set i {
+  display: inline-block;
+  width: 26px;
+  margin-right: 0.3em;
+  border-bottom: 4px dotted var(--butter);
+  vertical-align: middle;
+}
+.stage.tall .ruler-tools:first-child {
+  width: 100%;
+}
+.stage.tall .ruler-tools:first-child button {
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 2px;
+}
+/* Too many for one row with the names beside the icons, so they go under. In a narrow place it's two rows of three. */
+.ruler-tools.many {
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+.ruler-tools.many button {
+  flex: 1 1 calc((345px - 100%) * 999);
+  flex-direction: column;
+  gap: 2px;
+  max-width: 32%;
+  padding: 5px 2px;
+  font-size: 0.85em;
+  line-height: 1.15;
+  white-space: normal;
+}
+.stage.tall .ruler-tools.many button {
+  flex: 1 1 calc((345px - 100%) * 999);
+  font-size: 0.78em;
+}
+.ruler-steps {
+  margin: 0;
+  padding-left: 1.6em;
+  line-height: 1.5;
+}

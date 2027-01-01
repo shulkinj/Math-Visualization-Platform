@@ -17,7 +17,7 @@ import {
   regionsOf,
   turn,
 } from "./regions";
-import { Reason } from "./Reason";
+import { Reason } from "../../components/learn/Reason";
 import { S } from "./strings";
 
 const W = S.circle;

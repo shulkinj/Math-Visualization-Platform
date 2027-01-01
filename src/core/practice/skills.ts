@@ -10,7 +10,7 @@ export type Skill = {
   | {
       /**
        * Codes from Michigan's K-12 Standards for Mathematics (2010), written its way: "8.EE.7b". A skill usually shows
-       * only part of a standard. Confirmed by the teacher: the proof ones on 2026-12-30, the number
+       * only part of a standard. Confirmed by the teacher, except "construct.", which is proposed: the proof ones on 2026-12-30, the number
        * puzzles' on 2026-12-28, the order of operations ones on 2026-12-26, and the rest on 2026-12-25.
        */
       standards: readonly [string, ...string[]];
@@ -168,12 +168,53 @@ export const SKILLS = {
     needs: ["proof.triangles"],
     standards: ["G-CO.11"],
   },
+  "construct.same-length": {
+    name: "Use circles to copy a length exactly",
+    needs: [],
+    standards: ["G-CO.12"],
+  },
+  "construct.halves": {
+    name: "Cut a segment or an angle exactly in half",
+    needs: ["construct.same-length"],
+    standards: ["G-CO.12"],
+  },
+  "construct.square-parallel": {
+    name: "Construct right angles, matching angles and parallel lines",
+    needs: ["construct.halves"],
+    standards: ["G-CO.12"],
+  },
+  "construct.in-circle": {
+    name: "Construct regular shapes inside a circle",
+    needs: ["construct.halves"],
+    standards: ["G-CO.13"],
+  },
   "logic.search": {
     name: "Search in an organized way, and show when something can't be done",
     needs: [],
     standards: [],
     noStandard:
       "It's a way of working, not a topic. The closest are Mathematical Practices 1 and 3, which aren't content standards.",
+  },
+  "logic.pairs": {
+    name: "Use even and odd totals to show that something can't be done",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "logic.worst-case": {
+    name: "Plan for the unluckiest case, to be certain",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
+  },
+  "logic.coloring": {
+    name: "Color a board to show that it can't be covered",
+    needs: [],
+    standards: [],
+    noStandard:
+      "It's a way of reasoning, not a topic. The closest is Mathematical Practice 3, which isn't a content standard.",
   },
 } as const satisfies Record<string, Skill>;
 

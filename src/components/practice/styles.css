@@ -140,17 +140,113 @@
   opacity: 1;
   color: var(--fg);
 }
-.eqv-spot li button.picked:not(.right, .wrong) {
+.eqv-spot li button.picked {
   border-color: var(--blue);
 }
 .eqv-spot li button {
   position: relative;
 }
-.eqv-spot li .eqv-mark {
+/*
+ * A step's color says something about the step. Green and red are for the student's answer, so they'd say that a bad
+ * step is right and a good one is wrong. The mistake is flagged, and a step that's been ruled out goes quiet.
+ */
+.practice.eqv-spot li button.found {
+  border-color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 13%, var(--bg));
+  box-shadow: inset 4px 0 0 var(--yellow);
+}
+.eqv-found {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--yellow);
+  font-size: 0.85em;
+  font-weight: 650;
+}
+.eqv-found::before {
+  content: "";
+  width: 1.1em;
+  height: 1.1em;
+  background: currentColor;
+  mask: var(--i-flag) center / contain no-repeat;
+}
+.practice.eqv-spot li button.fine {
+  padding-right: 2.4em;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+  color: var(--fg-dim);
+}
+/* Read aloud, where the eye sees a gray tick. */
+.eqv-fine-note {
   position: absolute;
-  top: calc(50% - 0.65em);
-  right: -0.6em;
-  padding: 0.15em;
-  border-radius: 50%;
-  background: var(--panel-2);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.eqv-spot li button.fine::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.55em);
+  right: 0.8em;
+  width: 1.1em;
+  height: 1.1em;
+  background: var(--fg-dim);
+  mask: var(--i-tick) center / contain no-repeat;
+}
+
+/* A kind of mistake, and what it means. */
+.eqv-named {
+  display: grid;
+  gap: 0.1em;
+  text-align: left;
+}
+.eqv-named strong {
+  font-weight: 600;
+}
+.eqv-named small {
+  color: var(--fg-dim);
+  font-size: 0.86em;
+  font-weight: 400;
+}
+.eqv-not-this {
+  margin: 0.5em 0 0;
+}
+/* Why the step was wrong, at the end. */
+.eqv-explained {
+  display: grid;
+  gap: 0.5em;
+  line-height: 1.5;
+}
+.eqv-explained p {
+  margin: 0;
+}
+
+/* ---- spot-beside: the picture stays, with the question under it and the steps beside it ---- */
+.stage:not(.tall) .spot-beside .eqv-spot {
+  grid-template: "scene steps" minmax(max-content, 1fr) "ask steps" max-content / minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 0 1em;
+  padding: 0 0.6em;
+}
+.stage:not(.tall) .spot-beside .eqv-spot-scene {
+  grid-area: scene;
+}
+.stage:not(.tall) .spot-beside .eqv-spot-steps {
+  grid-area: steps;
+}
+.stage:not(.tall) .spot-beside .eqv-ask {
+  grid-area: ask;
+}
+.spot-beside .eqv-spot-scene {
+  text-align: center;
+}
+/* The steps say it already. */
+.spot-beside .eqv-spot-caption:not(.first) {
+  display: none;
+}
+.spot-beside .eqv-spot-start {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
 }

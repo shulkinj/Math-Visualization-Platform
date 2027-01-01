@@ -8,8 +8,8 @@ Interactive math for the classroom: activities to explore, practice that checks 
 
 | Part | What it is | Status |
 |---|---|---|
-| **Learn** (`#/`) | 16 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline | Live |
-| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for ten activities so far. Anyone can do them. A guest's work isn't sent or saved, and a signed-in student's is | Live |
+| **Learn** (`#/`) | 18 visual activities, from fractions to derivatives. Share any of them as a link, or as one file that works offline | Live |
+| **[Practice](docs/PRACTICE.md)** (`#/practice`) | Fresh problems with checked answers, for twelve activities so far. Anyone can do them. A guest's work isn't sent or saved, and a signed-in student's is | Live |
 | **[Play](docs/MULTIPLAYER.md)** (`#/play`) | Slope Snipers, [Fake Equivalents](docs/games/fake-equivalents.md), [Half-Plane Land Grab](docs/games/half-plane-land-grab.md) and [Life Wars](docs/games/life-wars.md). Students join with a 4-letter code, or play alone against bots | Live |
 | **[Class mode](docs/CLASS_MODE_SETUP.md)** | Optional sign-in for homework, saved results and spreadsheets. Names stay on the teacher's computer | On a private test site, with made-up students only |
 
@@ -63,12 +63,12 @@ For a game, open **Play**, choose one, and pick **With your class**. Students ty
 
 ## Add to it
 
-| To add | Read |
-|---|---|
-| An activity | [Adding an activity](docs/ADDING_ACTIVITIES.md) |
-| A practice set | [Practice sets](docs/PRACTICE.md#make-an-activity-assignable) |
-| A number puzzle | [Number puzzles](docs/PUZZLES.md) |
-| A game | [Add a new game](docs/MULTIPLAYER.md#add-a-new-game), and the [design rules](docs/GAME_DESIGN.md) |
+| To add          | Read                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| An activity     | [Adding an activity](docs/ADDING_ACTIVITIES.md)                                                   |
+| A practice set  | [Practice sets](docs/PRACTICE.md#make-an-activity-assignable)                                     |
+| A number puzzle | [Number puzzles](docs/PUZZLES.md)                                                                 |
+| A game          | [Add a new game](docs/MULTIPLAYER.md#add-a-new-game), and the [design rules](docs/GAME_DESIGN.md) |
 
 ## All the docs
 

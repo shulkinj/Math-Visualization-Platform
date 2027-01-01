@@ -1,0 +1,256 @@
+/* No Numbers Allowed. The board on one side and words on the other. On an upright phone, one above the other. */
+.nna-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+}
+.nna-part {
+  flex: 1 0 auto;
+}
+.nna-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-root .dim {
+  color: var(--fg-dim);
+}
+.nna-root button[aria-pressed="true"]:not(.right, .wrong, .ruler-spot) {
+  border-color: var(--cyan);
+  background: var(--blue-fill);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.nna-root button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.nna-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.nna-play {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px 28px;
+  padding: 10px;
+}
+.nna-board {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The board stays in view beside a long reason. */
+.stage:not(.tall) .nna-board {
+  position: sticky;
+  top: 10px;
+}
+.nna-side {
+  display: flex;
+  flex: 0 1 27em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75em;
+  min-width: 0;
+  padding-top: 0.4em;
+}
+.nna-side :is(p, h2) {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-side h2 {
+  font-size: 1.35em;
+  line-height: 1.25;
+}
+.nna-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.nna-sides {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+}
+.nna-sides div {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.nna-sides span {
+  width: 2em;
+}
+.nna-sides i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--cyan);
+}
+.stage.tall .nna-play {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* The question, then the board, then what to do next. */
+.stage.tall .nna-side {
+  display: contents;
+}
+.stage.tall .nna-side > * {
+  order: 2;
+}
+.stage.tall .nna-side > :is(h2, .nna-about) {
+  order: 0;
+}
+.stage.tall .nna-board {
+  order: 1;
+}
+
+.nna-lesson {
+  color: var(--yellow);
+  font-size: 1.1em;
+  font-weight: 550;
+}
+.nna-hints {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 0.5em;
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.45;
+}
+.nna-hints:empty {
+  display: none;
+}
+.nna-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+
+/* ---- how narrow ---- */
+.nna-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 0.6em;
+  width: 100%;
+}
+.nna-slider span {
+  grid-column: 1 / -1;
+}
+.nna-slider input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+}
+.nna-ends {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 0.8em;
+  width: 100%;
+  margin: 0;
+}
+.nna-ends div {
+  display: flex;
+}
+.nna-ends i {
+  height: 10px;
+  border: 1px solid var(--bg);
+  border-radius: 5px;
+  background: var(--cyan);
+}
+.nna-ends .whole {
+  background: var(--fg);
+}
+.nna-how {
+  color: var(--butter);
+}
+
+.nna-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  max-width: 48em;
+  margin: 0 auto;
+  padding: 14px;
+}
+.nna-names h2 {
+  margin: 0;
+}
+.nna-names dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  gap: 0.9em 2em;
+  margin: 0;
+}
+.nna-names dt {
+  color: var(--cyan);
+  font-weight: 650;
+}
+.nna-names dd {
+  margin: 0;
+  line-height: 1.45;
+}
+.nna-names ul {
+  margin: 0.2em 0 0;
+  padding-left: 1.2em;
+  color: var(--fg-dim);
+}
+
+/* ---- practice ---- */
+.nna-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8em;
+  width: 100%;
+  max-width: 48em;
+  margin: 0 auto;
+  padding: 6px 14px;
+}
+.nna-try {
+  position: relative;
+  flex: none;
+}
+.nna-spot .eqv-spot-scene {
+  gap: 0.6em;
+}
+.nna-claim {
+  max-width: 34em;
+  font-weight: 600;
+}
+.nna-picture {
+  fill: none;
+  stroke-linecap: round;
+  width: min(100%, 24em, 46vh);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+}
+.stage.tall .nna-picture {
+  width: min(100%, 24em);
+}
+/* The reasons go side by side under the picture and the steps, so all of it shows at once. */
+.stage:not(.tall) .nna-spot .eqv-spot {
+  grid-template: "scene steps" minmax(max-content, 1fr) "ask ask" max-content / minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.stage:not(.tall) .nna-spot .eqv-spot > .eqv-ask {
+  width: min(100%, 72em);
+}
+.stage:not(.tall) .nna-spot .eqv-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: none;
+}
+/* On the Learn page there are buttons under it too. */
+.stage:not(.tall) .nna-try .nna-picture {
+  width: min(100%, 24em, 38vh);
+}

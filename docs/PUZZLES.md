@@ -49,6 +49,8 @@ These use `puzzleModes` (ids `solve` and `spot`), and `practice: { levels: 5, wa
 
 **For the other five, it would only check the arithmetic or the rules again,** which solving already does. Knight Errands' last level asks whether it can be done at all, so it covers that too.
 
+**Can It Be Done? isn't one of the seven,** and has both ways too. It's a proof activity, so judging someone's reason is the point of it.
+
 _The teacher decided this on 2026-12-28. It replaces anything in an earlier prompt about "With help", "On your own", or Spot the mistake in every puzzle._
 
 ## Making puzzles

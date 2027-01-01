@@ -29,7 +29,7 @@ test("every practice set and game can be reached from its section, and a section
   await nav(page, "Practice").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Practice");
   const found = new Set<string>();
-  for (const subject of ["Arithmetic", "Algebra", "Logic"]) {
+  for (const subject of ["Arithmetic", "Algebra", "Geometry", "Logic"]) {
     await nav(page, "Practice").click();
     await page.getByRole("heading", { name: subject, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(subject);

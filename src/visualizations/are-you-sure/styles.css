@@ -272,19 +272,6 @@
   gap: 2.4em;
 }
 
-/* ---- why opposite angles match ---- */
-.ays-why {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6em;
-  margin: 0;
-  padding-left: 1.3em;
-  line-height: 1.45;
-}
-.ays-why li:not(.now) {
-  color: var(--fg-dim);
-}
-
 /* What has already been proved, and can be used here. */
 .ays-use {
   padding-left: 0.8em;
@@ -386,33 +373,6 @@
 .ays-verdict,
 .ays-more {
   padding-block: 0 10px;
-}
-/* ---- spot the mistake: the picture stays, with the question under it and the steps beside it ---- */
-.stage:not(.tall) .ays-spot .eqv-spot {
-  grid-template: "scene steps" minmax(max-content, 1fr) "ask steps" max-content / minmax(0, 1fr) minmax(0, 1.15fr);
-  align-items: center;
-  gap: 0 1em;
-  padding: 0 0.6em;
-}
-.stage:not(.tall) .ays-spot .eqv-spot-scene {
-  grid-area: scene;
-}
-.stage:not(.tall) .ays-spot .eqv-spot-steps {
-  grid-area: steps;
-}
-.stage:not(.tall) .ays-spot .eqv-ask {
-  grid-area: ask;
-}
-.ays-spot .eqv-spot-scene {
-  text-align: center;
-}
-/* The steps say it already. */
-.ays-spot .eqv-spot-caption:not(.first) {
-  display: none;
-}
-.ays-spot .eqv-spot-start {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
 }
 .ays-scene {
   display: grid;

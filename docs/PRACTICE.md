@@ -70,6 +70,10 @@ How Many Answers? has two of them, Spot the mistake and Avoid the mistake. Its g
 
 Two options for longer steps: `keepScene` leaves the picture up while students say what went wrong, and `stepMs` gives them longer to read each step.
 
+**Green and red are only for the student's answer,** here and everywhere else. A step's color says something about the step: the mistake gets a buttercream flag once it's found, and a step that's been ruled out goes quiet, with a gray tick. A green step would say that a bad step is right.
+
+**Say why the mistake is a mistake.** Give each reason a plain name and an `about` that says what it means, `notThis` for a student who chose the wrong one, and `explain` for the end: why the step is wrong, then what would fix it. Are You Sure? names seven kinds in `flaws.ts`: only examples, jumps to "never", goes in a circle, uses something false, true but not enough, skips a step, and gets the math wrong. In a proof, a bad step must still say what the right step says, with only its reason changed. If it says something else, the steps after it are missing what they need, and more than one is wrong.
+
 ### Proofs
 
 Are You Sure? has two modes, Build the proof and Spot the mistake. Any activity can use the same parts:
@@ -162,6 +166,10 @@ These cover every activity with a `practice.ts`, including new ones.
 - In Crossed Facts, the numbers to choose from include the right ones, so a student could try them instead of working out the third number. Look at the first answers. No puzzle uses numbers where one is double another, such as 2, 4 and 6: 4 − 2 = 2 would be true too, without being one of the four facts.
 - In Are You Sure?, level 1 works out "always" and "never" from the numbers it offers, which always include one that breaks the claim if there is one. A student who tries all eight can be sure of the verdict, but still has to choose the reason.
 - Its levels 2 to 5 have seven proofs each. A second set of six has mostly the same ones, with other numbers, letters, figures, card orders or mistakes, so students could start to remember them.
+- In Can It Be Done?, half the puzzles at levels 1 and 3 can't be done, so "it can't be done" can be a lucky guess. Choosing the reason shows more. The color or the total is always what stops it: a puzzle that fails for another reason is never used, because students couldn't be expected to find it.
+- Its level 2 offers six numbers. The unluckiest grab, sent with the number, shows whether it was a guess.
+- In No Numbers Allowed, a right construction is one that still works when the given points move, so any method counts and a point placed by eye never does. Its wrong constructions are named by the one change that would make them right. When no single change would do that, and nothing was placed by eye, the teacher sees only that it wasn't the point asked for.
+- Its Spot the mistake uses two of the six tasks. The others are too short to hide a step in, or have mistakes that could be put right in more than one way.
 - In Knight Errands, a student who finds the route by trying everything looks the same as one who worked backward. At its last level, one puzzle in three can't be done, so saying so can be a lucky guess.
 
 ## Sets to build next

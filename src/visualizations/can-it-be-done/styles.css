@@ -1,0 +1,383 @@
+/* Can It Be Done? A picture on one side and words on the other. On an upright phone, one above the other. */
+.cbd-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+}
+.cbd-root p {
+  margin: 0;
+  line-height: 1.45;
+}
+.cbd-root button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cbd-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cbd-root button[aria-pressed="true"]:not(.right, .wrong, .pf-card, .picked, .cbd-who) {
+  border-color: var(--cyan);
+  background: var(--blue-fill);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.cbd-root .dim {
+  color: var(--fg-dim);
+}
+.cbd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+.cbd-row.center {
+  justify-content: center;
+}
+.cbd-question {
+  font-family: var(--font-title);
+  font-size: 1.35em;
+}
+.cbd-lesson {
+  color: var(--yellow);
+  font-size: 1.1em;
+  font-weight: 550;
+}
+
+/* ---- where things go ---- */
+.cbd-tour {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 10px 14px;
+}
+.cbd-part,
+.cbd-play {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 27em);
+  align-items: center;
+  justify-content: center;
+  gap: 1em 2em;
+}
+.cbd-play {
+  min-height: 100%;
+  padding: 10px 14px;
+}
+.stage.tall :is(.cbd-part, .cbd-play) {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+}
+.cbd-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  min-width: 0;
+}
+/* The picture stays in view beside a long reason. */
+.stage:not(.tall) .cbd-part > .cbd-stack {
+  position: sticky;
+  top: 10px;
+}
+.cbd-under {
+  max-width: 26em;
+  min-height: 2.9em;
+  text-align: center;
+}
+.cbd-side,
+.cbd-why {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75em;
+  width: 100%;
+  min-width: 0;
+}
+.cbd-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding-top: 8px;
+}
+.cbd-order,
+.cbd-names,
+.cbd-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8em;
+  width: 100%;
+  max-width: 48em;
+  margin: 0 auto;
+}
+.cbd-order > .pf-builder {
+  width: 100%;
+}
+.cbd-foot {
+  padding: 6px 14px;
+}
+.cbd-try {
+  position: relative;
+}
+.cbd-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  width: 100%;
+}
+.cbd-choices button {
+  padding: 0.5em 0.8em;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* ---- the board ---- */
+.cbd-board {
+  position: relative;
+  display: grid;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Dragging puts down a domino instead of scrolling the page. */
+.cbd-board.live {
+  touch-action: none;
+}
+.cbd-root .cbd-square {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--bg);
+  border-radius: 6px;
+  background: #3a3560;
+  box-shadow: none;
+}
+.cbd-root .cbd-square.light {
+  background: #5b5589;
+}
+.cbd-root .cbd-square.dark {
+  background: #29244a;
+}
+.cbd-root .cbd-square.gone {
+  border: 1.5px dashed #55507c;
+  background: transparent;
+}
+.cbd-root button.cbd-square:hover:not([aria-disabled="true"]) {
+  border-color: var(--yellow);
+}
+.cbd-root .cbd-square.chosen {
+  border: 3px solid var(--yellow);
+}
+.cbd-square i,
+.cbd-key i {
+  width: 26%;
+  aspect-ratio: 1;
+  border: 2px solid var(--fg);
+  border-radius: 50%;
+}
+.cbd-square.dark i,
+.cbd-key.dark i {
+  background: var(--fg);
+}
+.cbd-over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cbd-domino {
+  fill: color-mix(in srgb, var(--cyan) 42%, transparent);
+  stroke: var(--cyan);
+  stroke-width: 0.05;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cbd-loop {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 0.07;
+  stroke-linejoin: round;
+}
+.cbd-table {
+  border-collapse: collapse;
+}
+.cbd-table :is(th, td) {
+  padding: 0.15em 0.9em;
+  font-weight: 500;
+  text-align: center;
+}
+.cbd-table tbody th {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.cbd-table tbody td {
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.cbd-key {
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 4px;
+  background: #5b5589;
+}
+.cbd-key.dark {
+  background: #29244a;
+}
+.cbd-key i {
+  width: 40%;
+  border-width: 1.5px;
+}
+.cbd-big {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8em;
+  margin-top: 0.6em;
+}
+
+/* ---- people to join ---- */
+.cbd-links {
+  position: relative;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cbd-links svg {
+  position: absolute;
+  inset: 0;
+}
+.cbd-links line {
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cbd-links line.loose {
+  stroke: var(--yellow);
+  stroke-dasharray: 2 9;
+}
+.cbd-root .cbd-who {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid var(--fg-dim);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 15px;
+  line-height: 1.25;
+  touch-action: none;
+}
+.cbd-root .cbd-who.full {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 22%, var(--bg));
+}
+/* A tick as well as a color. */
+.cbd-who.full::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  background: var(--green);
+  mask: var(--i-tick) center / contain no-repeat;
+}
+.cbd-root .cbd-who.chosen {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 45%, transparent);
+}
+
+/* ---- taking things without looking ---- */
+.cbd-grab {
+  display: grid;
+  gap: 0.6em;
+  text-align: left;
+}
+.cbd-color {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.cbd-items {
+  display: flex;
+  gap: 4px;
+  width: 200px;
+}
+.cbd-items i {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 2px solid var(--item);
+  border-radius: 50%;
+  color: var(--fg);
+  font: 600 13px var(--font-ui);
+}
+.cbd-items i.on {
+  background: var(--item);
+  color: var(--bg);
+}
+.cbd-color output {
+  min-width: 7em;
+}
+.stage.tall .cbd-color {
+  gap: 0.4em;
+}
+.stage.tall .cbd-color output {
+  min-width: 0;
+  width: 3.6em;
+  font-size: 0.85em;
+}
+
+/* ---- spot the mistake ---- */
+.cbd-spot .eqv-spot-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+}
+.cbd-claim {
+  font-size: 1.2em;
+  font-weight: 600;
+}
+.cbd-step small {
+  display: block;
+  margin-top: 0.1em;
+  color: var(--fg-dim);
+  font-size: 0.88em;
+}
+
+/* ---- names ---- */
+.cbd-names dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  gap: 0.9em 2em;
+  margin: 0;
+}
+.cbd-names ul {
+  margin: 0.2em 0 0;
+  padding-left: 1.2em;
+  color: var(--fg-dim);
+}
+.cbd-names dt {
+  color: var(--cyan);
+  font-weight: 650;
+}
+.cbd-names dd {
+  margin: 0;
+  line-height: 1.45;
+}

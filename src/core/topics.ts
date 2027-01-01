@@ -9,6 +9,7 @@ export const TOPICS = [
     name: "Algebra",
     subtopics: ["Patterns & expressions", "Equations", "Inequalities", "Quadratics & factoring"],
   },
+  { name: "Geometry", subtopics: ["Constructions"] },
   { name: "Linear Algebra", subtopics: ["Matrices & transformations"] },
   { name: "Calculus", subtopics: ["Derivatives"] },
   { name: "Logic", subtopics: ["Proof", "Logic puzzles"] },
@@ -30,12 +31,15 @@ export const TEACHING_ORDER: readonly string[] = [
   "flip-quest",
   "solving-inequalities",
   "tile-rectangles",
+  // Geometry
+  "no-numbers-allowed",
   // Linear Algebra
   "linear-transformation",
   // Calculus
   "function-explorer",
   // Logic
   "are-you-sure",
+  "can-it-be-done",
   "knight-errands",
 ];
 

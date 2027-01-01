@@ -8,7 +8,8 @@ import { ORDERS, verdictOf, WORKS } from "../src/visualizations/are-you-sure/pra
 import { ARGUMENTS, ODDS_WALK, SORTS, TRIANGLE_WALK } from "../src/visualizations/are-you-sure/strings";
 import { dotProofOf } from "../src/visualizations/are-you-sure/dotProofs";
 import { flawIn, writeProblem, type ProofProblem } from "../src/visualizations/are-you-sure/practice";
-import { FLAWS, GEO_FLAWS } from "../src/visualizations/are-you-sure/flaws";
+import { FLAWS } from "../src/visualizations/are-you-sure/flaws";
+import { explain } from "../src/visualizations/are-you-sure/explain";
 import { factSays } from "../src/visualizations/are-you-sure/facts";
 import { solveProof } from "../src/visualizations/are-you-sure/geoExamples";
 import { geoProofOf } from "../src/visualizations/are-you-sure/geoProofs";
@@ -188,13 +189,13 @@ test("Spot the mistake plays by itself, then wants the right step and the right 
   await steps.nth(other).click();
   await say(reason);
   await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
-  await expect(steps.nth(other)).toHaveClass(/wrong/);
+  await expect(steps.nth(other)).toHaveClass(/fine/);
   await expect(page.locator(".eqv-ask")).toHaveCount(0); // once it's been marked
   await expect(steps.nth(other)).toBeDisabled();
   await steps.nth(at).click();
   await say(problem.reasons!.find((r) => r !== reason)!);
   await expect(verdict(page)).toHaveText(/^Not yet\. You found the right step/);
-  await expect(steps.nth(at)).toHaveClass(/right/);
+  await expect(steps.nth(at)).toHaveClass(/found/);
   await expect(page.getByText(`You found it: step ${at + 1}.`)).toBeVisible();
   await expect(page.locator(".eqv-choices .wrong")).toBeDisabled(); // ready for another try
   await say(reason);
@@ -1089,6 +1090,25 @@ async function moveTo(page: Page, card: number, space: number, count: number) {
   }
 }
 
+/** The lowest contrast between any words inside these and what's behind them. 4.5 is easy enough to read. */
+const palest = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((all) => {
+    const rgb = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const light = (color: string) =>
+      rgb(color)
+        .slice(0, 3)
+        .map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const contrasts = all.flatMap((box) => {
+      const behind = light(getComputedStyle(box).backgroundColor);
+      return [box, ...box.querySelectorAll("*")]
+        .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()))
+        .map((el) => light(getComputedStyle(el).color))
+        .map((words) => (Math.max(words, behind) + 0.05) / (Math.min(words, behind) + 0.05));
+    });
+    return Math.min(...contrasts);
+  });
+
 for (const level of [1, 2, 3, 4, 5])
   test(`Are You Sure? finds the bad step at level ${level}`, async ({ page }) => {
     const problems = areYouSure.generate({ seed: 4, level, count: 2, mode: "spot" });
@@ -1096,17 +1116,29 @@ for (const level of [1, 2, 3, 4, 5])
     for (const p of problems) {
       if (p.kind === "judge" || p.kind === "order" || p.kind === "prove") throw new Error("the wrong kind of problem");
       const { step, reason } = flawIn(p);
-      const name = p.kind === "review" ? GEO_FLAWS[reason as keyof typeof GEO_FLAWS] : FLAWS[reason];
+      const choice = (kind: keyof typeof FLAWS) => page.locator(".eqv-choices button", { hasText: FLAWS[kind].name });
       const steps = page.locator(".eqv-spot-steps li button");
       const other = step === 0 ? 1 : 0;
       await page.getByRole("button", { name: "Skip to the end" }).click();
       await steps.nth(other).click();
       if (p.kind === "critique") await expect(page.getByText(`The picture for step ${other + 1}`)).toBeVisible();
-      await page.getByRole("button", { name, exact: true }).click();
+      await choice(reason).click();
       await expect(verdict(page)).toHaveText(/^Not yet\. That step is fine/);
+      // Green and red are for the student's answer, so no step is ever either.
+      await expect(steps.nth(other)).toHaveClass("fine");
       await steps.nth(step).click();
-      await page.getByRole("button", { name, exact: true }).click();
+      await choice(p.reasons.find((r) => r !== reason)!).click();
+      await expect(page.locator(".eqv-not-this")).toBeVisible();
+      await choice(reason).click();
       await expect(verdict(page)).toHaveText("Correct!");
+      expect(await palest(page, "button.right")).toBeGreaterThan(4.5);
+      await expect(page.locator(".eqv-spot-steps :is(.right, .wrong)")).toHaveCount(0);
+      await expect(steps.nth(step)).toHaveClass("found");
+      await expect(steps.nth(step)).toContainText("The mistake");
+      for (const kind of [".found", ".fine"])
+        expect(await palest(page, `.eqv-spot-steps ${kind}`)).toBeGreaterThan(4.5);
+      await expect(page.locator(".eqv-explained")).toContainText(explain(p).why);
+      await expect(page.locator(".eqv-explained")).toContainText(explain(p).fix);
       await page.getByRole("button", { name: /Next problem|Finish/ }).click();
     }
     await expect(page.getByText("0 of 2 right first time, 2 more with another try or a hint.")).toBeVisible();

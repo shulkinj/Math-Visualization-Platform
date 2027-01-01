@@ -3,7 +3,7 @@ import { lineSays } from "./argue";
 import { claimOf, type Verdict } from "./claims";
 import { dotProofOf } from "./dotProofs";
 import type { FlawKind } from "./flaws";
-import { findGeoFlaw, geoMisfit, solveProof, wrongProofs } from "./geoExamples";
+import { findGeoFlaw, geoMisfit, missingStep, solveProof, wrongProofs } from "./geoExamples";
 import practice, {
   type ArgueProblem,
   type CritiqueProblem,
@@ -95,6 +95,11 @@ export function findFlaw(p: ArgueProblem | CritiqueProblem | ReviewProblem): { s
   if (p.kind === "review") return findGeoFlaw(p);
   if (p.kind === "critique") {
     const { steps, flaws } = dotProofOf(p.proof)!;
+    if (p.lines.length < steps.length)
+      return missingStep(
+        ORDERS[p.proof].map((o) => o.split(" ")),
+        p.lines,
+      );
     return p.lines.flatMap((id, step) => {
       const reason = flawInWords([...steps, ...flaws].find((s) => s.id === id)!.says);
       return reason ? [{ step, reason }] : [];

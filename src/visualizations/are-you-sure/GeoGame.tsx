@@ -4,7 +4,8 @@ import { useStageSize } from "../../components/Stage";
 import { emptyPlacing, firstLoose, isFull, knownFor, type Placing } from "../../core/proofs";
 import { factSays, FACTS, type FactId } from "./facts";
 import { GeoFigure } from "./Figure";
-import { GEO_FLAWS, type GeoFlawKind } from "./flaws";
+import { whyGeoFlaw } from "./explain";
+import { aboutFlaw } from "./flaws";
 import { asksWhy, geoProofOf, inLetters, partsIn, reasonsFor5, type GeoProof } from "./geoProofs";
 import { troubleIn, type ProveProblem, type ReviewProblem } from "./practice";
 import { Send, Spot, type Practice } from "./Shared";
@@ -51,7 +52,6 @@ export function Prove({ practice }: { practice: Practice<ProveProblem> }) {
   const trouble = answer && ready ? troubleIn(problem, answer.order, answer.because) : null;
 
   const extra = flaws.find((f) => cards.includes(f.id));
-  const extraWhy = extra && GEO_FLAWS[extra.kind as GeoFlawKind];
   const ids = placing.map((c) => (c === null ? null : cards[c]));
   const before = ids.slice(0, ids.includes(null) ? ids.indexOf(null) : ids.length) as string[];
   const loose = firstLoose(steps, before);
@@ -61,7 +61,7 @@ export function Prove({ practice }: { practice: Practice<ProveProblem> }) {
   );
   const hints = [
     ...(before.length === 0 ? [S.order.hintFirst] : []),
-    ...(extraWhy ? [W.hintExtra(extraWhy)] : []),
+    ...(extra ? [W.hintExtra(aboutFlaw(extra.kind, true))] : []),
     ...(loose !== null && before[loose] !== extra?.id
       ? [S.order.hintLoose(loose + 1)]
       : loose === null && next
@@ -141,7 +141,7 @@ export function Prove({ practice }: { practice: Practice<ProveProblem> }) {
       />
       {over && (
         <p className="pz-said right-tone" role="status">
-          {W.done} {extra && extraWhy && W.left(say(extra.says), extraWhy)}
+          {W.done} {extra && W.left(say(extra.says), say(whyGeoFlaw(proof, extra)))}
         </p>
       )}
     </div>
@@ -159,7 +159,6 @@ export function Review({ practice }: { practice: Practice<ReviewProblem> }) {
     <Spot
       practice={practice}
       heading={S.spot.proof}
-      names={GEO_FLAWS}
       start={say(proof.told)}
       says={lines.map((id) => {
         const { says, because } = wordsOf(proof, id);

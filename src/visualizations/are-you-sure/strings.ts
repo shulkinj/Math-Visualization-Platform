@@ -1,5 +1,6 @@
 import type { WalkStep } from "../../core/puzzles";
 import { show, type Claim, type Verdict } from "./claims";
+import type { FlawKind } from "./flaws";
 import type { Backing } from "./practice";
 
 export const PARTS = [
@@ -76,7 +77,7 @@ export const S = {
     lines: "Lines",
     crossings: "Crossings",
     steps: [
-      "Doubling was never the reason. Look at what a new line does: it cuts off 1 more region, and 1 more again for each line it crosses.",
+      "Doubling was never the reason. An empty circle is 1 region. Each new line adds 1 region, and 1 more for every line it crosses.",
       "So the number of regions is 1 + lines + crossings. Check it in every column of the table.",
       "Six dots have 15 lines and 15 crossings. 1 + 15 + 15 = 31.",
       "Seven dots have 21 lines and 35 crossings, so they make 1 + 21 + 35 = 57 regions. The reason tells you that without drawing it.",
@@ -286,10 +287,10 @@ export const S = {
     known: "What you can use",
     figure: "The figure for this proof",
     done: "Every step follows, and it works for any figure like this one. That's a proof.",
-    left: (says: string, why: string) => `You left out “${says}”. ${why}.`,
+    left: (says: string, why: string) => `You left out “${says}”. ${why}`,
     extraSays: "This step doesn't belong.",
     reasonSays: "This reason doesn't fit.",
-    hintExtra: (why: string) => `One step doesn't belong. ${why}.`,
+    hintExtra: (why: string) => `One step doesn't belong. ${why}`,
     hintReason: (n: number, says: string) => `The reason for step ${n} is: “${says}”`,
   },
 
@@ -371,12 +372,22 @@ export const SORTS: readonly (Omit<Claim, "about" | "unfit"> & { nudge: string }
 ];
 
 /** What students might say for a claim, and whether it proves it. */
-export const ARGUMENTS: readonly { claim: string; says: string; proves: boolean; because: string; nudge: string }[] = [
+export const ARGUMENTS: readonly {
+  claim: string;
+  says: string;
+  proves: boolean;
+  /** What goes wrong, if it doesn't prove it. */
+  flaw?: FlawKind;
+  because: string;
+  nudge: string;
+}[] = [
   {
     claim: "Odd + odd is always even.",
     says: "3 + 5 = 8, 7 + 9 = 16 and 11 + 13 = 24. Those are all even, so it's always even.",
     proves: false,
-    because: "It only checks three sums. The dots on a circle fit a pattern five times, and then broke it.",
+    flaw: "examples",
+    because:
+      "It checks three sums, and there are too many to check them all. The dots on a circle fit a pattern five times, and then broke it.",
     nudge: "How many sums did they check? How many are there?",
   },
   {
@@ -390,6 +401,7 @@ export const ARGUMENTS: readonly { claim: string; says: string; proves: boolean;
     claim: "Odd + odd is always even.",
     says: "It's even because when you add two odd numbers, you always get an even number.",
     proves: false,
+    flaw: "circular",
     because: "The reason is the claim again in other words. Someone who doubts the claim would doubt the reason too.",
     nudge: "Compare the reason with the claim. Does it tell you anything new?",
   },
@@ -397,9 +409,28 @@ export const ARGUMENTS: readonly { claim: string; says: string; proves: boolean;
     claim: "Odd + odd is always even.",
     says: "It's even because you can add two numbers in either order.",
     proves: false,
+    flaw: "unfit",
     because:
       "You can add in either order, but that's also true for odd + even, which is odd. So it can't be the reason.",
     nudge: "It's true that the order doesn't matter. Does that tell you the total is even?",
+  },
+  {
+    claim: "Odd + odd is always even.",
+    says: "It's even because adding any two numbers gives an even number.",
+    proves: false,
+    flaw: "untrue",
+    because:
+      "The reason isn't always true: 2 + 3 = 5, which is odd. A false reason can't prove anything, even a true claim.",
+    nudge: "Try the reason by itself. Can you find two numbers that break it?",
+  },
+  {
+    claim: "Odd + odd is always even.",
+    says: "Every odd number is pairs with 1 left over. So the total is even.",
+    proves: false,
+    flaw: "skipped",
+    because:
+      "Both sentences are true, but a step is missing between them: the 2 leftovers make a pair. Without it, nobody can see why the total is even.",
+    nudge: "What happens to the leftovers? Does the student say?",
   },
   {
     claim: "“A prime number plus 2 is always prime” is false.",

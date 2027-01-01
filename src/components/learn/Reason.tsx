@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./learn.css";
 
 interface Props {
   steps: readonly string[];
@@ -14,22 +15,20 @@ interface Props {
 export function Reason({ steps, shown, onShow, words, children }: Props) {
   return (
     <>
-      <ol className="ays-why" aria-live="polite">
+      <ol className="learn-why" aria-live="polite">
         {steps.slice(0, shown).map((s, i) => (
           <li key={i} className={i === shown - 1 ? "now" : ""}>
             {s}
           </li>
         ))}
       </ol>
-      <div className="ays-row">
-        <button
-          type="button"
-          className={shown < steps.length ? "primary" : ""}
-          onClick={() => onShow(shown === steps.length ? 1 : shown + 1)}
-        >
-          {shown === 0 ? words.why : shown < steps.length ? words.more : words.again}
-        </button>
-      </div>
+      <button
+        type="button"
+        className={shown < steps.length ? "primary" : ""}
+        onClick={() => onShow(shown === steps.length ? 1 : shown + 1)}
+      >
+        {shown === 0 ? words.why : shown < steps.length ? words.more : words.again}
+      </button>
       {shown === steps.length && children}
     </>
   );

@@ -13,6 +13,8 @@ export interface Picture {
 }
 
 export interface DotProof extends Proof<FlawKind> {
+  /** Steps a classmate can leave out, so that exactly one other step is missing what it needs. */
+  gaps: readonly string[];
   /** The numbers its pictures can show. */
   sizes: readonly (readonly number[])[];
   /** What the pictures show: "5 + 3". */
@@ -46,6 +48,7 @@ const KINDS = ["k1", "k4", "k5", "k3", "k2"];
 export const DOT_PROOFS: readonly DotProof[] = [
   {
     id: "odd-odd",
+    gaps: ["join"],
     goal: "An odd number plus an odd number is always even",
     sizes: both([3, 5, 7], [3, 5, 7]),
     shows: ([a, b]) => `${a} + ${b}`,
@@ -98,6 +101,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "odd-even",
+    gaps: [],
     goal: "An odd number plus an even number is always odd",
     sizes: both([3, 5, 7], [4, 6, 8]),
     shows: ([a, b]) => `${a} + ${b}`,
@@ -143,6 +147,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "times-even",
+    gaps: ["copy"],
     goal: "A whole number times an even number is always even",
     sizes: both([2, 3, 4, 5], [4, 6, 8]),
     shows: ([a, b]) => `${a} × ${b}`,
@@ -191,6 +196,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "odd-times-odd",
+    gaps: ["column"],
     goal: "An odd number times an odd number is always odd",
     sizes: both([3, 5], [3, 5, 7, 9]),
     shows: ([a, b]) => `${a} × ${b}`,
@@ -237,6 +243,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "three-in-a-row",
+    gaps: ["move"],
     goal: "Three whole numbers in a row, like 4 + 5 + 6, always add up to 3 times the middle one",
     sizes: [2, 3, 4, 5, 6].map((m) => [m]),
     shows: ([m]) => `${m - 1} + ${m} + ${m + 1}`,
@@ -286,6 +293,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "odd-squares",
+    gaps: ["two-more"],
     goal: "Odd numbers added in order from 1, like 1 + 3 + 5, always make a square",
     sizes: [2, 3, 4].map((n) => [n]),
     shows: ([n]) =>
@@ -351,6 +359,7 @@ export const DOT_PROOFS: readonly DotProof[] = [
   },
   {
     id: "stairs",
+    gaps: ["copy", "length"],
     goal: "Add 1 + 2 + 3 and so on. Twice the total is always the last number times the number after it",
     sizes: [2, 3, 4, 5, 6].map((n) => [n]),
     shows: ([n]) => grid(1, n).join(" + ") + ", twice",

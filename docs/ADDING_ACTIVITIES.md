@@ -23,6 +23,8 @@ It then appears on Learn, open to everyone. With [practice](PRACTICE.md#make-an-
 
 **Helpers:** `C` and `ROLE` in `src/theme/colors.ts` for colors ([what each means](../SPEC.md)), `<Tex>` for math, and `useTween` with `smooth` in `src/core/animation.ts` for motion.
 
+**Compass and ruler:** `core/constructions` and `components/constructions` are a board for any activity. A construction is a list of steps, not a picture, and `alwaysHolds` does those steps again on other starts, so a lucky drawing fails. The compass is set and swung by hand, so a circle can be drawn in part. That changes what's on the page and which crossings show, never what the checker says.
+
 ## Thumbnails
 
 Every activity and every game has one, on its card. It plays when it scrolls into view, and again each time it's hovered or reached with the keyboard. On a touch screen it plays every time it comes back into view. A closed unit shows it small, and there it plays only when its own link is hovered or reached. The first activity's picture is also its subject's, on the first page. `draw(t)` returns what to show as `t` goes from 0 to 1, in an SVG 160 wide and 90 high.
