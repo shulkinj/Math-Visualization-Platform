@@ -42,8 +42,9 @@ export function setupOf(
   // Nobody is there to press the teacher's buttons.
   if (alone && "autoAdvance" in schema) values.autoAdvance = true;
 
-  const most = mostBots(def, values);
-  const fewest = alone ? Math.max(1, minPlayers - 1) : 0;
+  const puzzle = alone && solo.bots === 0;
+  const most = puzzle ? 0 : mostBots(def, values);
+  const fewest = alone && !puzzle ? Math.max(1, minPlayers - 1) : 0;
   const count = Math.max(fewest, Math.min(most, counts[way] ?? (alone ? (solo.bots ?? 3) : 0)));
   const bots = { count, skill };
 

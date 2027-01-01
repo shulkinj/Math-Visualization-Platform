@@ -47,6 +47,17 @@ describe("fitting a camera", () => {
     }
   });
 
+  it("gets closer to several boxes than to one around them all, and still shows them", () => {
+    // A plus sign, turned: the corners of the box around it are empty.
+    const box = (x: number, z: number, w: number, d: number): Bounds => ({ min: [x, 0, z], max: [x + w, 2, z + d] });
+    const plus = [box(4, 0, 2, 10), box(0, 4, 10, 2)];
+    const spec: CameraSpec = { yaw: 30, projection: "perspective", margin: 0.1 };
+    const view = fitView(spec, plus, 1);
+    expect(view.halfHeight).toBeLessThan(fitView(spec, box(0, 0, 10, 10), 1).halfHeight * 0.95);
+    for (const p of plus.flatMap(corners))
+      for (const n of project(view, 1, p)!.slice(0, 2)) expect(Math.abs(n)).toBeLessThan(0.9 + 1e-3);
+  });
+
   it("zooms", () =>
     expect(fitView({ zoom: 2 }, BOARD, 1).halfHeight).toBeCloseTo(fitView({}, BOARD, 1).halfHeight / 2));
 

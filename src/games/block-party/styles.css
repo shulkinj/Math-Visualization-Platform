@@ -1,0 +1,282 @@
+.bp {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #0b1230;
+}
+.bp button {
+  min-height: 44px;
+}
+.bp button[aria-pressed="true"] {
+  border-color: var(--cyan);
+}
+.bp h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.bp p {
+  margin: 0;
+}
+.bp-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  padding: 0.35rem 1rem;
+}
+.bp-top .spacer {
+  flex: 1;
+}
+.bp-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.bp-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 220px;
+}
+.bp-side {
+  width: 340px;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bp-wide {
+  width: min(46%, 640px);
+}
+.bp-words {
+  padding: 0.4rem;
+}
+.bp-words ol {
+  display: inline-block;
+  margin: 0.4rem 0;
+  text-align: left;
+}
+.bp-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.9;
+}
+.bp-news {
+  min-height: 2.8em;
+  color: var(--butter);
+}
+.bp-news.bad {
+  color: var(--peach);
+}
+.bp-hint {
+  min-height: 2.6em;
+}
+
+/* One row for each block's route. */
+.bp-routes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bp-routes button,
+.bp-loop {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 0.2rem 0.6rem;
+  text-align: left;
+}
+.bp-routes button[aria-pressed="true"] {
+  background: var(--glass);
+}
+.bp-routes small {
+  color: var(--fg-dim);
+}
+.bp-chips {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.bp-chips i {
+  width: 1.35em;
+  line-height: 1.4;
+  border-radius: 4px;
+  text-align: center;
+  font-style: normal;
+}
+.bp-chips i.now {
+  background: var(--cyan);
+  color: #0b1230;
+}
+.bp-chips i.bad {
+  outline: 2px solid var(--peach);
+  outline-offset: -2px;
+}
+
+.bp-look {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bp-look label {
+  flex: 1;
+  font-size: 0.85rem;
+}
+.bp-look input {
+  display: block;
+  width: 100%;
+}
+.bp-look button {
+  width: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.bp-controls {
+  display: flex;
+  gap: 0.6rem;
+}
+.bp-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 50px);
+  grid-auto-rows: 48px;
+  gap: 4px;
+}
+.bp .bp-pad button {
+  padding: 0;
+  text-align: center;
+  font-size: 1.6rem;
+}
+.bp-n {
+  grid-area: 1 / 2;
+}
+.bp-w {
+  grid-area: 2 / 1;
+}
+.bp-e {
+  grid-area: 2 / 3;
+}
+.bp-s {
+  grid-area: 3 / 2;
+}
+.bp-wait {
+  grid-area: 2 / 2;
+}
+.bp .bp-pad .bp-wait {
+  font-size: 0.85rem;
+}
+.bp-edit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bp-edit button {
+  flex: 1;
+  text-align: center;
+}
+.bp-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* How every team is doing, on the projector. */
+.bp-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+.bp-cards li {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.bp-cards li.done {
+  border-color: var(--mint);
+}
+.bp-cards span {
+  color: var(--butter);
+}
+.bp-cards small {
+  display: block;
+  color: var(--fg-dim);
+}
+.bp-many {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  font-size: 0.85rem;
+}
+.bp-many li {
+  padding: 0.2rem 0.5rem;
+}
+.bp-label {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.4rem;
+}
+
+@media (max-width: 760px) {
+  .bp-main {
+    flex-direction: column;
+  }
+  .bp-side,
+  .bp-wide {
+    width: auto;
+    flex: none;
+    max-height: 66%;
+    padding: 0.3rem 0.6rem;
+    gap: 0.3rem;
+  }
+  .bp-stage {
+    min-height: 180px;
+  }
+  .bp-top {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  /* Two to a row, with the names left out: the signs and colors say which is which. */
+  .bp-routes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .bp-routes button,
+  .bp-loop {
+    padding: 0.1rem 0.4rem;
+    font-size: 0.8rem;
+  }
+  .bp-routes .bp-far {
+    display: none;
+  }
+  .bp-chips {
+    gap: 0;
+  }
+  .bp-news,
+  .bp-hint {
+    min-height: 1.4em;
+    font-size: 0.85rem;
+  }
+  .bp-pad {
+    grid-template-columns: repeat(3, 48px);
+    grid-auto-rows: 44px;
+  }
+}

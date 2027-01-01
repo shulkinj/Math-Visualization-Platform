@@ -228,6 +228,26 @@ const SOUNDS = {
     });
     noise(d, "lowpass", 500, 1600, 0.45, 0.12, 0, 0.15);
   },
+  /** A wooden block tipping over onto tiles. */
+  roll: (d) => {
+    tone(d, 190, 0.09, 0.32, { to: 95, attack: 0.002 });
+    noise(d, "bandpass", 1400, 700, 0.04, 0.22);
+  },
+  /** Two of them knocking together. Each knock after the first in a chain is higher. */
+  bump: (d, step) => {
+    const f = 420 * semitones(climb(step));
+    tone(d, f, 0.08, 0.34, { type: "triangle", to: f * 0.7, attack: 0.001 });
+    tone(d, f * 1.5, 0.05, 0.16, { type: "triangle", at: 0.03, attack: 0.001 });
+    noise(d, "bandpass", 2600, 1500, 0.05, 0.4);
+  },
+  /** Something falling a long way. */
+  whistle: (d) => tone(d, note(31), 0.75, 0.16, { to: note(7), attack: 0.03, hold: 0.45 }),
+  /** Home at last: three notes up and a shimmer. */
+  chime: (d) => {
+    [12, 16, 19].forEach((n, i) => mallet(d, n, 0.2, i * 0.07, 0.4));
+    tone(d, note(31), 0.7, 0.1, { at: 0.2 });
+    cymbal(d, 0.5, 0.05, 0.2);
+  },
   /** Ta-da-da-DAAA. */
   fanfare: (d) => {
     [0, 0.13, 0.26].forEach((at, i) => brass(d, [[0, 4], [0, 4], [4, 7]][i], 0.11, 0.26, at)); // prettier-ignore
@@ -319,8 +339,14 @@ const GAP = 0.035;
 const LATE_MS = 250;
 const nothing = () => {};
 
+/** `volume` is 1 for as made, and `pan` runs from -1 on the left to 1 on the right. */
+export interface PlayOptions {
+  volume?: number;
+  pan?: number;
+}
+
 /** Plays a sound, and returns a way to cut it short. */
-export function play(name: SoundName, step = 0): () => void {
+export function play(name: SoundName, step = 0, { volume = 1, pan = 0 }: PlayOptions = {}): () => void {
   if (!on || !live) return nothing;
   const { c, out } = live;
   let stopped = false;
@@ -330,7 +356,12 @@ export function play(name: SoundName, step = 0): () => void {
     if (stopped || now - (last[name] ?? -1) < GAP) return;
     last[name] = now;
     bus = c.createGain();
-    bus.connect(out);
+    bus.gain.value = volume;
+    if (pan && "createStereoPanner" in c) {
+      const side = c.createStereoPanner();
+      side.pan.value = pan;
+      bus.connect(side).connect(out);
+    } else bus.connect(out);
     SOUNDS[name]({ c, out: bus, t: now + 0.005 }, step);
   };
   if (c.state === "running") go();

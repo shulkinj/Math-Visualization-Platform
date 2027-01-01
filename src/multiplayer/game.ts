@@ -22,14 +22,14 @@ export interface GameMeta {
   supportsTeams?: boolean;
   /** The two to four options that matter most. The setup page folds the others away. */
   mainOptions: string[];
-  /** What's different for one person alone with bots. Every game can be played that way. */
+  /** What's different for one person alone. Every game can be played that way, nearly always with bots. */
   solo?: SoloSetup;
   /** Discussion questions the teacher can put on the screen. */
   debriefPrompts: string[];
 }
 
 export interface SoloSetup {
-  /** How many bots to suggest. Otherwise 3. */
+  /** How many bots to suggest. Otherwise 3. With 0, there are never any: it's one person and a puzzle. */
   bots?: number;
   /** Options that start out different from a class game. */
   config?: Record<string, unknown>;
@@ -137,7 +137,11 @@ export interface GameDefinition<
   sendsChanges?: boolean;
   /** What the projector shows. The class can see it, so it must not give away hidden choices. */
   viewForHost(state: State): HostView;
-  phase(state: State): PhaseInfo;
+  /**
+   * What's going on, and when it ends by itself. `playerId` is set when it's for one student, whose turn may have its
+   * own clock. Without it, it's for the projector.
+   */
+  phase(state: State, playerId?: string): PhaseInfo;
   isFinished(state: State): boolean;
   /** Points by player id. */
   scores(state: State): Record<string, number>;
@@ -172,6 +176,8 @@ export interface HostScreenProps<HostView> {
   choose?: (choice: unknown) => void;
   /** Milliseconds left in the phase, or null for no limit. Missing once the game is over. */
   remaining?: () => number | null;
+  /** The game clock right now, for a screen that counts down to several things. Missing once the game is over. */
+  clock?: () => number;
 }
 
 export interface PlayerScreenProps<PlayerView, Action> {

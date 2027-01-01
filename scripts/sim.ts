@@ -27,6 +27,8 @@ import { startNodeRelay } from "../relay/node";
 /** What a game's own sim.ts may export. */
 interface GameSim {
   SKILL_NAMES: readonly string[];
+  /** Shorter names for options, such as `{ pods: "podCount" }` for `--pods`. */
+  FLAGS?: Record<string, string>;
   botFor(seat: number, seed: number, skill?: string): (view: unknown, rng: () => number) => unknown;
   runGames(
     options: { players: number; seed: number; skill?: string; config: Record<string, unknown>; teams: number },
@@ -85,12 +87,13 @@ export async function main(_root: string, args: string[]) {
   const schema = def.config as ParamSchema;
   const config: Record<string, unknown> = {};
   for (let i = 1; i < args.length; i += 2) {
-    const key = args[i].replace(/^--/, "");
+    const name = args[i].replace(/^--/, "");
+    const key = own?.FLAGS?.[name] ?? name;
     if (known.includes(key)) continue;
     check(args[i].startsWith("--") && key in schema, `${def.meta.title} has no option "${args[i]}"`);
     const raw = args[i + 1];
     config[key] = coerceParam(schema[key], schema[key].type === "boolean" ? raw === "true" : raw);
-    check(config[key] !== undefined && raw !== undefined, `--${key} can't be ${raw}`);
+    check(config[key] !== undefined && raw !== undefined, `--${name} can't be ${raw}`);
   }
   const { ruleset } = schema;
   const rulesets = ruleset?.type === "select" && !config.ruleset ? ruleset.options : [null];

@@ -23,15 +23,15 @@ function Bubbles({ tree, outer = true }: { tree: Tree; outer?: boolean }): React
   return outer ? inside : <span className="hma-bubble">{inside}</span>;
 }
 
-/** Every answer found, smallest first, with each way of getting it. */
-export function Ways({ ways, latest, written }: { ways: readonly Way[]; latest: string | null; written: boolean }) {
+/** Every answer found, smallest first, with each way of getting it. The one from the agreed order (`usual`) is outlined. */
+export function Ways({ ways, usual, written }: { ways: readonly Way[]; usual: string | null; written: boolean }) {
   return (
     <section className="hma-found" aria-label={S.found}>
       <h2>{S.found}</h2>
       {ways.length === 0 && <p className="hma-dim">{S.none}</p>}
       <ul>
         {byAnswer(ways).map(({ answer, ways: same }) => (
-          <li key={answer} className={same.some((w) => w.key === latest) ? "latest" : ""}>
+          <li key={answer} className={same.some((w) => w.key === usual) ? "usual" : ""}>
             <strong>{answer}</strong>
             <span className="hma-hows">
               {same.map((w) => (

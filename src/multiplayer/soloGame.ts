@@ -90,7 +90,7 @@ export class SoloGame {
     return this.def.viewForPlayer(this.state, ME);
   }
   get phase(): PhaseInfo {
-    return this.def.phase(this.state);
+    return this.def.phase(this.state, ME);
   }
   get finished(): boolean {
     return this.def.isFinished(this.state);

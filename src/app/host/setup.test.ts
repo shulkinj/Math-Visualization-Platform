@@ -16,7 +16,8 @@ describe("a game's page", () => {
       expect(GENRES.map((g) => g.name)).toEqual(expect.arrayContaining([...meta.genres]));
 
       const alone = setupOf(def, "alone");
-      expect(alone.bots.count).toBeGreaterThan(0);
+      if (meta.solo?.bots === 0) expect(alone.range).toEqual([0, 0]);
+      else expect(alone.bots.count).toBeGreaterThan(0);
       expect(1 + alone.range[0]).toBeGreaterThanOrEqual(meta.minPlayers);
       const together = setupOf(def, "class");
       expect(together.bots.count).toBe(0);
@@ -41,6 +42,14 @@ describe("a game's page", () => {
     expect(together.values).toMatchObject({ ruleset: "fleet", timer: "120", events: "host" });
     expect(together.bots).toEqual({ count: 2, skill: "hard" });
     expect(setupOf(def, "alone", { timer: "60" }).values.timer).toBe("60");
+  });
+
+  it("has no bots for someone alone in a puzzle, whatever was chosen for a class", async () => {
+    const def = await loadGame("block-party");
+    const alone = setupOf(def, "alone", {}, { alone: 5, class: 5 });
+    expect(alone.bots.count).toBe(0);
+    expect(alone.values).toMatchObject({ mode: "clockwork", minutes: 0 });
+    expect(setupOf(def, "class", {}, { class: 5 }).bots.count).toBe(5);
   });
 
   it("runs the teacher's steps by itself for someone alone", async () => {

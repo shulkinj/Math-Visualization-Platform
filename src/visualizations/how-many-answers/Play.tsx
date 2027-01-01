@@ -44,6 +44,8 @@ export function Play({
   /** They said that's every answer, and it is. */
   const [complete, setComplete] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
+  /** They've opened the agreement, so its answer can stay outlined. Before that, the outline would give it away. */
+  const [revealed, setRevealed] = useState(false);
 
   const line = lines.at(-1)!;
   const end = finished(line);
@@ -119,7 +121,13 @@ export function Play({
           {twice && total > 1 && <p>{S.luck(twice.answer)}</p>}
           <div className="hma-row">
             {offerAgreement && usual && total > 1 && !agreeing && (
-              <button className="primary" onClick={() => setAgreeing(true)}>
+              <button
+                className="primary"
+                onClick={() => {
+                  setAgreeing(true);
+                  setRevealed(true);
+                }}
+              >
                 {S.which}
               </button>
             )}
@@ -128,7 +136,7 @@ export function Play({
           {agreeing && usual && <Agreement text={writeLine(start)} way={usual} onClose={() => setAgreeing(false)} />}
         </section>
       )}
-      <Ways ways={ways} latest={end ? keyOf(end.tree) : null} written={agreeing} />
+      <Ways ways={ways} usual={revealed && usual ? usual.key : null} written={agreeing} />
     </>
   );
 }

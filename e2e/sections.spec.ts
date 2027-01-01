@@ -160,6 +160,15 @@ test("both ways to sign in are on every section and activity", async ({ page }) 
   }
 });
 
+test("when the game server is off, the message is where the teacher is looking", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 660 });
+  await page.routeWebSocket(/\/relay\//, (socket) => socket.close());
+  await page.goto(`${LOCAL_SITE}/#/host/slope-snipers`);
+  await page.getByRole("button", { name: "Open the room" }).click();
+  await expect(page.getByRole("alert")).toContainText("Can't reach the game server");
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 0.9 });
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
   test("the sections are at the bottom, everything fits, and sign-in is under an activity's options", async ({

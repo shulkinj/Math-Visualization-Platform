@@ -7,6 +7,7 @@
 - [Fake Equivalents](games/fake-equivalents.md): rules, teacher guide, and writing prompts
 - [Half-Plane Land Grab](games/half-plane-land-grab.md): rules, teacher guide, and every option
 - [Life Wars](games/life-wars.md): rules, teacher guide, and every option
+- [Block Party](games/block-party.md): rules, teacher guide, and every option
 - [Put it online with Cloudflare](#put-it-online-with-cloudflare)
 - [Play without the internet](#play-without-the-internet)
 - [Students can't connect](#students-cant-connect)
@@ -57,6 +58,8 @@ Choose easy, medium, hard, or a mix. In Slope Snipers:
 Bots get the same view a student in their seat would, so they can't see hidden vaults or unrevealed lines. Refreshing the page ends a game against bots.
 
 Fake Equivalents and Half-Plane Land Grab bring their own bots. Alone, press **Next** in those to skip a wait.
+
+Block Party has no bots when someone plays alone: it's one person and a puzzle. A game says so with `solo: { bots: 0 }`.
 
 Older links still work: `#/host/:id` opens the page set to **With your class**, and `#/solo/:id` to **On your own**. `#/host` is for choosing the next game while a room is open.
 
@@ -201,6 +204,8 @@ It prints the address for you (`http://localhost:8787/#/host`) and the one for s
    Any of the game's options can be set this way. A game with a `ruleset` option plays each one in turn unless you add, say, `--ruleset fleet`. Add `--teams 4` to play in teams, and `--bots 3` to fill empty seats with bots.
 
    To check balance too, give the game a `sim.ts` (see Fake Equivalents). The simulator then also plays `--games 20` quick games with no network and prints the report, and `--skill` sets how good the bots are.
+
+**A game that makes its own small groups.** Set `maxPlayersPerPod: 40`, so the whole class shares one game, and use `src/multiplayer/pods/`. `planPods` splits the class for each round: up to 4 pods, either mixed so people meet new opponents (`shuffle`) or a ladder by points (`bracket`), with a bench that takes turns when there isn't room. `seatsOf` rotates seats, and `roundPlan` and `podAdvice` give the words for the setup page. Give each group its own state and seed, and `phase(state, playerId)` can give each student their own group's clock. For teams with a place for everyone, however big the class, use `mixTeams` instead, as Block Party does.
 
 Follow [GAME_DESIGN.md](GAME_DESIGN.md). The full contract, with comments, is `src/multiplayer/game.ts`.
 

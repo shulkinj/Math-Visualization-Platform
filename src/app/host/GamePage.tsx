@@ -35,7 +35,7 @@ const WAYS: { key: Way; name: string; text: string; go: string; foot: string }[]
 /** A game's one page: what it is, who's playing, the options, and one button. */
 export function GamePage({ gameId, saved, problem }: { gameId: string; saved: ReactNode; problem: ReactNode }) {
   const { way, setWay, openRoom, busy } = useHostStore();
-  const { def, values, bots, notes } = useSetup(gameId, way);
+  const { def, values, bots, range, notes } = useSetup(gameId, way);
   const [solo, setSolo] = useState<SoloGame | null>(null);
   const { title, blurb, genres, topic, estimatedMinutes } = def.meta;
   // Coming from halfway down the list, or back from a game.
@@ -57,6 +57,7 @@ export function GamePage({ gameId, saved, problem }: { gameId: string; saved: Re
     );
 
   const alone = way === "alone";
+  const puzzle = def.meta.solo?.bots === 0;
   const { go, foot } = WAYS.find((w) => w.key === way)!;
   const thumbnail = getGameThumbnail(gameId);
   // Before a room opens there's no telling how many will come, so notes about that can wait.
@@ -89,17 +90,19 @@ export function GamePage({ gameId, saved, problem }: { gameId: string; saved: Re
             <label key={w.key}>
               <input type="radio" name="way" checked={way === w.key} onChange={() => setWay(w.key)} />
               <strong>{w.name}</strong>
-              <span>{w.text}</span>
+              <span>{puzzle && w.key === "alone" ? "Just you, on this screen" : w.text}</span>
             </label>
           ))}
         </div>
 
         <div className="game-options">
-          <section className="mp-panel">
-            <h2>The players</h2>
-            <BotOptions gameId={gameId} way={way} />
-            {!alone && <RoomOptions gameId={gameId} />}
-          </section>
+          {range[1] > 0 && (
+            <section className="mp-panel">
+              <h2>The players</h2>
+              <BotOptions gameId={gameId} way={way} />
+              {!alone && <RoomOptions gameId={gameId} />}
+            </section>
+          )}
           <section className="mp-panel">
             <h2>The game</h2>
             <GameOptions gameId={gameId} way={way}>

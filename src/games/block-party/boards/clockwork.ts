@@ -1,0 +1,197 @@
+import type { Library } from "./index";
+
+/** One block for the student, and gray ones that never stop. */
+export const CLOCKWORK: Library = {
+  easy: [
+    {
+      id: "clock-easy-1",
+      rows: ["...#...", ".......", ".......", ".......", "...#..#", "...#...", "......."],
+      blocks: [{ start: { x: 4, y: 2 }, goal: { x: 4, y: 4 } }],
+      loops: [{ start: { x: 6, y: 5 }, route: "wsne" }],
+      best: 7,
+      answer: ["nsnnwse"],
+    },
+    {
+      id: "clock-easy-2",
+      rows: [".......", ".....#.", "#......", "..#....", "......."],
+      blocks: [{ start: { x: 6, y: 0 }, goal: { x: 3, y: 4 } }],
+      loops: [{ start: { x: 5, y: 0 }, route: "nswe" }],
+      best: 7,
+      answer: ["wwnnwne"],
+    },
+    {
+      id: "clock-easy-3",
+      rows: [".....###", "........", "....#...", "#...#...", "........", "........"],
+      blocks: [{ start: { x: 3, y: 1 }, goal: { x: 5, y: 3 } }],
+      loops: [{ start: { x: 4, y: 0 }, route: "weew" }],
+      best: 8,
+      answer: ["nwneeesw"],
+    },
+    {
+      id: "clock-easy-4",
+      rows: ["......", "....#.", "......", "#.....", "#....."],
+      blocks: [{ start: { x: 5, y: 1 }, goal: { x: 1, y: 4 } }],
+      loops: [{ start: { x: 2, y: 4 }, route: "ssnsnn" }],
+      best: 8,
+      answer: ["nsw-wnwn"],
+    },
+    {
+      id: "clock-easy-5",
+      rows: ["#.....", "......", "......", ".#....", ".....#"],
+      blocks: [{ start: { x: 1, y: 4 }, goal: { x: 3, y: 0 } }],
+      loops: [{ start: { x: 3, y: 3 }, route: "esnsnw" }],
+      best: 9,
+      answer: ["essssenws"],
+    },
+    {
+      id: "clock-easy-6",
+      rows: ["........", "..#.....", "......##", "#.......", "........", "........"],
+      blocks: [{ start: { x: 2, y: 3 }, goal: { x: 0, y: 0 } }],
+      loops: [{ start: { x: 1, y: 1 }, route: "nsesewnw" }],
+      best: 9,
+      answer: ["eeseswwww"],
+    },
+  ],
+  medium: [
+    {
+      id: "clock-medium-1",
+      rows: ["......#", ".......", ".......", "#....#.", ".......", "..#...."],
+      blocks: [{ start: { x: 0, y: 3 }, goal: { x: 5, y: 3 } }],
+      loops: [
+        { start: { x: 1, y: 4 }, route: "snew" },
+        { start: { x: 4, y: 2 }, route: "wnsnse" },
+      ],
+      best: 9,
+      answer: ["n-eseenes"],
+    },
+    {
+      id: "clock-medium-2",
+      rows: ["#....#", "#....#", "#.....", "##....", "......", "......"],
+      blocks: [{ start: { x: 4, y: 1 }, goal: { x: 2, y: 3 } }],
+      loops: [
+        { start: { x: 3, y: 3 }, route: "ewesnw" },
+        { start: { x: 3, y: 1 }, route: "wewwee" },
+      ],
+      best: 9,
+      answer: ["-nnwswnes"],
+    },
+    {
+      id: "clock-medium-3",
+      rows: [".......", "...#...", ".......", ".....#.", "#......"],
+      blocks: [{ start: { x: 3, y: 4 }, goal: { x: 1, y: 2 } }],
+      loops: [
+        { start: { x: 2, y: 0 }, route: "nnwess" },
+        { start: { x: 4, y: 0 }, route: "ewns" },
+      ],
+      best: 10,
+      answer: ["eewsswswwn"],
+    },
+    {
+      id: "clock-medium-4",
+      rows: ["#..#..", "......", "......", "......", "...##.", "......"],
+      blocks: [{ start: { x: 5, y: 5 }, goal: { x: 0, y: 3 } }],
+      loops: [
+        { start: { x: 0, y: 2 }, route: "news" },
+        { start: { x: 1, y: 4 }, route: "esewneww" },
+      ],
+      best: 10,
+      answer: ["ssw-nwswwn"],
+    },
+    {
+      id: "clock-medium-5",
+      rows: ["#......", "...#...", ".......", ".......", ".....#.", ".......", "......."],
+      blocks: [{ start: { x: 0, y: 3 }, goal: { x: 6, y: 2 } }],
+      loops: [
+        { start: { x: 3, y: 1 }, route: "eensww" },
+        { start: { x: 5, y: 4 }, route: "wweewewe" },
+      ],
+      best: 11,
+      answer: ["eeeennwsess"],
+    },
+    {
+      id: "clock-medium-6",
+      rows: ["#....#..", "........", "........", "........", "...#.#..", "........"],
+      blocks: [{ start: { x: 6, y: 0 }, goal: { x: 5, y: 3 } }],
+      loops: [
+        { start: { x: 0, y: 0 }, route: "ewnewews" },
+        { start: { x: 4, y: 1 }, route: "nwnses" },
+      ],
+      best: 11,
+      answer: ["nnwneswnesw"],
+    },
+  ],
+  hard: [
+    {
+      id: "clock-hard-1",
+      rows: ["......", "......", "......", ".....#", "#....#"],
+      blocks: [{ start: { x: 0, y: 1 }, goal: { x: 5, y: 2 } }],
+      loops: [
+        { start: { x: 3, y: 4 }, route: "snew" },
+        { start: { x: 2, y: 0 }, route: "ewewns" },
+        { start: { x: 1, y: 4 }, route: "sewn" },
+      ],
+      best: 11,
+      answer: ["nnsesenenes"],
+    },
+    {
+      id: "clock-hard-2",
+      rows: [".....#", ".....#", "......", "......", "..##..", "......"],
+      blocks: [{ start: { x: 0, y: 5 }, goal: { x: 5, y: 2 } }],
+      loops: [
+        { start: { x: 5, y: 1 }, route: "nsnsns" },
+        { start: { x: 1, y: 2 }, route: "ewswen" },
+        { start: { x: 1, y: 3 }, route: "eeww" },
+      ],
+      best: 12,
+      answer: ["ews-eensse-e"],
+    },
+    {
+      id: "clock-hard-3",
+      rows: ["........", "........", "#.......", "#.......", "..#...#.", "........", "........"],
+      blocks: [{ start: { x: 7, y: 1 }, goal: { x: 6, y: 5 } }],
+      loops: [
+        { start: { x: 5, y: 4 }, route: "snnsew" },
+        { start: { x: 4, y: 2 }, route: "sewwnnes" },
+        { start: { x: 3, y: 5 }, route: "wewesn" },
+      ],
+      best: 12,
+      answer: ["nnwsenwn-wse"],
+    },
+    {
+      id: "clock-hard-4",
+      rows: ["#...#...", "........", ".......#", ".....#..", "..#.....", "........"],
+      blocks: [{ start: { x: 5, y: 4 }, goal: { x: 3, y: 4 } }],
+      loops: [
+        { start: { x: 3, y: 2 }, route: "nsnssnsn" },
+        { start: { x: 6, y: 4 }, route: "sswsnenn" },
+        { start: { x: 1, y: 5 }, route: "esnwsn" },
+      ],
+      best: 13,
+      answer: ["enswwseneswnw"],
+    },
+    {
+      id: "clock-hard-5",
+      rows: ["......#", "......#", "..#....", "....#..", "..#....", ".......", "#.....#"],
+      blocks: [{ start: { x: 1, y: 6 }, goal: { x: 6, y: 2 } }],
+      loops: [
+        { start: { x: 2, y: 3 }, route: "wnnsse" },
+        { start: { x: 6, y: 4 }, route: "wesn" },
+        { start: { x: 5, y: 4 }, route: "nssn" },
+      ],
+      best: 13,
+      answer: ["eeswneswss-ee"],
+    },
+    {
+      id: "clock-hard-6",
+      rows: ["......", "......", "......", "..#..#", "......", "......", "...#.."],
+      blocks: [{ start: { x: 5, y: 0 }, goal: { x: 2, y: 0 } }],
+      loops: [
+        { start: { x: 3, y: 4 }, route: "ewsn" },
+        { start: { x: 2, y: 1 }, route: "wewsnewe" },
+        { start: { x: 4, y: 0 }, route: "nsnwes" },
+      ],
+      best: 14,
+      answer: ["nsnwnnnwwssses"],
+    },
+  ],
+};

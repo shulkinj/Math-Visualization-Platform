@@ -96,7 +96,7 @@ Algebra 1 first, in this order. Standards are proposals until the teacher confir
 
 | Order | Game                                                                | Notes                                                                                                |
 | ----- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 1     | Block Party                                                         | The first 3D game, on the new engine                                                                 |
+| 1     | Block Party, next steps                                             | Convoy and Clockwork are live. Next: try them with students. [Ideas](games/block-party.md#left-for-later) |
 | 2     | [Life Wars](games/life-wars.md) _(built)_, The Hidden Rule          | The cheapest to build                                                                                |
 | 3     | Fake Equivalents, round two                                         | After students have played the first                                                                 |
 | 4     | Sealed Programs, Mirror Maze                                        | Reuse Block Party's moves and the 3D engine                                                          |
