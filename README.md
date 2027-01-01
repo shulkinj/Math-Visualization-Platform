@@ -17,7 +17,7 @@ Interactive math for the classroom: activities to explore, practice that checks 
 
 1. **Signed in everywhere:** students see their homework, and teachers can assign, from any of the three sections.
 2. **All of high school math:** every Michigan standard, starting with Algebra 1, then Geometry and Algebra 2.
-3. **Mastery:** students see what they know and what to work on next. Teachers see who needs help.
+3. **Class overview, then mastery:** teachers see who finished, who needs help and with what, in pictures that lead to the next step. Students see what they know and what to work on next. [The plan](docs/CLASS_DATA_PLAN.md)
 
 Guest use stays free of logins, for good.
 
@@ -71,7 +71,7 @@ For a game, open **Play**, choose one, and pick **With your class**. Students ty
 
 ## All the docs
 
-- **Plans:** [roadmap](docs/ROADMAP.md) · [class mode plan](docs/CLASSROOM_PLATFORM_PROMPT.md) · [decisions](docs/CLASS_MODE_DECISIONS.md) · [before real students sign in](docs/CLASS_MODE_LAUNCH.md)
+- **Plans:** [roadmap](docs/ROADMAP.md) · [class mode plan](docs/CLASSROOM_PLATFORM_PROMPT.md) · [class data plan](docs/CLASS_DATA_PLAN.md) · [decisions](docs/CLASS_MODE_DECISIONS.md) · [before real students sign in](docs/CLASS_MODE_LAUNCH.md)
 - **How it works:** [code spec](SPEC.md) · [games](docs/MULTIPLAYER.md) · [class mode setup](docs/CLASS_MODE_SETUP.md)
 - **Shared code:** [number lines](src/core/numberline/README.md) · [dot patterns](src/core/patterns/README.md) · [algebra tiles](src/core/tiles/README.md)
 - **For families and IT:** [privacy](docs/PRIVACY.md)

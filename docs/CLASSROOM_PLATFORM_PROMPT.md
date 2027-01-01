@@ -3,12 +3,19 @@
 _Written 2026-12-24. To use it, start a Claude Code session in this repo, in plan mode, and send:_
 
 ```
-Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.1 only.
+Read docs/CLASSROOM_PLATFORM_PROMPT.md and follow it. Do Phase 2.2 only.
 ```
 
-_Run one phase per session and change the number each time. Everything below is addressed to Claude Code._
+_Run one phase per session and change the number each time. The order is 2.2, 2.5, 2.3, 2.4, 3.1, 3.2, 4. For 2.5, 3.1 and 3.2, send this instead:_
 
-**Status, 2026-12-30:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is on staging, from its branch. Phase 2.2 is next. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
+```
+Read docs/CLASSROOM_PLATFORM_PROMPT.md and docs/CLASS_DATA_PLAN.md, and follow them. Do Phase 2.5 only.
+Ask me its questions first, then show me a picture of the pages with made-up students, and wait for my approval before building them.
+```
+
+_Everything below is addressed to Claude Code._
+
+**Status, 2027-01-01:** Phases 0 to 2 are built and on staging. Phase 2.0, [Subject pages](SUBJECT_PAGES.md), is live. Phase 2.1 is on staging, from its branch. Phase 2.2 is next, then 2.5, added on 2027-01-01: [Class data](CLASS_DATA_PLAN.md) says what a teacher sees about a class's work, and how it's built. The site plan of 2026-12-28 (Learn, Practice, Play and open practice, both built) and the Moonrise design are now part of this document. [The signed-in site](#the-signed-in-site) says how every signed-in page should look and work. The order of all work is in the [roadmap](ROADMAP.md).
 
 ---
 
@@ -100,7 +107,7 @@ Extend `scripts/check-boundaries.mjs`, which today scans only `src/` and `relay/
 
 - "Download spreadsheet" makes a dated Excel file (`.xlsx`) in the teacher's browser. Offer `.csv` too.
 - **Homework tab, the one that matters most:** one row per student in gradebook order, one column per assignment, showing done, partly done, late, missing or excused. A second block shows the result in the form the teacher chose for the class, so a column can be copied straight into the gradebook: done or not done, points, percent, or (from Phase 3) standards.
-- Other tabs: Extra credit, Skills, Common mistakes, and Every attempt.
+- Other tabs: Extra credit, Common mistakes (2.5), Skills (3.1), Every attempt, and What each column means (2.5). Every answer also comes as a CSV, practice included (2.5). [Details](CLASS_DATA_PLAN.md#spreadsheets)
 - The teacher can reorder seats to match the gradebook, choose a class, dates and assignments, and leave names out.
 - Treat every cell as text or a number, never a formula.
 
@@ -299,14 +306,15 @@ The first rule that fits wins:
 #### Teachers: My classes (`#/teach`)
 
 - **My classes** has a card for each class: students, what's due next, how many have finished it, and "3 things to look at".
-- **A class** has five tabs. Homework, Students and Settings exist. Phase 3 adds the other two.
+- **A class** has six tabs, and opens on Overview. Homework, Students and Settings exist. What every picture shows, and what each number means, is in [Class data](CLASS_DATA_PLAN.md).
 
 | Tab | What it shows | Phase |
 |---|---|---|
-| **Homework** | The grid of students and assignments in words: Done, Late, 4 of 6, Not started, Missing, Excused, Not assigned. A cell opens the work, when it was started and finished, and its receipt | Built. Not assigned 2.2, receipts 2.3 |
-| **Skills** | Students down the side, skills across the top as moons, grouped by topic or by standard. A cell opens the evidence: the last 8 problems and the student's steps. A line below counts each level | 3 |
-| **Reteach** | This week's most common mistakes, in words, with a real problem and how many students made each. Then skills many are stuck on, and rechecks that need another look. Each has "Assign practice to these students" | 3 |
-| **Students** | Seats, cards and names. Opens one student's page: homework, skills and actual work, which prints as a report for a family that asks | Built. Report 3 |
+| **Overview** | At most three things to look at first, each with a button. The latest homework, one dot for each student. Homework week by week | 2.5 |
+| **Homework** | The grid of students and assignments in words: Done, Late, 4 of 6, Not started, Missing, Excused, Not assigned. A cell opens the work, when it was started and finished, and its receipt. A homework's title opens its own page: who finished, what was hard, and the mistakes made | Built. Not assigned 2.2, its page 2.5, receipts 2.3 |
+| **Skills** | Students down the side, skills across the top as moons, grouped by topic or by standard. A cell opens the evidence: the last 8 problems and the student's steps. A bar above counts each level | 3.1 |
+| **Reteach** | This week's most common mistakes, in words, with a real problem and how many students made each. Then skills many are stuck on, and rechecks that need another look. Each has "Assign practice to these students", and later shows whether it helped | 3.2 |
+| **Students** | Seats, cards and names. Opens one student's page: homework, skills and actual work, which prints as a report for a family that asks | Built. Homework pattern 2.5, report 3.2 |
 | **Settings** | Gradebook form, last day, rechecks on or off, rewards on or off | Built. Switches 3 and 4 |
 
 - **Grades** stay in the form the teacher chose: done or not done, points, percent, or, from Phase 3, standards. The grid, the student's Done list and the spreadsheet use one function, so they can't disagree. Mastery never changes a homework grade.
@@ -338,7 +346,8 @@ Found by comparing the plan with the tables from Phase 2. Change these with new 
 | A student's `users` row is their seat. `enrollments` allows one class for each user, `nicknames` belongs to the user, and deleting a class deletes its students | The student record (2.1) | Add `students`, and point each seat to one. Move nicknames to it. `server/db/deleting.ts` and `scripts/class-restore.mjs` both delete students, so both must also delete records with no seat left |
 | Extra credit's limit is on each assignment | Scored practice (2.4) | Record each class's choices, whether a set is scored, and one limit for the class |
 | No receipts | Receipts (2.3) | A random number on each finished set and exploration, unique in the school |
-| Attempts store the skill, mode, first try, hints, long way and time | Mastery (3) | Nothing. Levels are worked out from attempts. Store only the dates of rechecks |
+| Attempts store the skill, mode, first try, hints, long way and time | Overview (2.5), mastery (3) | Levels are worked out from attempts, and never stored. Store only the dates of rechecks. Reading a year of attempts on every visit would be too much, so a set may also keep [a short summary of its own answers](CLASS_DATA_PLAN.md#how-its-built). Measure first |
+| No marking periods | Scored practice (2.4), week by week (2.5) | Optional dates for each class. Build them in whichever comes first |
 
 ### Sign-in and classes
 
@@ -449,10 +458,10 @@ _Done when:_ for each, 1,000 seeds per level give valid, solvable problems of th
 **Phase 2: Logins, assignments, automatic saving, spreadsheets.** _Built and published to staging 2026-12-26._ Class cards, classes, the roster file, assigning, automatic saving, resuming, extra credit, a completion table, spreadsheets, and deleting a student. **After this phase the teacher can use it for real homework**, once the gate is passed.
 _Done when:_ a made-up class of 30 can do an assignment from different networks, with some connections dropping, and the spreadsheet matches with no extra step by students; a repeated answer counts once; a test proves no name leaves the teacher's browser; names return by themselves at the next sign-in on the same browser, and none is left on the page after signing out or timing out; and a test tries **every** API route as signed-out, wrong student, wrong teacher and wrong tenant, and each is refused.
 
-**Phase 2.0: Subject pages.** _Built 2026-12-30, not live yet._ Build [Subject pages](SUBJECT_PAGES.md), all of it. It involves no accounts, contacts no server and can go live without the launch list.
+**Phase 2.0: Subject pages.** _Built, and live since 2026-12-30._ Build [Subject pages](SUBJECT_PAGES.md), all of it. It involves no accounts, contacts no server and can go live without the launch list.
 _Done when:_ every test in that document passes, the speed limits in it are met, and every link shared before still opens.
 
-**Phase 2.1: Signed in everywhere.** It starts with the student record, committed by itself before anything else:
+**Phase 2.1: Signed in everywhere.** _Built, and on staging since 2026-12-30._ It starts with the student record, committed by itself before anything else:
 
 - Today a student's user row is their seat. An enrollment allows one class for each user, and deleting a class deletes its students. Split them: a seat belongs to one class, and points to a student record that could later have seats in more than one.
 - Add it with a new migration. The record holds a random id, the tenant and when it was made. No name, email or seat number. Give every existing seat a record of its own.
@@ -504,12 +513,20 @@ _Done when:_ each of these has a passing test: a dropped connection, a sign-in t
 
 _Done when:_ tests cover the limit, two devices at once, unfinished sets and changed settings; the results table and spreadsheets agree; and visitors can still practice everything, with nothing saved.
 
-**Phase 3: Mastery and reports.** Mastery function, rechecking, rules 3 to 5 of [One next step](#one-next-step) and My skills, the Skills and Reteach tabs, the one-student report, grading by standards, and the Skills and Common mistakes tabs of the spreadsheet. Also:
+**Phase 2.5: Class overview.** _Do this straight after 2.2, before 2.3 and 2.4._ Build [Class data](CLASS_DATA_PLAN.md#order-of-work): the Overview tab, a page for each homework, each student's homework pattern, the CSV of every answer, and the Common mistakes and What each column means tabs. Each picture answers a question a teacher asks and leads to an action. It needs no skill levels.
+
+- Ask the questions in [For the teacher to decide](CLASS_DATA_PLAN.md#for-the-teacher-to-decide) first, together.
+- Show a picture of the pages with made-up students, and wait for approval before building them.
+- Measure with a full year of made-up work before adding anything to the database.
+
+_Done when:_ the list in [that document](CLASS_DATA_PLAN.md#order-of-work) is met.
+
+**Phase 3: Mastery and reports.** Build it in two sessions. **3.1** is the mastery and recheck functions, next steps, My skills, the Skills tab by skill and by standard, and the Skills spreadsheet. **3.2** is Reteach, whether it helped, who moved up, the one-student report and grading by standards. How the teacher's pages look is in [Class data](CLASS_DATA_PLAN.md#the-pages). In all: mastery function, rechecking, rules 3 to 5 of [One next step](#one-next-step) and My skills, the Skills and Reteach tabs, the one-student report, grading by standards, and the Skills and Common mistakes tabs of the spreadsheet. Also:
 
 - A small table says which activity, mode and level practices each skill, with a test that every skill has one.
 - After two sets on a skill with no higher level, suggest a skill it needs or another mode, and put the skill on the Reteach tab.
 
-_Done when:_ next-step tests cover everything Mastered, a needed skill that's weak, two sets with no progress, and a new skill the class hasn't been taught; mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; and each number on screen can be traced to attempts.
+_Done when:_ next-step tests cover everything Mastered, a needed skill that's weak, two sets with no progress, and a new skill the class hasn't been taught; mastery tests cover too little evidence, guessing, hints, right answers that took the long way, recovery after early mistakes, and rechecks that come due, are missed over a holiday, are passed or are failed; each number on screen can be traced to attempts; and the Skills grid, the Reteach groups and the report agree for every student in the made-up class.
 
 **Phase 4: Collectibles.** Lunes and their ledger, codes from class games, shop, the avatar and its hill, at least 20 items, teacher switch.
 _Done when:_ simultaneous earning and buying can't double-pay or overdraw, and everything works by keyboard and with reduced motion.

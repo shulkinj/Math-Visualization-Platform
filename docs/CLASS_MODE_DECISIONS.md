@@ -252,6 +252,19 @@ Made while building it:
 | When two pieces of homework are due together, the one already begun comes first | It's quicker to finish |
 | If practice can't be saved, the student can still do it as a guest | A dropped connection shouldn't stop anyone practicing |
 
+## Class data (2027-01-01)
+
+Asked for by the teacher: see and use everything that's recorded, with pictures, to decide what to do next. The details are in [Class data](CLASS_DATA_PLAN.md). These are proposals until the teacher confirms them when Phase 2.5 starts:
+
+| Proposal | Why |
+|---|---|
+| Overview is a phase of its own, 2.5, straight after 2.2 | Completion and common mistakes need no skill levels, so they can help sooner |
+| Phase 3 is built in two parts, skills first | It was too large for one session |
+| At most three things to look at first, each with a button | A page full of charts doesn't say what to do |
+| One dot for each student, and counts rather than percentages | A class is about 30 people |
+| Levels, groups and "slipping" are worked out when a page opens, never stored | They can't go stale, and they're deleted with the work |
+| A set may keep a short summary of its own answers | Otherwise every visit reads a year of answers |
+
 ## To settle later
 
 - The one value a standard gets in the gradebook. It starts as the lowest of its skills. A later phase can offer each class a choice.
