@@ -722,6 +722,7 @@ export function TileBoard({
       )}
     </svg>
   );
+  // The drawing comes first either way, so that turning a phone doesn't make a new one.
   if (!upright)
     return (
       <>
@@ -731,7 +732,6 @@ export function TileBoard({
     );
   return (
     <>
-      {note}
       {drawing}
       <div className="tb-zoom" role="group" aria-label="Zoom">
         <button
@@ -749,6 +749,7 @@ export function TileBoard({
           −
         </button>
       </div>
+      {note}
     </>
   );
 }
