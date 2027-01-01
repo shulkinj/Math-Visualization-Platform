@@ -2,12 +2,14 @@ import type { Card, ClassSession, DeedsSaved, SignedOut } from "../src/core/clas
 import type { CardProvider } from "./auth/cards";
 import type { IdentityProvider } from "./auth/provider";
 import { clearUntil, CLEAR_COOKIES, endsAt, type sessions } from "./auth/sessions";
+import type { ReportData } from "./db/reports";
 import type { signInData } from "./db/signIn";
 import type { StudentData } from "./db/student";
 import type { TeacherData } from "./db/teacher";
 import type { PER_MINUTE } from "./limits";
 import { PRACTICE } from "./practiceList";
 import { json as reply, redirect, withCookies } from "./replies";
+import { MOST_COMMENT } from "../src/core/reports";
 import { tidyName } from "../src/core/nickname";
 import * as is from "./shape";
 import { homeFor, newSeed, openPractice, openSet, saveDeeds } from "./work";
@@ -42,6 +44,11 @@ export type Route = At &
         /** Anyone may ask. The route must be safe for someone who isn't signed in. */
         who: "anyone";
         run(ask: Ask, ready: Ready): Promise<Response>;
+      }
+    | {
+        /** Anyone, without even looking at who is signed in. Works where signing in isn't set up. */
+        who: "guest";
+        run(data: ReportData, ask: Ask): Promise<Response>;
       }
     | {
         who: "teacher";
@@ -100,6 +107,13 @@ const deeds = is.object({
     30,
     1,
   ),
+});
+
+const report = is.object({
+  section: is.oneOf("learn", "practice", "play", "other"),
+  // Only its form is checked, because the server has no list of lessons or games.
+  item: is.orNull(is.slug),
+  comment: is.paragraphs(MOST_COMMENT, 1),
 });
 
 const nicknames = is.object({
@@ -181,6 +195,16 @@ export const ROUTES: Route[] = [
       const student = subject && (await people.findStudent(cards.id, subject));
       if (!student) throw new is.Refused("wrong-code");
       return withCookies(reply(DONE), await sessions.start(request, student, cards.id, subject));
+    },
+  },
+
+  {
+    method: "POST",
+    path: "/api/report",
+    who: "guest",
+    run: async (data, { body }) => {
+      await data.add(await body(report));
+      return reply(DONE);
     },
   },
 

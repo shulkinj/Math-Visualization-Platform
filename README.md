@@ -53,6 +53,7 @@ Open `http://localhost:5173`.
 | `npm run perf` | Whether Learn scrolls smoothly on a slow computer. About a minute |
 | `npm run deploy` | Publish to numinamath.org |
 | `npm run deploy:staging` | Publish to the private test site |
+| `npm run reports` | Read the bug reports from the private test site. Add `live` for numinamath.org |
 
 ## Share with students
 
@@ -75,3 +76,4 @@ For a game, open **Play**, choose one, and pick **With your class**. Students ty
 - **How it works:** [code spec](SPEC.md) · [games](docs/MULTIPLAYER.md) · [class mode setup](docs/CLASS_MODE_SETUP.md)
 - **Shared code:** [number lines](src/core/numberline/README.md) · [dot patterns](src/core/patterns/README.md) · [algebra tiles](src/core/tiles/README.md)
 - **For families and IT:** [privacy](docs/PRIVACY.md)
+- **Bug reports:** [reading them, and turning them on](docs/BUG_REPORTS.md)

@@ -180,7 +180,9 @@ function Puzzle(props: Props & { problem: Problem }) {
   const [anim, setAnim] = useState<Anim | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   /** A grouping that was tried and does not fit, to show on the bars. */
-  const [misfit, setMisfit] = useState<{ which: Which; k: number } | null>(null);
+  const [misfit, setMisfit] = useState<{ which: Which; k: number; again: number } | null>(null);
+  /** Goes up with every refusal and hint, so that the same words arrive afresh and no click seems to do nothing. */
+  const [said, setSaid] = useState(0);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   /** How far through the working (× k, or cancelling) a split or group has got. */
@@ -229,7 +231,8 @@ function Puzzle(props: Props & { problem: Problem }) {
     const r = applyMove(problem, s, m);
     if (!r.ok) {
       send(m, false);
-      if (m.kind === "group") setMisfit({ which: m.which, k: m.k });
+      setSaid(said + 1);
+      if (m.kind === "group") setMisfit({ which: m.which, k: m.k, again: said + 1 });
       setFeedback(r.feedback);
       return;
     }
@@ -280,12 +283,11 @@ function Puzzle(props: Props & { problem: Problem }) {
     setHistory((h) => h.slice(0, 1));
   };
   const showHint = () => {
-    if (practice) {
-      practice.useHint();
-      // The last refusal would cover the hint, and this one is being counted.
-      setFeedback(null);
-      setMisfit(null);
-    }
+    practice?.useHint();
+    // The last refusal would cover the hint.
+    setFeedback(null);
+    setMisfit(null);
+    setSaid(said + 1);
     const left = fewestMoves(problem, s);
     if (left === null) return setHint("Try grouping or splitting the pieces.");
     const best = candidateMoves(problem, s).find((m) => {
@@ -354,7 +356,7 @@ function Puzzle(props: Props & { problem: Problem }) {
       <div className="fx-caption">
         <AnimatePresence mode="wait">
           <motion.div
-            key={feedback ?? hint ?? (flipping ? `flip${phase}` : `${index}`)}
+            key={feedback || hint ? `said${said}` : flipping ? `flip${phase}` : `${index}`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

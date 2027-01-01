@@ -63,6 +63,7 @@ Guest use means everything except class mode (section 12), and it is permanent.
     │   ├── Gallery.tsx           # Learn and Practice: subjects, then units that fold (site/MathPage.tsx)
     │   ├── practice/             # one practice set, for guests
     │   ├── PrivacyPage.tsx       # docs/PRIVACY.md in short
+    │   ├── report/               # the page for reporting a bug
     │   └── Viewer.tsx            # renders one viz + controls + share
     ├── core/                     # framework code; visualizations depend on this, never the reverse
     │   ├── types.ts              # VisualizationModule, param schema types
@@ -161,6 +162,7 @@ Rules:
 | `#/practice/:id` | One activity's practice sets. `?mode=…&level=…` starts from those choices. A signed-in student's are saved, and `&start=1` opens the set at once at the problem they reached. A guest gets the page for choosing |
 | `#/play` | Play: the code box, then every game, with kinds of games for filters. [More below](#11-multiplayer-games) |
 | `#/privacy` | What is and isn't kept, for families |
+| `#/report` | Report a bug: where it is, and a comment. Only where there's a database: `docs/BUG_REPORTS.md` |
 | `#/v/:id` | Viewer with default params, in teacher mode (all controls visible) |
 | `#/v/:id?s=<state>` | Viewer with shared params |
 

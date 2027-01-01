@@ -202,6 +202,13 @@
 .fx-hint-btn {
   color: var(--fg-dim);
 }
+/* Off while the bars move, and it has to look it. */
+.fx-moves button:disabled,
+.fx-score button:disabled {
+  opacity: 0.4;
+  border-style: dashed;
+  cursor: default;
+}
 
 /* ---- summary ---- */
 .fx-summary {

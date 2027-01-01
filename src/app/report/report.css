@@ -1,0 +1,35 @@
+.report {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+}
+.report label {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+}
+/* At least 16px, or a phone zooms in on them. */
+.report :is(select, textarea) {
+  font-size: 1rem;
+  width: 100%;
+  min-height: 44px;
+}
+.report textarea {
+  padding: 0.5em;
+  font-family: inherit;
+  line-height: 1.4;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-s, 6px);
+  resize: vertical;
+}
+.report p {
+  margin: 0;
+}
+.report button {
+  min-height: 44px;
+}
+.report-sent:focus {
+  outline: none;
+}

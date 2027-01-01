@@ -102,7 +102,11 @@ const GOOD: Record<string, (w: World) => { path: string; body?: unknown }> = {
   }),
 };
 const nameOf = (r: (typeof ROUTES)[number]) => `${r.method} ${r.path}`;
-const guarded = ROUTES.filter((r) => r.who !== "anyone").map((r) => ({ name: nameOf(r), who: r.who, path: r.path }));
+const guarded = ROUTES.filter((r) => r.who === "teacher" || r.who === "student").map((r) => ({
+  name: nameOf(r),
+  who: r.who,
+  path: r.path,
+}));
 
 it("lists every route anyone can use, and tests every other one", () => {
   expect(ROUTES.filter((r) => r.who === "anyone").map(nameOf)).toEqual([
@@ -112,6 +116,7 @@ it("lists every route anyone can use, and tests every other one", () => {
     "GET /auth/teacher",
     "POST /api/class/sign-in",
   ]);
+  expect(ROUTES.filter((r) => r.who === "guest").map(nameOf)).toEqual(["POST /api/report"]);
   expect(guarded.map((r) => r.name).sort()).toEqual(Object.keys(GOOD).sort());
 });
 

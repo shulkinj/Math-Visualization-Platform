@@ -50,7 +50,7 @@ export interface SceneProps {
   /** The state before the last split or group, and that move, to compare the pieces before and after. */
   prev: { state: FState; move: Move } | null;
   /** The grouping being tried on `state` right now: being worked out, or one that doesn't fit. */
-  trying: { which: "a" | "b" | "r"; k: number } | null;
+  trying: { which: "a" | "b" | "r"; k: number; again?: number } | null;
   /** Dividing: show "= ?" by the answer bar while the working is still going on. */
   hideAnswer?: boolean;
 }
@@ -103,6 +103,7 @@ function Compare({ state, step, prev, trying, anim, which, ...pair }: ComparePro
       top={last ? { id: step - 1, f: pick(last.state) } : now}
       low={last ? now : null}
       k={last ? last.move.k : trial}
+      again={trial === null ? undefined : trying?.again}
       smaller={last?.move.kind === "split" ? "low" : "top"}
       animate={anim !== null}
       textSize={tall && pair.width > 500 ? 38 : undefined}

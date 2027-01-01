@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router";
+import { REPORTS } from "../core/classMode";
 import { NotFound, STANDALONE_ID } from "./common";
 import { LearnPage, PracticePage } from "./Gallery";
 import { Viewer } from "./Viewer";
@@ -15,6 +16,7 @@ const ClassroomApp = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => impo
 // The rest of the site around the activities. A standalone file has only its one activity.
 const PracticeSet = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./practice/PracticeSet"));
 const PrivacyPage = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./PrivacyPage"));
+const ReportPage = import.meta.env.VITE_STANDALONE_ID ? null : lazy(() => import("./report/ReportPage"));
 
 // Pages for trying out a game's animations on their own. Development only: the build drops them.
 const labs: Record<string, () => Promise<{ default: ComponentType }>> = import.meta.env.DEV
@@ -89,6 +91,16 @@ export function App() {
               element={
                 <Suspense fallback={loading}>
                   <PrivacyPage />
+                </Suspense>
+              }
+            />
+          )}
+          {ReportPage && REPORTS && (
+            <Route
+              path="/report"
+              element={
+                <Suspense fallback={loading}>
+                  <ReportPage />
                 </Suspense>
               }
             />

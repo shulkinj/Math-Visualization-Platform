@@ -103,7 +103,7 @@ When you're ready, these are the parts. Work through them with Claude Code, and 
 
 1. Get a domain and add it to your Cloudflare account. Done: `numinamath.org`.
 2. Connect it to the **math-visualizations** Worker as a custom domain. It's set in `wrangler.jsonc`, and connects the next time you run `npm run deploy`.
-3. Make a production database with `--jurisdiction us`, and add it to the main part of `wrangler.jsonc`.
+3. Make a production database with `--jurisdiction us`, and add it to the main part of `wrangler.jsonc`. Done on 2027-01-01, for [bug reports](BUG_REPORTS.md).
 4. In Cloudflare Access, protect only `/auth/teacher` on that domain.
-5. Add the same four settings, without `--env staging`, and the same `ratelimits` and daily `triggers` as staging has.
+5. Add the same four settings, without `--env staging`, and the same `ratelimits` as staging has.
 6. Turn off the site's `workers.dev` address once links to it are no longer used: set `workers_dev` to `false` in `wrangler.jsonc`.
