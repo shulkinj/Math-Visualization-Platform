@@ -14,9 +14,10 @@
     "perf": "npm run build && node scripts/perf.mjs",
     "test:e2e": "VITE_CLASS_MODE=1 npm run build && playwright test",
     "practice:list": "node scripts/practice-list.mjs",
+    "reports": "node scripts/reports.mjs",
     "class:dev": "node scripts/class-dev.mjs",
     "deploy:staging": "VITE_CLASS_MODE=1 npm run build && wrangler d1 migrations apply class-staging --remote --env staging && wrangler deploy --env staging",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "VITE_REPORTS=1 npm run build && wrangler d1 migrations apply class-production --remote --env= && wrangler deploy --env=",
     "sim": "node scripts/run-ts.mjs scripts/sim.ts",
     "lint": "oxlint",
     "format": "prettier --write ."

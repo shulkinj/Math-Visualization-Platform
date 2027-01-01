@@ -1,3 +1,4 @@
+import { KEEP_REPORT_DAYS } from "../../src/core/reports";
 import type { SqlDriver, Statement } from "./driver";
 
 const DAY = 86_400_000;
@@ -42,7 +43,7 @@ export function deleting(kind: Deleted, ids: string, params: Statement["params"]
   return [note("student", students), note("class", ids), remove("users", students), remove("classes", ids), records];
 }
 
-/** Runs once a day: classes whose year ended 60 days ago, and old notes. Also repeats deletions, after a restore. */
+/** Runs once a day: classes whose year ended 60 days ago, and old notes and bug reports. Also repeats deletions, after a restore. */
 export async function deleteExpired(db: SqlDriver, now: number) {
   const before = now - KEEP_CLASS_DAYS * DAY;
   const again = (kind: Deleted) => deleting(kind, "SELECT id FROM deletions WHERE kind = ?", [kind], now);
@@ -55,6 +56,7 @@ export async function deleteExpired(db: SqlDriver, now: number) {
     ...deleting("class", "SELECT id FROM classes WHERE year_end < ?", [before], now),
     ...(["assignment", "student", "class"] as const).flatMap(again),
     { sql: "DELETE FROM deletions WHERE at < ?", params: [now - KEEP_DELETIONS_DAYS * DAY] },
+    { sql: "DELETE FROM bug_reports WHERE at < ?", params: [now - KEEP_REPORT_DAYS * DAY] },
     { sql: "DELETE FROM audit_log WHERE at < ?", params: [now - KEEP_AUDIT_DAYS * DAY] },
   ]);
 }

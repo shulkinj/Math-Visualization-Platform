@@ -30,6 +30,19 @@ export const text =
     const clean = v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
     return clean.length >= min && clean.length <= max ? clean : bad();
   };
+/** Trimmed, with no control characters except line breaks, for something longer. */
+export const paragraphs =
+  (max: number, min = 0): Shape<string> =>
+  (v) => {
+    if (typeof v !== "string") return bad();
+    const clean = v
+      .split(/\r\n?|\n/)
+      // eslint-disable-next-line no-control-regex
+      .map((line) => line.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").trimEnd())
+      .join("\n")
+      .trim();
+    return clean.length >= min && clean.length <= max ? clean : bad();
+  };
 export const number =
   (min: number, max: number): Shape<number> =>
   (v) =>
@@ -41,6 +54,8 @@ export const whole =
 /** Milliseconds since 1970, from 2020 to 2100. */
 export const time = whole(1_577_836_800_000, 4_102_444_800_000);
 export const id: Shape<string> = (v) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : bad());
+/** An activity's or game's id, such as "flip-quest". */
+export const slug: Shape<string> = (v) => (typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v) ? v : bad());
 export const oneOf =
   <const T extends string>(...options: T[]): Shape<T> =>
   (v) =>

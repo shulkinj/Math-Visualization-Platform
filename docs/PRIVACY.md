@@ -5,11 +5,12 @@ A plain summary for teachers, families and school IT. The site has a shorter one
 - [Activities](#activities): no accounts, and nothing is sent anywhere
 - [Practice sets](#practice-sets): checked on your own device, and saved only for a student who is signed in
 - [Classroom games](#classroom-games): nicknames only
+- [Bug reports](#bug-reports): only what someone chooses to write
 - [Class mode](#class-mode): optional sign-in, not in use with real students yet
 
 Nothing about anyone is sold, used for ads or sent to an AI service, and we don't build profiles of visitors.
 
-**With nobody signed in, no page contacts our class server or sets a cookie.** Activities, links from a teacher and games never contact it even when someone is signed in, though the bar at the top shows that they are. Automatic tests check this.
+**With nobody signed in, no page contacts our class server or sets a cookie**, except to send a [bug report](#bug-reports) when someone presses Send. Activities, links from a teacher and games never contact it even when someone is signed in, though the bar at the top shows that they are. Automatic tests check this.
 
 ## Activities
 
@@ -43,6 +44,15 @@ It does not store or log names, moves, scores or any message. Messages, includin
 **Third parties:** none in the pages themselves: no ads, analytics, trackers or outside fonts and scripts. If you host on Cloudflare, Cloudflare runs the server, and like any web host it handles visitors' IP addresses. On the school-network server, nothing leaves the building.
 
 **Limits worth knowing:** a room code is short and is not a password. Anyone who has it can join until the teacher locks the room. The teacher can rename or remove anyone. The word filter is basic and will miss things.
+
+## Bug reports
+
+Where reports are switched on, a "Report a bug" link is beside each Privacy link. Opening the page sends nothing. Pressing **Send report** sends the lesson, practice set or game that was chosen, and the comment. We store those and the time, on Cloudflare in the United States.
+
+- We don't store who sent it, even if they're signed in, or what computer or browser they used.
+- The page asks people to leave out names. A comment is free writing, though, so someone could still put one in.
+- To limit abuse, Cloudflare counts reports by internet address for a minute. We don't store addresses.
+- Reports are used only to fix the site, and are deleted after 365 days.
 
 ## Class mode
 

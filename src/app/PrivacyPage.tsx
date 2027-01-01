@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { SiteFooter } from "../components/SiteFooter";
+import { REPORTS } from "../core/classMode";
+import { KEEP_REPORT_DAYS } from "../core/reports";
 import { CLASS_MODE } from "./common";
 import { TopBar } from "./site/TopBar";
 
@@ -82,6 +84,19 @@ export default function PrivacyPage() {
             </li>
             <li>
               Requests to access or delete a student's records should be directed to the student's teacher or school.
+            </li>
+          </Part>
+        )}
+        {REPORTS && (
+          <Part title="Bug reports">
+            <li>
+              Submitting a bug report transmits the selected part of the website and the written comment to us, together
+              with the time of submission. Reports are not associated with a class account, even when the person
+              submitting one is signed in.
+            </li>
+            <li>
+              Visitors are asked not to include names or other personal information. Reports are used solely to correct
+              problems with this website and are deleted after {KEEP_REPORT_DAYS} days.
             </li>
           </Part>
         )}

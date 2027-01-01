@@ -3,6 +3,7 @@ import type { CardProvider } from "./auth/cards";
 import type { IdentityProvider } from "./auth/provider";
 import { clearUntil, sessions, untilCookie } from "./auth/sessions";
 import type { SqlDriver } from "./db/driver";
+import { reportData } from "./db/reports";
 import { signInData } from "./db/signIn";
 import { studentData } from "./db/student";
 import { teacherData } from "./db/teacher";
@@ -19,7 +20,7 @@ export interface ServerSetup {
   /** How students sign in. Without it, there can be no classes. */
   cards?: CardProvider | null;
   limits?: Limits;
-  /** Where a request came from. Used only to count sign-ins for a minute, and never kept. */
+  /** Where a request came from. Used only to count sign-ins and bug reports for a minute, and never kept. */
   addressOf?: (request: Request) => string;
   now?: () => number;
 }
@@ -58,10 +59,19 @@ async function answer(request: Request, path: string, setup: ServerSetup) {
   const found = findRoute(request.method, path);
   if (!found) return fail("not-found");
   if (request.method !== "GET" && !isFromOurPages(request)) return fail("not-allowed");
-  if (!db || !provider) return path.startsWith("/auth/") ? redirect("/#/teach") : fail("not-set-up");
-
   const { route, ids } = found;
   const at = now();
+  const limit: Ready["limit"] = async (what, key) => {
+    if (limits && !(await limits.allow(what, key))) throw new Refused("slow-down");
+  };
+  const ask: Ask = { request, ids, now: at, body: (shape) => readBody(request, shape) };
+  if (db && route.who === "guest") {
+    await limit("report", addressOf(request));
+    return route.run(reportData(db, at), ask);
+  }
+  if (!db || !provider || route.who === "guest")
+    return path.startsWith("/auth/") ? redirect("/#/teach") : fail("not-set-up");
+
   const ready: Ready = {
     people: signInData(db),
     provider,
@@ -70,12 +80,9 @@ async function answer(request: Request, path: string, setup: ServerSetup) {
       return cards;
     },
     sessions: sessions(db, cards ? [provider, cards] : [provider], now),
-    async limit(what, key) {
-      if (limits && !(await limits.allow(what, key))) throw new Refused("slow-down");
-    },
+    limit,
     address: addressOf(request),
   };
-  const ask: Ask = { request, ids, now: at, body: (shape) => readBody(request, shape) };
   if (route.who === "anyone") return route.run(ask, ready);
 
   const session = await ready.sessions.current(request);

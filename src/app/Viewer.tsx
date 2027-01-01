@@ -1,6 +1,7 @@
 import { Suspense, use, useCallback, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Controls } from "../components/Controls";
+import { ReportLink } from "../components/ReportLink";
 import { SharePanel } from "../components/SharePanel";
 import { resolveParams } from "../core/params";
 import { getMeta, loadVisualization } from "../core/registry";
@@ -161,6 +162,7 @@ function ViewerInner({ id, payload }: { id: string; payload: SharePayload | null
                 {/* Only on a small screen, where the bar with this isn't shown. */}
                 <Account />
                 <Link to="/privacy">Privacy</Link>
+                <ReportLink />
               </div>
             )}
           </aside>

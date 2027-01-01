@@ -33,6 +33,7 @@ interface Env {
   CARD_KEY?: string;
   SIGN_IN_LIMIT?: RateLimit;
   WORK_LIMIT?: RateLimit;
+  REPORT_LIMIT?: RateLimit;
 }
 
 /** Kept between requests, along with the public keys it has fetched. */
@@ -40,7 +41,7 @@ let classSetup: ServerSetup | undefined;
 
 function setupFor(env: Env): ServerSetup {
   const { CLASS_DB, ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience, TEACHER_EMAILS, CARD_KEY } = env;
-  const limits = { "sign-in": env.SIGN_IN_LIMIT, work: env.WORK_LIMIT };
+  const limits = { "sign-in": env.SIGN_IN_LIMIT, work: env.WORK_LIMIT, report: env.REPORT_LIMIT };
   classSetup ??= {
     db: CLASS_DB ? d1Driver(CLASS_DB) : null,
     provider:
@@ -59,7 +60,7 @@ export default {
     const response = await route(request, env);
     return response.webSocket ? response : withSecurityHeaders(response);
   },
-  /** Once a day, where there's a class database: deletes classes whose year ended 60 days ago. */
+  /** Once a day, where there's a class database: deletes classes whose year ended 60 days ago, and old bug reports. */
   async scheduled(event, env) {
     if (env.CLASS_DB) await deleteExpired(d1Driver(env.CLASS_DB), event.scheduledTime);
   },

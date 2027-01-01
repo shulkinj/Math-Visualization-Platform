@@ -20,7 +20,20 @@
   // No request logs: we don't need them, and they would record when students connect.
   "observability": { "enabled": false },
 
-  // The settings above are the real site, which has no class database yet, so class mode is off there.
+  // For bug reports only, so far. Class mode stays off on the real site, because its sign-in settings aren't there.
+  "d1_databases": [
+    {
+      "binding": "CLASS_DB",
+      "database_name": "class-production",
+      "database_id": "6b5aedee-d65d-4ba2-bbe2-4be6340d4078",
+      "migrations_dir": "server/migrations",
+    },
+  ],
+  "ratelimits": [{ "name": "REPORT_LIMIT", "namespace_id": "303", "simple": { "limit": 20, "period": 60 } }],
+  // Every day at 08:00 UTC: deletes old bug reports.
+  "triggers": { "crons": ["0 8 * * *"] },
+
+  // The settings above are the real site.
   // Each database is made by hand, because its location (the US) can only be chosen when it's made. An id
   // of zeros stops Wrangler from making one by itself: deploying fails until a real id is filled in.
   "env": {
@@ -39,6 +52,7 @@
       "ratelimits": [
         { "name": "SIGN_IN_LIMIT", "namespace_id": "101", "simple": { "limit": 300, "period": 60 } },
         { "name": "WORK_LIMIT", "namespace_id": "102", "simple": { "limit": 120, "period": 60 } },
+        { "name": "REPORT_LIMIT", "namespace_id": "103", "simple": { "limit": 20, "period": 60 } },
       ],
     },
     // A private copy of the site for trying things out, with made-up students only.
@@ -59,6 +73,7 @@
       "ratelimits": [
         { "name": "SIGN_IN_LIMIT", "namespace_id": "201", "simple": { "limit": 300, "period": 60 } },
         { "name": "WORK_LIMIT", "namespace_id": "202", "simple": { "limit": 120, "period": 60 } },
+        { "name": "REPORT_LIMIT", "namespace_id": "203", "simple": { "limit": 20, "period": 60 } },
       ],
       // Every day at 08:00 UTC, which is night in Michigan: deletes classes whose year is over.
       "triggers": { "crons": ["0 8 * * *"] },
